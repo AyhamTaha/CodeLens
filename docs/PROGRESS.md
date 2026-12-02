@@ -11,7 +11,8 @@
 | 5 Compiler, interpreter and history | **Done** (2026-12-02) |
 | 6 Connect the interface | **Done** (2026-12-02) |
 | 7 Control flow | **Done** (2026-12-02) |
-| 8–12 | Not started |
+| 8 Arrays | **Done** (2026-12-02) |
+| 9–12 | Not started |
 
 ## Milestone 1
 
@@ -170,6 +171,32 @@ phone width with nested scopes, other browsers.
 
 Not done: arrays and input; speed control or "run to end".
 
-## Next: Milestone 8
+## Milestone 8
 
-Arrays and the array panel.
+Delivered:
+- `DeclareArrayInstruction` and `AssignElementInstruction`; compound assignment and `++` / `--`
+  on elements; length check (`CL4008`) before allocation; index check (`CL4004`).
+- `ExecutionState.Reads` and `VariableChange.Index`.
+- Interface: the array panel shows every element, marking the written one (with its old value)
+  and the ones read; memory notes and explanations name the element; a new sample program.
+- Study notes: `docs/notes/M8-arrays.md`.
+
+Verified:
+- First run before implementing: engine 40 failed, 425 passed; interface 12 failed, 54 passed.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test`: 531 passed, 0 failed, 0 skipped (465 engine, 66 interface).
+- Built-in browser at 1366x900: the sample program with read highlighting; an element write;
+  an index outside the array. A 100-element array at 1366px and 375px scrolls inside its panel.
+- Found in the browser and fixed: a long array made the whole page scroll sideways. No automated
+  test covers it.
+
+Not verified: other browsers, real touch devices, screen readers, the published build, speed
+with many long arrays.
+
+Behaviour to note: the array panel does not scroll to a changed element that is out of view.
+
+Not done: input; speed control or "run to end".
+
+## Next: Milestone 9
+
+Input, output console, examples, exercises and the language guide.

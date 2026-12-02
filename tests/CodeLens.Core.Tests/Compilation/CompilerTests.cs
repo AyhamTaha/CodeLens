@@ -76,9 +76,8 @@ public sealed class CompilerTests
     }
 
     [Theory]
-    [InlineData("if (true) { int[] a = new int[2]; }")]
     [InlineData("while (false) { int n = readInt(); }")]
-    [InlineData("int[] a = new int[2];")]
+    [InlineData("int[] a = new int[1]; a[0] = readInt();")]
     [InlineData("int n = readInt();")]
     [InlineData("int n; n = readInt();")]
     public void Compile_FeatureFromALaterMilestone_IsRejectedClearly(string source)

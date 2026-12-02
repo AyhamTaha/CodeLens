@@ -32,6 +32,9 @@ public sealed record ExecutionState
 
     public VariableChange? Change { get; init; }
 
+    /// <summary>The array elements the last step used, each listed once, in the order first read.</summary>
+    public ImmutableList<ElementRead> Reads { get; init; } = [];
+
     /// <summary>The text the last step added to the output, or null if it was not an output step.</summary>
     public string? Written { get; init; }
 

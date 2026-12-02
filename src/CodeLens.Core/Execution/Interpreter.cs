@@ -14,7 +14,7 @@ namespace CodeLens.Core.Execution;
 /// one visible instruction. Because silent work waits for the next step, a variable declared at
 /// the end of a block can still be seen before the block closes.
 /// </remarks>
-public sealed class Interpreter(ExecutionLimits limits)
+public sealed partial class Interpreter(ExecutionLimits limits)
 {
     private readonly ExpressionEvaluator _evaluator = new(limits);
 
@@ -36,7 +36,7 @@ public sealed class Interpreter(ExecutionLimits limits)
             return state;
         }
 
-        var ready = RunSilentInstructions(program, state) with { Change = null, Written = null, Control = null };
+        var ready = RunSilentInstructions(program, state) with { Change = null, Reads = [], Written = null, Control = null };
         var instruction = program.Instructions[ready.InstructionPointer];
 
         if (ready.StepCount >= limits.MaxSteps)
@@ -47,15 +47,20 @@ public sealed class Interpreter(ExecutionLimits limits)
             return Fault(ready, instruction, error) with { StepCount = ready.StepCount };
         }
 
-        return instruction switch
+        var reads = new List<ElementRead>();
+        var next = instruction switch
         {
-            DeclareInstruction declare => Declare(program, ready, declare),
-            AssignInstruction assign => Assign(program, ready, assign),
-            OutputInstruction output => Write(program, ready, output),
-            BranchInstruction branch => Branch(program, ready, branch),
+            DeclareInstruction declare => Declare(program, ready, declare, reads),
+            DeclareArrayInstruction array => DeclareArray(program, ready, array, reads),
+            AssignInstruction assign => Assign(program, ready, assign, reads),
+            AssignElementInstruction element => AssignElement(program, ready, element, reads),
+            OutputInstruction output => Write(program, ready, output, reads),
+            BranchInstruction branch => Branch(program, ready, branch, reads),
             LoopControlInstruction control => LeaveBlocks(program, ready, control),
             _ => throw new InvalidOperationException($"Unknown instruction {instruction.GetType().Name}.")
         };
+
+        return next.Error is null ? next with { Reads = [.. reads.Distinct()] } : next;
     }
 
     /// <summary>
@@ -136,15 +141,16 @@ public sealed class Interpreter(ExecutionLimits limits)
             Error = error
         };
 
-    private EvaluationResult Evaluate(ExecutionState state, Expression expression) =>
-        _evaluator.Evaluate(expression, name => state.Find(name)?.Value);
+    private EvaluationResult Evaluate(ExecutionState state, Expression expression, List<ElementRead> reads) =>
+        _evaluator.Evaluate(expression, name => state.Find(name)?.Value, reads);
 
-    private ExecutionState Declare(CompiledProgram program, ExecutionState state, DeclareInstruction instruction)
+    private ExecutionState Declare(CompiledProgram program, ExecutionState state, DeclareInstruction instruction,
+        List<ElementRead> reads)
     {
         Value? value = null;
         if (instruction.Initializer is not null)
         {
-            var result = Evaluate(state, instruction.Initializer);
+            var result = Evaluate(state, instruction.Initializer, reads);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -153,49 +159,59 @@ public sealed class Interpreter(ExecutionLimits limits)
             value = result.Value!.WidenTo(instruction.Type.Scalar);
         }
 
-        var innermost = state.Scopes.Count - 1;
-        var scope = state.Scopes[innermost].Declare(new Variable(instruction.Name, instruction.Type, value));
-        var declared = state with
-        {
-            Scopes = state.Scopes.SetItem(innermost, scope),
-            Change = new VariableChange(instruction.Name, null, value, IsDeclaration: true)
-        };
-
+        var declared = AddVariable(state, new Variable(instruction.Name, instruction.Type, value));
         return MoveTo(program, declared, instruction, state.InstructionPointer + 1);
     }
 
-    private ExecutionState Assign(CompiledProgram program, ExecutionState state, AssignInstruction instruction)
+    /// <summary>Declares a variable in the innermost scope.</summary>
+    private static ExecutionState AddVariable(ExecutionState state, Variable variable)
     {
-        var result = Evaluate(state, instruction.Value);
+        var innermost = state.Scopes.Count - 1;
+        return state with
+        {
+            Scopes = state.Scopes.SetItem(innermost, state.Scopes[innermost].Declare(variable)),
+            Change = new VariableChange(variable.Name, null, variable.Value, IsDeclaration: true)
+        };
+    }
+
+    /// <summary>Replaces a variable in whichever open scope declares it.</summary>
+    private static ExecutionState Store(ExecutionState state, Variable variable)
+    {
+        // The type checker guarantees that exactly one visible scope declares the name.
+        for (var i = state.Scopes.Count - 1; i >= 0; i--)
+        {
+            if (state.Scopes[i].Find(variable.Name) is not null)
+            {
+                return state with { Scopes = state.Scopes.SetItem(i, state.Scopes[i].Update(variable)) };
+            }
+        }
+
+        throw new InvalidOperationException($"'{variable.Name}' was assigned but never declared.");
+    }
+
+    private ExecutionState Assign(CompiledProgram program, ExecutionState state, AssignInstruction instruction,
+        List<ElementRead> reads)
+    {
+        var result = Evaluate(state, instruction.Value, reads);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
         }
 
-        // The type checker guarantees that exactly one visible scope declares the name.
-        for (var i = state.Scopes.Count - 1; i >= 0; i--)
+        var variable = state.Find(instruction.Name)!;
+        var value = result.Value!.WidenTo(variable.Type.Scalar);
+        var assigned = Store(state, variable with { Value = value }) with
         {
-            if (state.Scopes[i].Find(instruction.Name) is not { } variable)
-            {
-                continue;
-            }
+            Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false)
+        };
 
-            var value = result.Value!.WidenTo(variable.Type.Scalar);
-            var assigned = state with
-            {
-                Scopes = state.Scopes.SetItem(i, state.Scopes[i].Update(variable with { Value = value })),
-                Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false)
-            };
-
-            return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
-        }
-
-        throw new InvalidOperationException($"'{instruction.Name}' was assigned but never declared.");
+        return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
     }
 
-    private ExecutionState Write(CompiledProgram program, ExecutionState state, OutputInstruction instruction)
+    private ExecutionState Write(CompiledProgram program, ExecutionState state, OutputInstruction instruction,
+        List<ElementRead> reads)
     {
-        var result = Evaluate(state, instruction.Value);
+        var result = Evaluate(state, instruction.Value, reads);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
@@ -220,12 +236,13 @@ public sealed class Interpreter(ExecutionLimits limits)
         return MoveTo(program, written, instruction, state.InstructionPointer + 1);
     }
 
-    private ExecutionState Branch(CompiledProgram program, ExecutionState state, BranchInstruction instruction)
+    private ExecutionState Branch(CompiledProgram program, ExecutionState state, BranchInstruction instruction,
+        List<ElementRead> reads)
     {
         bool? value = null;
         if (instruction.Condition is not null)
         {
-            var result = Evaluate(state, instruction.Condition);
+            var result = Evaluate(state, instruction.Condition, reads);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);

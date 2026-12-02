@@ -1,9 +1,9 @@
 # UI / UX Guidelines
 
 > The workspace is connected to the engine (Milestone 6): editing, Run, Pause, Next, Previous,
-> Reset, current and error lines, memory, output, problems and step explanations. Not built yet:
-> example picker, library drawer, guide page, theme toggle, speed control, keyboard shortcuts,
-> arrays and input, and tabbed panels below 700px (panels currently stack).
+> Reset, current and error lines, memory, arrays, output, problems and step explanations. Not
+> built yet: example picker, library drawer, guide page, theme toggle, speed control, keyboard
+> shortcuts, input, and tabbed panels below 700px (panels currently stack).
 
 ## 1. Visual direction: "the lens"
 
@@ -95,7 +95,8 @@ talks to `DebugSession`.
 - Each row: name, type, value (`unassigned` if none), and `was 3` when the last step changed it.
 - Arrays: one cell per element with the index above. The written index is "lens" highlighted;
   indexes read by the last step get a dashed outline. Long arrays scroll horizontally.
-- All highlights come from `ExecutionState.Changes`, so stepping backwards shows them correctly.
+- All highlights come from `ExecutionState.Change` and `Reads`, so stepping backwards shows them
+  correctly.
 
 ## 8. Writing style
 

@@ -1,6 +1,8 @@
 h3 { font-size: 0.95rem; font-weight: 500; margin: 0 0 var(--space-2); }
 
 .cells {
+    /* Contains the screen-reader text of cells scrolled out of view, which would widen the page. */
+    position: relative;
     display: flex;
     gap: var(--space-1);
     overflow-x: auto;

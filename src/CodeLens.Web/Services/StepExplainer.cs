@@ -47,20 +47,28 @@ public static class StepExplainer
         if (change.IsDeclaration)
         {
             var type = state.Find(change.Name)!.Type;
-            return value is null
-                ? $"declared {type} {change.Name}. It has no value yet."
-                : $"declared {type} {change.Name} with the value {value}.";
+            return change.NewValue switch
+            {
+                null => $"declared {type} {change.Name}. It has no value yet.",
+                ArrayValue array => $"declared {type} {change.Name} with {Count(array)}: {value}.",
+                _ => $"declared {type} {change.Name} with the value {value}."
+            };
         }
+
+        var target = change.Index is { } index ? $"{change.Name}[{index}]" : change.Name;
 
         if (change.OldValue is null)
         {
-            return $"gave {change.Name} its first value, {value}.";
+            return $"gave {target} its first value, {value}.";
         }
 
         return change.OldValue.Equals(change.NewValue)
-            ? $"assigned {change.Name} the value it already had, {value}."
-            : $"changed {change.Name} from {ValueFormatter.Format(change.OldValue, MaxQuotedLength)} to {value}.";
+            ? $"assigned {target} the value it already had, {value}."
+            : $"changed {target} from {ValueFormatter.Format(change.OldValue, MaxQuotedLength)} to {value}.";
     }
+
+    private static string Count(ArrayValue array) =>
+        array.Elements.Count == 1 ? "1 element" : $"{array.Elements.Count} elements";
 
     private static string DescribeControl(ControlOutcome control) => (control.Kind, control.ConditionValue) switch
     {

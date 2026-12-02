@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Semantics;
@@ -16,6 +17,17 @@ public sealed record DeclareInstruction(string Name, TypeSymbol Type, Expression
     : Instruction(Span);
 
 public sealed record AssignInstruction(string Name, Expression Value, SourceSpan Span) : Instruction(Span);
+
+/// <summary>Creates an array, either of a given length or from a list of elements.</summary>
+/// <param name="Length">Set for "new T[n]"; null when Elements lists the contents.</param>
+public sealed record DeclareArrayInstruction(
+    string Name, TypeSymbol Type, Expression? Length, ImmutableArray<Expression> Elements, SourceSpan Span)
+    : Instruction(Span);
+
+/// <param name="TargetSpan">The "a[i]" part, used to report an index outside the array.</param>
+public sealed record AssignElementInstruction(
+    string Name, Expression Index, SourceSpan TargetSpan, Expression Value, SourceSpan Span)
+    : Instruction(Span);
 
 public sealed record OutputInstruction(Expression Value, bool AppendsNewLine, SourceSpan Span) : Instruction(Span);
 

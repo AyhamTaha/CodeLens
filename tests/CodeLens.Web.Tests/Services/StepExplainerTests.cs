@@ -38,6 +38,17 @@ public sealed class StepExplainerTests
         Assert.Equal(expected, Explain(source, steps));
     }
 
+    [Theory]
+    [InlineData("int[] a = { 7, 4 };", 1, "Line 1 declared int[] a with 2 elements: { 7, 4 }. The program has finished.")]
+    [InlineData("string[] s = new string[1];", 1, "Line 1 declared string[] s with 1 element: { \"\" }. The program has finished.")]
+    [InlineData("int[] a = new int[100];", 1, "Line 1 declared int[] a with 100 elements: { 0, 0, 0, 0, 0, 0, 0, 0, ... }. The program has finished.")]
+    [InlineData("int[] a = { 7, 4 };\na[1] += 1;", 2, "Line 2 changed a[1] from 4 to 5. The program has finished.")]
+    [InlineData("int[] a = { 7, 4 };\na[0] = 7;", 2, "Line 2 assigned a[0] the value it already had, 7. The program has finished.")]
+    public void Explain_ArraySteps_NameTheElement(string source, int steps, string expected)
+    {
+        Assert.Equal(expected, Explain(source, steps));
+    }
+
     [Fact]
     public void Explain_DeclarationAtTheEndOfABlock_NamesItsType()
     {

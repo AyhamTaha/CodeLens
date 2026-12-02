@@ -42,20 +42,16 @@ public sealed partial class Compiler
     {
         switch (statement)
         {
-            case DeclarationStatement { Type.IsArray: true }:
-                NotYet("Arrays", statement.Span);
-                break;
             case DeclarationStatement { Initializer: InputSource }:
             case AssignmentStatement { Value: InputSource }:
                 NotYet("Input", statement.Span);
                 break;
+            case DeclarationStatement { Type.IsArray: true } array:
+                LowerArrayDeclaration(array);
+                break;
             case DeclarationStatement declaration:
                 Emit(new DeclareInstruction(declaration.Name, new TypeSymbol(declaration.Type.Element),
                     (Expression?)declaration.Initializer, declaration.Span));
-                break;
-            case AssignmentStatement { Target.Index: not null }:
-            case IncrementStatement { Target.Index: not null }:
-                NotYet("Arrays", statement.Span);
                 break;
             case AssignmentStatement assignment:
                 LowerAssignment(assignment);
@@ -107,16 +103,40 @@ public sealed partial class Compiler
         }
         else
         {
-            Emit(new AssignInstruction(assignment.Target.Name, value, assignment.Span));
+            EmitStore(assignment.Target, value, assignment.Span);
         }
     }
 
-    /// <summary>Emits target = target op operand.</summary>
+    private void LowerArrayDeclaration(DeclarationStatement declaration)
+    {
+        var type = new TypeSymbol(declaration.Type.Element, IsArray: true);
+
+        // The type checker guarantees one of these two initializers.
+        var instruction = declaration.Initializer switch
+        {
+            NewArraySource created => new DeclareArrayInstruction(
+                declaration.Name, type, created.Length, [], declaration.Span),
+            ArrayListSource list => new DeclareArrayInstruction(
+                declaration.Name, type, null, [.. list.Elements], declaration.Span),
+            _ => throw new InvalidOperationException($"'{declaration.Name}' has no array initializer.")
+        };
+
+        Emit(instruction);
+    }
+
+    /// <summary>Emits target = target op operand. Reading an index twice is safe: it changes nothing.</summary>
     private void EmitUpdate(AssignmentTarget target, BinaryOperator op, Expression operand, SourceSpan span)
     {
-        var current = new NameExpression(target.Name, target.Span);
-        Emit(new AssignInstruction(target.Name, new BinaryExpression(op, current, operand, span), span));
+        Expression current = target.Index is null
+            ? new NameExpression(target.Name, target.Span)
+            : new IndexExpression(target.Name, target.Index, target.Span);
+        EmitStore(target, new BinaryExpression(op, current, operand, span), span);
     }
+
+    private void EmitStore(AssignmentTarget target, Expression value, SourceSpan span) =>
+        Emit(target.Index is null
+            ? new AssignInstruction(target.Name, value, span)
+            : new AssignElementInstruction(target.Name, target.Index, target.Span, value, span));
 
     /// <returns>The index of the new instruction, so that a jump target can be filled in later.</returns>
     private int Emit(Instruction instruction)
@@ -125,7 +145,7 @@ public sealed partial class Compiler
         return _instructions.Count - 1;
     }
 
-    // Temporary: removed as Milestones 8 and 9 add these features to the interpreter.
+    // Temporary: removed when Milestone 9 adds input to the interpreter.
     private void NotYet(string feature, SourceSpan span) =>
         _diagnostics.Report(DiagnosticCodes.NotExecutableYet,
             $"{feature} can be checked, but this version cannot run it yet.", span);

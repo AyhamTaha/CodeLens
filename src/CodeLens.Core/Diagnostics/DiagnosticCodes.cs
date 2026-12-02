@@ -41,6 +41,7 @@ public static class DiagnosticCodes
     public const string TextTooLong = "CL4005";
     public const string StepLimitReached = "CL4006";
     public const string TooMuchOutput = "CL4007";
+    public const string BadArrayLength = "CL4008";
 
     public const string NotExecutableYet = "CL5001";
 }

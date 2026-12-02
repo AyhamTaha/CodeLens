@@ -1,5 +1,6 @@
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Semantics;
 using CodeLens.Web.Models;
 
 namespace CodeLens.Web.Services;
@@ -32,6 +33,7 @@ public static class WorkspaceViewBuilder
             Diagnostics = state.Error is null ? [] : [state.Error],
             Explanation = StepExplainer.Explain(state),
             Scopes = ScopesOf(state),
+            Arrays = ArraysOf(state),
             Output = state.OutputText
         };
     }
@@ -63,6 +65,26 @@ public static class WorkspaceViewBuilder
         _ => throw new InvalidOperationException($"{kind} has no name.")
     };
 
+    private static List<ArrayView> ArraysOf(ExecutionState state) => state.Scopes
+        .SelectMany(scope => scope.Variables)
+        .Where(variable => variable.Value is ArrayValue)
+        .Select(variable => View(variable.Name, (ArrayValue)variable.Value!, state))
+        .ToList();
+
+    /// <summary>One cell per element, marked if the last step wrote or read it. O(length).</summary>
+    private static ArrayView View(string name, ArrayValue array, ExecutionState state)
+    {
+        var read = state.Reads.Where(r => r.Array == name).Select(r => r.Index).ToHashSet();
+        var written = state.Change is { Index: not null } change && change.Name == name ? change : null;
+
+        var cells = array.Elements.Select((element, index) => written?.Index == index
+            ? new ArrayCellView(ValueFormatter.FormatElement(element),
+                PreviousValue: ValueFormatter.FormatElement(written.OldValue!))
+            : new ArrayCellView(ValueFormatter.FormatElement(element), WasRead: read.Contains(index)));
+
+        return new ArrayView(name, new TypeSymbol(array.ElementType).ToString(), cells.ToList());
+    }
+
     private static VariableView View(Variable variable, VariableChange? change) => new(
         variable.Name,
         variable.Type.ToString(),
@@ -72,6 +94,9 @@ public static class WorkspaceViewBuilder
     private static string Note(VariableChange change) => change switch
     {
         { IsDeclaration: true } => "new",
+        { Index: { } index } => change.OldValue!.Equals(change.NewValue)
+            ? $"element {index} assigned, same value"
+            : $"element {index} changed",
         { OldValue: null } => "first value",
         _ when change.OldValue.Equals(change.NewValue) => "assigned, same value",
         _ => $"changed, was {ValueFormatter.Format(change.OldValue)}"

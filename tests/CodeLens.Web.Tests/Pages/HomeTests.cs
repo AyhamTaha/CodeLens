@@ -94,6 +94,23 @@ public sealed class HomeTests : BunitContext
     }
 
     [Fact]
+    public async Task Next_ThroughAnArrayWrite_ShowsTheCellsWithTheirIndexes()
+    {
+        var page = await RenderWithAsync("int[] a = { 7, 4 };\na[1] = 5;");
+
+        Click(page, "Next step", 3);
+
+        Assert.Equal(["7", "5"], page.FindAll(".cells .value").Select(cell => cell.TextContent.Trim()));
+        Assert.Contains("was 4", page.Find(".cells .written").TextContent);
+        Assert.Contains("index 1", page.Find(".cells .written .index").TextContent);
+
+        Click(page, "Previous");
+
+        Assert.Equal(["7", "4"], page.FindAll(".cells .value").Select(cell => cell.TextContent.Trim()));
+        Assert.Empty(page.FindAll(".cells .written"));
+    }
+
+    [Fact]
     public async Task Next_WithATypeError_ListsTheProblem()
     {
         var page = await RenderWithAsync("int a = \"x\";");

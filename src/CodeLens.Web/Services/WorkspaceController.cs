@@ -14,10 +14,10 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 {
     private const string SampleProgram = """
         // Press "Next step" to run one line at a time.
+        int[] scores = { 7, 4, 9 };
         int total = 0;
-        for (int i = 1; i <= 3; i++) {
-            int square = i * i;
-            total += square;
+        for (int i = 0; i < scores.Length; i++) {
+            total += scores[i];
         }
         if (total > 10) {
             print("Total: " + total);

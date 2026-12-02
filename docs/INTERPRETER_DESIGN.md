@@ -1,8 +1,8 @@
 # Interpreter and Execution Design
 
-> Milestones 3–7 are implemented: the whole front end, and compiling and running variables,
-> output, `if`, loops, `break` and `continue` with history. Arrays and input are still design
-> only (marked *planned*); see [PROGRESS.md](PROGRESS.md).
+> Milestones 3–8 are implemented: the whole front end, and compiling and running variables,
+> arrays, output, `if`, loops, `break` and `continue` with history. Input is still design only
+> (marked *planned*); see [PROGRESS.md](PROGRESS.md).
 
 ## 1. Approaches considered
 
@@ -36,14 +36,16 @@
 | `JumpInstruction` | target | silent | implemented |
 | `EnterScopeInstruction` | scope kind | silent | implemented |
 | `ExitScopeInstruction` | | silent | implemented |
-| `AssignElement` | | | *planned*, M8 |
+| `DeclareArrayInstruction` | name, type, length expression or element list | yes | implemented |
+| `AssignElementInstruction` | name, index, value expression | yes | implemented |
 | `ReadInput` | | | *planned*, M9 |
 
 Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
 finished when no visible instruction remains.
 
 Expressions stay as trees and are evaluated recursively. They have no side effects, so the
-compiler lowers `x += e` to `x = x + e` and `x++` to `x = x + 1` (array elements: *planned*).
+compiler lowers `x += e` to `x = x + e` and `x++` to `x = x + 1`, and does the same for an
+array element (`a[i] += e` stores `a[i] + e` into `a[i]`).
 A program using a feature that cannot run yet is rejected as a whole with `CL5001`.
 
 Example lowering:
@@ -95,13 +97,14 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `Scopes` | Immutable stack of scopes (outermost first); each has a kind, lists variables in declaration order and maps name → position |
 | `Output`, `OutputLength` | Immutable list of output chunks and their total length |
 | `ExecutedSpan` | Source of the last step, for explanations |
-| `Change` | What the last step wrote: name, old value, new value, whether it declared |
+| `Change` | What the last step wrote: name, old value, new value, whether it declared, and the index for an array element |
+| `Reads` | Array elements the last step read, without repeats; used for highlighting |
 | `Written` | Text the last step added to the output; null for other steps |
 | `Control` | For a condition, `break` or `continue`: its kind and the condition's value |
 | `Error` | Runtime diagnostic, if faulted |
 
 A variable declared without a value has a null value, shown as unassigned.
-*Planned:* consumed inputs and the array index in `Change`.
+*Planned:* consumed inputs.
 
 "Running" is not a state of the program; it is the UI repeatedly asking for the next step.
 
@@ -117,7 +120,7 @@ A variable declared without a value has a null value, shown as unassigned.
 
 Immutable collections use **structural sharing**: a new state reuses everything that did not
 change. A variable update costs O(log v). History memory is O(steps × log v) for scalars. An
-array write copies at most that array's references, O(log n) with `ImmutableList` (n ≤ 100).
+array write creates O(log n) new tree nodes in an `ImmutableList` (n ≤ 100) and shares the rest.
 
 Alternatives: an *undo log* uses less memory but needs a correct inverse for every instruction;
 *replay from the start* uses almost none but makes Previous O(steps). With a 5,000-step limit,
@@ -137,6 +140,8 @@ invalid text leaves the state waiting and shows a message.
   message, position and optional suggestion.
 - Runtime errors produce a `Faulted` state that stays in history, so the student can step back
   and inspect what led there.
+- An array length is checked (1 to 100, `CL4008`) before anything is allocated, and every index
+  is checked (`CL4004`).
 - A failing instruction changes nothing: memory and output stay as they were before it, and it
   remains the highlighted line.
 - Hitting the step limit (`CL4006`) is reported as a probable infinite loop. Too much output is
