@@ -3,39 +3,76 @@
         <h2 id="input-title">Input</h2>
     </div>
 
-    @if (Request is null)
-    {
-        <p class="empty">When the program asks for input, you will type it here.</p>
-    }
-    else
+    @if (Request is not null)
     {
         <form @onsubmit="SubmitAsync">
             <label for="program-input">
                 Value for <code>@Request.VariableName</code> (@Request.Type)
             </label>
             <div class="row">
-                <input id="program-input" class="text-input" autocomplete="off" maxlength="@Limits.MaxStringLength"
-                       disabled="@(!CanSubmit)" @bind="_value" />
-                <button type="submit" class="button button-primary" disabled="@(!CanSubmit)">Send</button>
+                <input id="program-input" class="text-input" autocomplete="off" spellcheck="false"
+                       maxlength="@Limits.MaxStringLength" @ref="_input" @bind="_value"
+                       aria-invalid="@(Request.Error is null ? "false" : "true")"
+                       aria-describedby="@(Request.Error is null ? null : "program-input-error")" />
+                <button type="submit" class="button button-primary">Send</button>
             </div>
+            @if (Request.Error is not null)
+            {
+                <p id="program-input-error" class="error-text" role="alert">@Request.Error @Request.Suggestion</p>
+            }
         </form>
+    }
+    else if (History.Count == 0)
+    {
+        <p class="empty">When the program asks for input, you will type it here.</p>
+    }
+
+    @if (History.Count > 0)
+    {
+        <h3>Values read so far</h3>
+        <ol class="input-history" tabindex="0" aria-label="Values read so far">
+            @foreach (var entry in History)
+            {
+                <li><span class="muted">Line @entry.Line:</span> <code>@entry.Target</code> read <code class="typed">@entry.Text</code></li>
+            }
+        </ol>
     }
 </section>
 
 @code {
+    private ElementReference _input;
     private string _value = string.Empty;
+    private InputRequest? _focused;
 
     [Inject] private ExecutionLimits Limits { get; set; } = default!;
 
     [Parameter] public InputRequest? Request { get; set; }
 
-    [Parameter] public bool CanSubmit { get; set; }
+    [Parameter] public IReadOnlyList<InputEntryView> History { get; set; } = [];
 
     [Parameter] public EventCallback<string> OnSubmit { get; set; }
 
-    private async Task SubmitAsync()
+    // A new request, or a new reason for rejecting, moves the keyboard to the box.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await OnSubmit.InvokeAsync(_value);
+        if (Request == _focused)
+        {
+            return;
+        }
+
+        _focused = Request;
+        if (Request is not null)
+        {
+            await _input.FocusAsync();
+        }
+    }
+
+    private Task SubmitAsync()
+    {
+        // Cleared first: sending may resume a run, which can take a long time to return.
+        var sent = _value;
         _value = string.Empty;
+        _focused = null;
+        return OnSubmit.InvokeAsync(sent);
     }
 }

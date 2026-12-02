@@ -13,7 +13,6 @@ namespace CodeLens.Core.Compilation;
 public sealed partial class Compiler
 {
     private readonly List<Instruction> _instructions = [];
-    private readonly DiagnosticBag _diagnostics = new();
 
     private Compiler()
     {
@@ -33,18 +32,21 @@ public sealed partial class Compiler
             compiler.Lower(statement);
         }
 
-        var diagnostics = compiler._diagnostics.ToSortedList();
-        var program = diagnostics.Count == 0 ? new CompiledProgram([.. compiler._instructions]) : null;
-        return new CompileResult(program, diagnostics);
+        return new CompileResult(new CompiledProgram([.. compiler._instructions]), checkedProgram.Diagnostics);
     }
 
     private void Lower(Statement statement)
     {
         switch (statement)
         {
-            case DeclarationStatement { Initializer: InputSource }:
-            case AssignmentStatement { Value: InputSource }:
-                NotYet("Input", statement.Span);
+            case DeclarationStatement { Initializer: InputSource input } declaration:
+                // The checker rejects input for a whole array, so this declares a single value.
+                Emit(new ReadInputInstruction(declaration.Name, input.Type,
+                    new TypeSymbol(declaration.Type.Element), null, declaration.NameSpan, declaration.Span));
+                break;
+            case AssignmentStatement { Value: InputSource input } assignment:
+                Emit(new ReadInputInstruction(assignment.Target.Name, input.Type, null,
+                    assignment.Target.Index, assignment.Target.Span, assignment.Span));
                 break;
             case DeclarationStatement { Type.IsArray: true } array:
                 LowerArrayDeclaration(array);
@@ -144,9 +146,4 @@ public sealed partial class Compiler
         _instructions.Add(instruction);
         return _instructions.Count - 1;
     }
-
-    // Temporary: removed when Milestone 9 adds input to the interpreter.
-    private void NotYet(string feature, SourceSpan span) =>
-        _diagnostics.Report(DiagnosticCodes.NotExecutableYet,
-            $"{feature} can be checked, but this version cannot run it yet.", span);
 }

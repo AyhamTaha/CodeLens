@@ -61,6 +61,10 @@ h1:focus:not(:focus-visible) { outline: none; }
 
 .tagline, .muted { color: var(--text-muted); }
 
+.app-nav { display: flex; gap: var(--space-4); margin-left: auto; }
+
+.app-nav a.active { color: var(--text); font-weight: 600; text-decoration-thickness: 2px; }
+
 .app-main { padding: var(--space-4); max-width: 1440px; margin: 0 auto; }
 
 .panel {

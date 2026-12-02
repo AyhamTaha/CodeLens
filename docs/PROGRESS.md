@@ -12,7 +12,8 @@
 | 6 Connect the interface | **Done** (2026-12-02) |
 | 7 Control flow | **Done** (2026-12-02) |
 | 8 Arrays | **Done** (2026-12-02) |
-| 9–12 | Not started |
+| 9 Input, examples, exercises, guide | **Done** (2026-12-02) |
+| 10–12 | Not started |
 
 ## Milestone 1
 
@@ -197,6 +198,38 @@ Behaviour to note: the array panel does not scroll to a changed element that is 
 
 Not done: input; speed control or "run to end".
 
-## Next: Milestone 9
+## Milestone 9
 
-Input, output console, examples, exercises and the language guide.
+Delivered:
+- `ReadInputInstruction`, status `WaitingForInput`, `Interpreter.ProvideInput`,
+  `DebugSession.SubmitInput`, input history in the state, rejection of unfit text (`CL4009`).
+  The temporary "cannot run yet" rejection (`CL5001`) is gone: the whole language runs.
+- Interface: input form with its error message, list of values read, Run continuing after an
+  answer, output console that keeps the newest text in view.
+- 10 examples, 5 exercises (with expected output, hint and one solution; not auto-checked), a
+  question before replacing typed code, and a language guide at `/guide`.
+- Study notes: `docs/notes/M9-input-and-library.md`.
+
+Verified:
+- First run before implementing: engine 43 failed, 462 passed; interface input tests 17 failed,
+  67 passed. The test for leaving the page while a run waits failed before its fix. The library
+  and guide tests were written together with the content and were not seen failing.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test`: 620 passed, 0 failed, 0 skipped (505 engine, 115 interface).
+- Every example, exercise solution, exercise starter and guide sample is run by a test.
+- Built-in browser at 1366x900: an example with Run, two answers, a rejected one, keyboard focus
+  on the input box; long output; the replace question; the guide, back, and a direct visit.
+- At 375px: the replace question, an exercise, input into an array element with Previous and
+  Next, and the guide; no horizontal page scroll where measured (question, array input, guide).
+
+Not verified: other browsers, real touch devices, screen readers, the published build (in
+particular a direct visit to `/guide` on a static host, which needs a fallback to `index.html`).
+
+Behaviour to note: after Previous, Next replays the recorded input; Reset asks again. Typed
+values are listed in the input panel and not echoed into the output.
+
+Not done: speed control or "run to end", keyboard shortcuts, theme toggle.
+
+## Next: Milestone 10
+
+Edge cases, error messages and suggestions, Reset and Previous in the interface.

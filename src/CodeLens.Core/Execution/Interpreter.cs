@@ -31,12 +31,20 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     /// <summary>Returns the state after the next step, or the same state if the run is over.</summary>
     public ExecutionState Step(CompiledProgram program, ExecutionState state)
     {
-        if (state.Status is ExecutionStatus.Completed or ExecutionStatus.Faulted)
+        if (state.Status is ExecutionStatus.Completed or ExecutionStatus.Faulted
+            or ExecutionStatus.WaitingForInput)
         {
             return state;
         }
 
-        var ready = RunSilentInstructions(program, state) with { Change = null, Reads = [], Written = null, Control = null };
+        var ready = RunSilentInstructions(program, state) with
+        {
+            Change = null,
+            Reads = [],
+            Written = null,
+            Control = null,
+            Received = null
+        };
         var instruction = program.Instructions[ready.InstructionPointer];
 
         if (ready.StepCount >= limits.MaxSteps)
@@ -54,6 +62,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             DeclareArrayInstruction array => DeclareArray(program, ready, array, reads),
             AssignInstruction assign => Assign(program, ready, assign, reads),
             AssignElementInstruction element => AssignElement(program, ready, element, reads),
+            ReadInputInstruction read => RequestInput(ready, read, reads),
             OutputInstruction output => Write(program, ready, output, reads),
             BranchInstruction branch => Branch(program, ready, branch, reads),
             LoopControlInstruction control => LeaveBlocks(program, ready, control),
@@ -189,6 +198,18 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         throw new InvalidOperationException($"'{variable.Name}' was assigned but never declared.");
     }
 
+    /// <summary>Gives a declared variable a new value and records the change.</summary>
+    private static ExecutionState StoreVariable(ExecutionState state, string name, Value value)
+    {
+        var variable = state.Find(name)!;
+        var widened = value.WidenTo(variable.Type.Scalar);
+
+        return Store(state, variable with { Value = widened }) with
+        {
+            Change = new VariableChange(name, variable.Value, widened, IsDeclaration: false)
+        };
+    }
+
     private ExecutionState Assign(CompiledProgram program, ExecutionState state, AssignInstruction instruction,
         List<ElementRead> reads)
     {
@@ -198,13 +219,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             return Fault(state, instruction, result.Error);
         }
 
-        var variable = state.Find(instruction.Name)!;
-        var value = result.Value!.WidenTo(variable.Type.Scalar);
-        var assigned = Store(state, variable with { Value = value }) with
-        {
-            Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false)
-        };
-
+        var assigned = StoreVariable(state, instruction.Name, result.Value!);
         return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
     }
 

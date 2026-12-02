@@ -32,6 +32,22 @@ public sealed class DebugSession
 
     public int HistoryLength => _history.Count;
 
+    /// <summary>True while the newest state is waiting for the user.</summary>
+    public bool CanSubmitInput =>
+        _cursor == _history.Count - 1 && Current.Status == ExecutionStatus.WaitingForInput;
+
+    /// <summary>
+    /// Answers the request. The waiting state is replaced rather than kept, so one reading line
+    /// is one step in the history, and replaying it does not ask again.
+    /// </summary>
+    public void SubmitInput(string text)
+    {
+        if (CanSubmitInput)
+        {
+            _history[_cursor] = _interpreter.ProvideInput(_program, Current, text);
+        }
+    }
+
     public void StepForward()
     {
         if (!CanStepForward)

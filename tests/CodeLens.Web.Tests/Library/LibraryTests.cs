@@ -1,0 +1,136 @@
+using CodeLens.Core.Compilation;
+using CodeLens.Core.Debugging;
+using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Execution;
+using CodeLens.Web.Library;
+
+namespace CodeLens.Web.Tests.Library;
+
+/// <summary>Every program the application offers is run here, so none can promise what it does not do.</summary>
+public sealed class LibraryTests
+{
+    public static TheoryData<string> ExampleIds => new(CodeExamples.All.Select(example => example.Id));
+
+    public static TheoryData<string> ExerciseIds => new(Exercises.All.Select(exercise => exercise.Id));
+
+    private static CodeExample Example(string id) => CodeExamples.All.Single(example => example.Id == id);
+
+    private static Exercise ExerciseById(string id) => Exercises.All.Single(exercise => exercise.Id == id);
+
+    private static ExecutionState Run(string source, IReadOnlyList<string> inputs)
+    {
+        var compiled = Compiler.Compile(source);
+        Assert.Empty(compiled.Diagnostics);
+
+        var session = new DebugSession(compiled.Program!, ExecutionLimits.Default);
+        var used = 0;
+        while (session.CanStepForward || (session.CanSubmitInput && used < inputs.Count))
+        {
+            if (session.CanSubmitInput)
+            {
+                session.SubmitInput(inputs[used++]);
+                Assert.Null(session.Current.Pending?.Rejection);
+            }
+            else
+            {
+                session.StepForward();
+            }
+        }
+
+        // A program that runs to its end must have used every sample input.
+        if (session.Current.Status == ExecutionStatus.Completed)
+        {
+            Assert.Equal(inputs.Count, used);
+        }
+
+        return session.Current;
+    }
+
+    [Fact]
+    public void Entries_HaveUniqueIds()
+    {
+        var ids = CodeExamples.All.Select(e => e.Id).Concat(Exercises.All.Select(e => e.Id)).ToList();
+
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public void Examples_CoverEveryTopicOfTheCourse()
+    {
+        var topics = CodeExamples.All.Select(example => example.Topic).Distinct();
+
+        Assert.Equal(
+            ["Variables", "Arithmetic", "Input and output", "Decisions", "Loops", "Arrays", "Errors"], topics);
+    }
+
+    [Theory]
+    [MemberData(nameof(ExampleIds))]
+    public void Example_DoesWhatItPromises(string id)
+    {
+        var example = Example(id);
+
+        var state = Run(example.Source, example.SampleInputs);
+
+        Assert.Equal(example.ExpectedError, state.Error?.Code);
+        Assert.Equal(
+            example.ExpectedError is null ? ExecutionStatus.Completed : ExecutionStatus.Faulted, state.Status);
+        Assert.Equal(example.ExpectedOutput, state.OutputText);
+    }
+
+    [Theory]
+    [MemberData(nameof(ExerciseIds))]
+    public void Exercise_SolutionProducesTheExpectedOutput(string id)
+    {
+        var exercise = ExerciseById(id);
+
+        var state = Run(exercise.Solution, exercise.SampleInputs);
+
+        Assert.Equal(ExecutionStatus.Completed, state.Status);
+        Assert.Equal(exercise.ExpectedOutput, state.OutputText);
+    }
+
+    [Theory]
+    [MemberData(nameof(ExerciseIds))]
+    public void Exercise_StarterRunsButIsNotYetSolved(string id)
+    {
+        var exercise = ExerciseById(id);
+
+        var state = Run(exercise.Source, exercise.SampleInputs);
+
+        Assert.False(
+            state.Status == ExecutionStatus.Completed && state.OutputText == exercise.ExpectedOutput);
+    }
+
+    [Fact]
+    public void EndlessLoopExercise_IsStoppedByTheStepLimit()
+    {
+        var state = Run(ExerciseById("fix-the-loop").Source, []);
+
+        Assert.Equal(DiagnosticCodes.StepLimitReached, state.Error!.Code);
+    }
+
+    [Fact]
+    public void InputExample_ClaimAboutParentheses_IsTrue()
+    {
+        var example = Example("input");
+        var without = example.Source.Replace("(age + 1)", "age + 1");
+
+        var state = Run(without, example.SampleInputs);
+
+        Assert.Contains("Sam will be 191 next year.", state.OutputText);
+    }
+
+    [Fact]
+    public void GuideSamples_AllRunToTheEnd()
+    {
+        var samples = GuideContent.Sections.Where(section => section.Code is not null).ToList();
+        Assert.NotEmpty(samples);
+
+        foreach (var section in samples)
+        {
+            var state = Run(section.Code!, section.SampleInputs);
+
+            Assert.True(state.Status == ExecutionStatus.Completed, $"{section.Title}: {state.Error?.Message}");
+        }
+    }
+}

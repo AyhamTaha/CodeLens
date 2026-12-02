@@ -1,0 +1,96 @@
+@using CodeLens.Web.Library
+
+<div class="library">
+    <button type="button" class="button" aria-expanded="@(_open ? "true" : "false")" aria-controls="library-list"
+            @onclick="Toggle">
+        Examples and exercises
+    </button>
+
+    @if (_open)
+    {
+        <div id="library-list" class="panel list">
+            @if (_waiting is not null)
+            {
+                <div class="confirm" role="alert">
+                    <p>Loading "@_waiting.Title" replaces the code in the editor.</p>
+                    <button type="button" class="button" @onclick="() => ChooseAsync(_waiting)">Replace my code</button>
+                    <button type="button" class="button" @ref="_keep" @onclick="() => _waiting = null">Keep my code</button>
+                </div>
+            }
+
+            <section aria-labelledby="library-examples">
+                <h2 id="library-examples">Examples</h2>
+                @foreach (var topic in CodeExamples.All.GroupBy(example => example.Topic))
+                {
+                    <h3>@topic.Key</h3>
+                    <ul>
+                        @foreach (var example in topic)
+                        {
+                            <li><button type="button" class="entry" @onclick="() => RequestAsync(example)">@example.Title</button></li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            <section aria-labelledby="library-exercises">
+                <h2 id="library-exercises">Exercises</h2>
+                <ul>
+                    @foreach (var exercise in Exercises.All)
+                    {
+                        <li><button type="button" class="entry" @onclick="() => RequestAsync(exercise)">@exercise.Title</button></li>
+                    }
+                </ul>
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open;
+
+    // The entry awaiting a yes, because loading it would discard the student's own code.
+    private LibraryEntry? _waiting;
+    private ElementReference _keep;
+    private bool _askNow;
+
+    /// <summary>True when the editor holds code that did not come from the library.</summary>
+    [Parameter] public bool HasOwnCode { get; set; }
+
+    [Parameter] public EventCallback<LibraryEntry> OnChoose { get; set; }
+
+    private void Toggle()
+    {
+        _open = !_open;
+        _waiting = null;
+    }
+
+    private Task RequestAsync(LibraryEntry entry)
+    {
+        if (!HasOwnCode)
+        {
+            return ChooseAsync(entry);
+        }
+
+        _waiting = entry;
+        _askNow = true;
+        return Task.CompletedTask;
+    }
+
+    // The question is at the top of a list that may be longer than the screen. Focusing the safe
+    // answer scrolls it into view.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_askNow && _waiting is not null)
+        {
+            _askNow = false;
+            await _keep.FocusAsync();
+        }
+    }
+
+    private Task ChooseAsync(LibraryEntry entry)
+    {
+        _open = false;
+        _waiting = null;
+        return OnChoose.InvokeAsync(entry);
+    }
+}

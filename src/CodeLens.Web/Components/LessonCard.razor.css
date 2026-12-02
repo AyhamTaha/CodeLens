@@ -1,0 +1,14 @@
+.lesson { margin-top: var(--space-3); }
+
+p { margin: 0 0 var(--space-2); }
+
+pre {
+    margin: 0 0 var(--space-2);
+    overflow-x: auto;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg);
+    border-radius: var(--radius-control);
+    font-family: var(--font-code);
+}
+
+summary { cursor: pointer; padding: var(--space-1) 0; }

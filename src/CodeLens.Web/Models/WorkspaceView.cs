@@ -27,5 +27,7 @@ public sealed record WorkspaceView
 
     public InputRequest? Input { get; init; }
 
+    public IReadOnlyList<InputEntryView> InputHistory { get; init; } = [];
+
     public IReadOnlyList<Diagnostic> Diagnostics { get; init; } = [];
 }

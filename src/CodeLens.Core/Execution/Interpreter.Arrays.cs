@@ -2,10 +2,11 @@ using System.Collections.Immutable;
 using System.Globalization;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Execution;
 
-/// <summary>The two instructions that write arrays.</summary>
+/// <summary>Creating arrays and writing their elements.</summary>
 public sealed partial class Interpreter
 {
     private ExecutionState DeclareArray(CompiledProgram program, ExecutionState state,
@@ -62,21 +63,11 @@ public sealed partial class Interpreter
     private ExecutionState AssignElement(CompiledProgram program, ExecutionState state,
         AssignElementInstruction instruction, List<ElementRead> reads)
     {
-        var position = Evaluate(state, instruction.Index, reads);
-        if (position.Error is not null)
+        var fault = FindElement(state, instruction, instruction.Name, instruction.Index,
+            instruction.TargetSpan, reads, out var index);
+        if (fault is not null)
         {
-            return Fault(state, instruction, position.Error);
-        }
-
-        // An array receives its value where it is declared, so it is never unassigned.
-        var variable = state.Find(instruction.Name)!;
-        var array = (ArrayValue)variable.Value!;
-        var index = ((IntValue)position.Value!).Number;
-
-        if (index < 0 || index >= array.Elements.Count)
-        {
-            return Fault(state, instruction, ExpressionEvaluator.IndexOutOfRange(
-                instruction.Name, index, array.Elements.Count, instruction.TargetSpan));
+            return fault;
         }
 
         var result = Evaluate(state, instruction.Value, reads);
@@ -85,13 +76,43 @@ public sealed partial class Interpreter
             return Fault(state, instruction, result.Error);
         }
 
-        var value = result.Value!.WidenTo(array.ElementType);
-        var updated = array with { Elements = array.Elements.SetItem(index, value) };
-        var assigned = Store(state, variable with { Value = updated }) with
-        {
-            Change = new VariableChange(instruction.Name, array.Elements[index], value, IsDeclaration: false, index)
-        };
-
+        var assigned = StoreElement(state, instruction.Name, index, result.Value!);
         return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
+    }
+
+    /// <summary>Works out which element "name[position]" means.</summary>
+    /// <returns>A faulted state if there is no such element, otherwise null.</returns>
+    private ExecutionState? FindElement(ExecutionState state, Instruction instruction, string name,
+        Expression position, SourceSpan targetSpan, List<ElementRead> reads, out int index)
+    {
+        index = 0;
+        var result = Evaluate(state, position, reads);
+        if (result.Error is not null)
+        {
+            return Fault(state, instruction, result.Error);
+        }
+
+        index = ((IntValue)result.Value!).Number;
+        var length = ArrayNamed(state, name).Elements.Count;
+
+        return index >= 0 && index < length
+            ? null
+            : Fault(state, instruction, ExpressionEvaluator.IndexOutOfRange(name, index, length, targetSpan));
+    }
+
+    // An array receives its value where it is declared, so it is never unassigned.
+    private static ArrayValue ArrayNamed(ExecutionState state, string name) => (ArrayValue)state.Find(name)!.Value!;
+
+    /// <summary>Replaces one element, which FindElement has already checked, and records the change.</summary>
+    private static ExecutionState StoreElement(ExecutionState state, string name, int index, Value value)
+    {
+        var array = ArrayNamed(state, name);
+        var widened = value.WidenTo(array.ElementType);
+        var updated = array with { Elements = array.Elements.SetItem(index, widened) };
+
+        return Store(state, state.Find(name)! with { Value = updated }) with
+        {
+            Change = new VariableChange(name, array.Elements[index], widened, IsDeclaration: false, index)
+        };
     }
 }

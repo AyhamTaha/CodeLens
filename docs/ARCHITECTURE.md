@@ -48,7 +48,6 @@ source text
 | `Compilation` | AST → instructions | `Compiler`, `Instruction` |
 | `Execution` | State machine | `Interpreter`, `ExecutionState`, `ExpressionEvaluator`, `ExecutionLimits` |
 | `Debugging` | History and navigation | `DebugSession` |
-| `Learning` | Examples and exercises as data | `ExampleProgram`, `ExampleCatalog` |
 
 ## 5. Web project
 
@@ -59,6 +58,7 @@ source text
 | `Components` | Editor, toolbar, memory, arrays, console, examples |
 | `Services` | `EditorInterop`, `WorkspaceController` (compile, step, run, pause), `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`, `RunSettings` |
 | `Models` | View records such as `WorkspaceView`: what the panels draw |
+| `Library` | Examples, exercises and guide text as data: `CodeExamples`, `Exercises`, `GuideContent`. They are teaching content for this interface, so they are not in the engine |
 | `wwwroot` | CSS tokens, bundled editor JavaScript |
 
 Services are registered with dependency injection in `Program.cs`. Pure classes such as the

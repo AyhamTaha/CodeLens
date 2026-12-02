@@ -111,6 +111,37 @@ public sealed class HomeTests : BunitContext
     }
 
     [Fact]
+    public async Task Send_AfterAReadingLine_StoresTheValueAndListsIt()
+    {
+        var page = await RenderWithAsync("string name = readString();\nprint(\"Hi \" + name);");
+        Click(page, "Next step", 2);
+        Assert.Contains("Waiting for input", page.Find("[role=status]").TextContent);
+        Assert.True(Button(page, "Next step").HasAttribute("disabled"));
+
+        page.Find("#program-input").Change("<b>Sam</b>");
+        page.Find("form").Submit();
+        Click(page, "Next step");
+
+        Assert.Equal("Hi <b>Sam</b>\n", page.Find("pre").TextContent);
+        Assert.Contains("<b>Sam</b>", page.Find(".input-history").TextContent);
+        Assert.Empty(page.FindAll("b"));
+        Assert.Empty(page.FindAll("form"));
+    }
+
+    [Fact]
+    public async Task Send_TextOfTheWrongKind_ShowsAnAlertAndKeepsAsking()
+    {
+        var page = await RenderWithAsync("int n = readInt();");
+        Click(page, "Next step", 2);
+
+        page.Find("#program-input").Change("ten");
+        page.Find("form").Submit();
+
+        Assert.Contains("is not a whole number", page.Find("form [role=alert]").TextContent);
+        Assert.Equal("true", page.Find("#program-input").GetAttribute("aria-invalid"));
+    }
+
+    [Fact]
     public async Task Next_WithATypeError_ListsTheProblem()
     {
         var page = await RenderWithAsync("int a = \"x\";");

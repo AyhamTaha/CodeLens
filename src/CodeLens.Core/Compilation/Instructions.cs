@@ -29,6 +29,14 @@ public sealed record AssignElementInstruction(
     string Name, Expression Index, SourceSpan TargetSpan, Expression Value, SourceSpan Span)
     : Instruction(Span);
 
+/// <summary>Waits for the user, then stores what was sent.</summary>
+/// <param name="DeclaredType">Set when the line declares the variable.</param>
+/// <param name="Index">Set when the value goes into one array element.</param>
+/// <param name="TargetSpan">The name or "a[i]" part, used to report an index outside the array.</param>
+public sealed record ReadInputInstruction(
+    string Name, ScalarType InputType, TypeSymbol? DeclaredType, Expression? Index, SourceSpan TargetSpan,
+    SourceSpan Span) : Instruction(Span);
+
 public sealed record OutputInstruction(Expression Value, bool AppendsNewLine, SourceSpan Span) : Instruction(Span);
 
 /// <summary>Tests a condition: continues with the next instruction if true, otherwise at FalseTarget.</summary>

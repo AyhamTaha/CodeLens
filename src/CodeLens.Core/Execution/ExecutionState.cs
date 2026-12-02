@@ -41,6 +41,15 @@ public sealed record ExecutionState
     /// <summary>What the last step decided, or null if it was not a condition, break or continue.</summary>
     public ControlOutcome? Control { get; init; }
 
+    /// <summary>The request being waited on, or null when the program is not waiting.</summary>
+    public PendingInput? Pending { get; init; }
+
+    /// <summary>Every input accepted so far, in order.</summary>
+    public ImmutableList<InputRecord> Inputs { get; init; } = [];
+
+    /// <summary>The input the last step stored, or null if it did not read.</summary>
+    public InputRecord? Received { get; init; }
+
     public Diagnostic? Error { get; init; }
 
     public string OutputText => string.Concat(Output);

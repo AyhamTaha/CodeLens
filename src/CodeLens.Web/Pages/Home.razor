@@ -7,10 +7,12 @@
 
 <h1 class="visually-hidden">CodeLens workspace</h1>
 
-<p class="notice">
-    This version runs variables, arrays, <code>print</code>, <code>write</code>, <code>if</code> and loops.
-    Input is not runnable yet.
-</p>
+<LibraryPanel HasOwnCode="Controller.HasOwnCode" OnChoose="Controller.Load" />
+
+@if (Controller.Lesson is { } lesson)
+{
+    <LessonCard Entry="lesson" OnClose="Controller.CloseLesson" />
+}
 
 <ExecutionToolbar Status="View.Status" StepNumber="View.StepNumber"
                   CanRun="Controller.CanRun" OnRun="RunAsync"
@@ -34,7 +36,7 @@
         <ArrayPanel Arrays="View.Arrays" />
     </div>
     <OutputConsole Output="@View.Output" />
-    <InputPanel Request="View.Input" />
+    <InputPanel Request="View.Input" History="View.InputHistory" OnSubmit="Controller.SubmitInputAsync" />
 </div>
 
 @code {

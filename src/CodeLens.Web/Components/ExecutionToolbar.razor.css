@@ -12,3 +12,6 @@
 .status-lens { border-color: var(--lens); color: var(--lens); }
 
 .status-error { border-color: var(--error); color: var(--error); }
+
+/* Separates the controls from the library button or lesson above. */
+.toolbar { margin-top: var(--space-3); }

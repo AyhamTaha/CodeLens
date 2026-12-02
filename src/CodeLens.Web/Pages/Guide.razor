@@ -1,0 +1,56 @@
+@page "/guide"
+@using System.Globalization
+@using CodeLens.Web.Library
+@inject ExecutionLimits Limits
+
+<PageTitle>Language guide - CodeLens</PageTitle>
+
+<div class="guide">
+    <h1>Language guide</h1>
+    <p><a href="">Back to the workspace</a></p>
+
+    @foreach (var section in GuideContent.Sections)
+    {
+        <section class="panel" aria-labelledby="guide-@section.Id">
+            <h2 id="guide-@section.Id">@section.Title</h2>
+            <ul>
+                @foreach (var point in section.Points)
+                {
+                    <li>@point</li>
+                }
+            </ul>
+            @if (section.Code is not null)
+            {
+                <pre class="sample"><code>@section.Code</code></pre>
+            }
+        </section>
+    }
+
+    <section class="panel" aria-labelledby="guide-limits">
+        <h2 id="guide-limits">Limits</h2>
+        <p>Every run is bounded, so a mistake cannot freeze the page.</p>
+        <table>
+            <tbody>
+                @foreach (var (name, value) in Bounds)
+                {
+                    <tr>
+                        <th scope="row">@name</th>
+                        <td>@value.ToString("N0", CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+@code {
+    private IEnumerable<(string Name, int Value)> Bounds =>
+    [
+        ("Characters of source code", Limits.MaxSourceLength),
+        ("Nesting depth", Limits.MaxNestingDepth),
+        ("Steps in one run", Limits.MaxSteps),
+        ("Elements in an array", Limits.MaxArrayLength),
+        ("Characters in a text value", Limits.MaxStringLength),
+        ("Characters of output", Limits.MaxOutputLength)
+    ];
+}

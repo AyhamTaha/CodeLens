@@ -2,6 +2,7 @@ using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
+using CodeLens.Web.Library;
 using CodeLens.Web.Models;
 
 namespace CodeLens.Web.Services;
@@ -27,15 +28,25 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         """;
 
     private DebugSession? _session;
+    private string _suppliedSource = SampleProgram;
     private IReadOnlyList<Diagnostic> _errors = [];
 
     // Non-null while Run is active. Cancelling it ends that run and no other.
     private CancellationTokenSource? _run;
 
+    // Set while a run stands at a request for input, so that answering it carries on running.
+    private Func<CancellationToken, Task>? _resume;
+
     /// <summary>Raised after anything shown on screen may have changed.</summary>
     public event Action? Changed;
 
     public string Source { get; private set; } = SampleProgram;
+
+    /// <summary>The example or exercise being worked on, or null.</summary>
+    public LibraryEntry? Lesson { get; private set; }
+
+    /// <summary>True when the editor holds something the application did not put there.</summary>
+    public bool HasOwnCode => Source != _suppliedSource;
 
     public WorkspaceView View => WorkspaceViewBuilder.Build(_session?.Current, _errors, IsRunning);
 
@@ -51,6 +62,27 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 
     public bool CanReset => _session is { CanStepBack: true };
 
+    public bool CanSubmitInput => _session is { CanSubmitInput: true };
+
+    /// <summary>Answers the program's request. If a run stopped to ask, it continues.</summary>
+    public Task SubmitInputAsync(string text)
+    {
+        if (!CanSubmitInput)
+        {
+            return Task.CompletedTask;
+        }
+
+        _session!.SubmitInput(text);
+
+        if (!CanSubmitInput && _resume is { } wait && CanRun)
+        {
+            return RunAsync(wait);
+        }
+
+        Changed?.Invoke();
+        return Task.CompletedTask;
+    }
+
     /// <summary>New source text. Any run of the old text is discarded.</summary>
     public void Edit(string source)
     {
@@ -59,11 +91,33 @@ public sealed class WorkspaceController(ExecutionLimits limits)
             return;
         }
 
+        Replace(source);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Puts an example or exercise into the editor, replacing what was there.</summary>
+    public void Load(LibraryEntry entry)
+    {
+        Lesson = entry;
+        _suppliedSource = entry.Source;
+        Replace(entry.Source);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Hides the lesson text. The code stays.</summary>
+    public void CloseLesson()
+    {
+        Lesson = null;
+        Changed?.Invoke();
+    }
+
+    private void Replace(string source)
+    {
         StopRun();
         Source = source;
         _session = null;
         _errors = [];
-        Changed?.Invoke();
+        _resume = null;
     }
 
     /// <summary>The first call checks and prepares the program; later calls execute one step.</summary>
@@ -93,6 +147,7 @@ public sealed class WorkspaceController(ExecutionLimits limits)
             return;
         }
 
+        _resume = null;
         _session!.StepBack();
         Changed?.Invoke();
     }
@@ -100,12 +155,14 @@ public sealed class WorkspaceController(ExecutionLimits limits)
     public void Reset()
     {
         StopRun();
+        _resume = null;
         _session?.Reset();
         Changed?.Invoke();
     }
 
     public void Pause()
     {
+        _resume = null;
         StopRun();
         Changed?.Invoke();
     }
@@ -123,6 +180,7 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         using var run = new CancellationTokenSource();
         var token = run.Token;
         _run = run;
+        _resume = null;
         Changed?.Invoke();
 
         try
@@ -148,6 +206,7 @@ public sealed class WorkspaceController(ExecutionLimits limits)
             if (_run == run)
             {
                 _run = null;
+                _resume = CanSubmitInput ? wait : null;
                 Changed?.Invoke();
             }
         }

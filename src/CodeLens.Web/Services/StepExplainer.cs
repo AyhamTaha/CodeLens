@@ -1,4 +1,5 @@
 using CodeLens.Core.Execution;
+using CodeLens.Core.Syntax;
 
 namespace CodeLens.Web.Services;
 
@@ -16,6 +17,11 @@ public static class StepExplainer
         {
             return $"Line {error.Span.Line} stopped the program: {error.Message} " +
                 "Memory and output show the moment before it. Use Previous to look back.";
+        }
+
+        if (state.Pending is { } pending)
+        {
+            return DescribeRequest(pending, state.NextLine!.Value);
         }
 
         if (state.ExecutedSpan is not { } executed)
@@ -42,6 +48,29 @@ public static class StepExplainer
         }
 
         var change = state.Change ?? throw new InvalidOperationException("The step has nothing to describe.");
+        var description = DescribeChange(state, change);
+        return state.Received is null ? description : $"read the input and {description}";
+    }
+
+    private static string DescribeRequest(PendingInput pending, int line)
+    {
+        var wanted = pending.Type switch
+        {
+            ScalarType.Int => "a whole number",
+            ScalarType.Double => "a number",
+            ScalarType.Bool => "true or false",
+            _ => "some text"
+        };
+        var target = WorkspaceViewBuilder.TargetOf(pending.Variable, pending.Index);
+        var ask = $"Type {wanted} for {target} in the Input panel, then press Send.";
+
+        return pending.Rejection is { } rejection
+            ? $"That input was not accepted: {rejection.Message} Line {line} is still waiting. {ask}"
+            : $"Line {line} is waiting for input. {ask}";
+    }
+
+    private static string DescribeChange(ExecutionState state, VariableChange change)
+    {
         var value = change.NewValue is null ? null : ValueFormatter.Format(change.NewValue, MaxQuotedLength);
 
         if (change.IsDeclaration)
@@ -55,7 +84,7 @@ public static class StepExplainer
             };
         }
 
-        var target = change.Index is { } index ? $"{change.Name}[{index}]" : change.Name;
+        var target = WorkspaceViewBuilder.TargetOf(change.Name, change.Index);
 
         if (change.OldValue is null)
         {

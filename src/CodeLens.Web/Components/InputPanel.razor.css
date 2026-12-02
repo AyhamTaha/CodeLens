@@ -15,4 +15,15 @@ label { display: block; margin-bottom: var(--space-2); }
     font-family: var(--font-code);
 }
 
-.text-input:disabled { opacity: 0.55; }
+h3 { font-size: 0.85rem; font-weight: 600; margin: var(--space-3) 0 var(--space-1); }
+
+.input-history {
+    max-height: 120px;
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+}
+
+.typed { white-space: pre-wrap; overflow-wrap: anywhere; }

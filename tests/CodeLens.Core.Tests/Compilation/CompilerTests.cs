@@ -76,15 +76,16 @@ public sealed class CompilerTests
     }
 
     [Theory]
-    [InlineData("while (false) { int n = readInt(); }")]
-    [InlineData("int[] a = new int[1]; a[0] = readInt();")]
-    [InlineData("int n = readInt();")]
-    [InlineData("int n; n = readInt();")]
-    public void Compile_FeatureFromALaterMilestone_IsRejectedClearly(string source)
+    [InlineData("int n = readInt();", 0, true, false)]
+    [InlineData("int n; n = readInt();", 1, false, false)]
+    [InlineData("int[] a = new int[1]; a[0] = readInt();", 1, false, true)]
+    public void Compile_Input_IsLoweredToAReadInstruction(string source, int position, bool declares, bool indexed)
     {
-        var result = Compiler.Compile(source);
+        var program = Compiler.Compile(source).Program!;
 
-        Assert.Null(result.Program);
-        Assert.Equal(DiagnosticCodes.NotExecutableYet, Assert.Single(result.Diagnostics).Code);
+        var read = Assert.IsType<ReadInputInstruction>(program.Instructions[position]);
+        Assert.Equal(ScalarType.Int, read.InputType);
+        Assert.Equal(declares, read.DeclaredType is not null);
+        Assert.Equal(indexed, read.Index is not null);
     }
 }

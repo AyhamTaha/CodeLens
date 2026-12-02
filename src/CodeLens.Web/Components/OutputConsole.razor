@@ -10,7 +10,10 @@
         }
         else
         {
-            <pre tabindex="0" aria-label="Program output">@Output</pre>
+            @* Laid out bottom-up by the stylesheet, so the newest output stays in view. *@
+            <div class="console" role="region" tabindex="0" aria-label="Program output">
+                <pre>@Output</pre>
+            </div>
         }
     </div>
 </section>

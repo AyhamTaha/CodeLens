@@ -1,8 +1,7 @@
 # Interpreter and Execution Design
 
-> Milestones 3–8 are implemented: the whole front end, and compiling and running variables,
-> arrays, output, `if`, loops, `break` and `continue` with history. Input is still design only
-> (marked *planned*); see [PROGRESS.md](PROGRESS.md).
+> Milestones 3–9 are implemented: the whole front end, and compiling and running every statement
+> of the language, including input, with history. See [PROGRESS.md](PROGRESS.md).
 
 ## 1. Approaches considered
 
@@ -38,7 +37,7 @@
 | `ExitScopeInstruction` | | silent | implemented |
 | `DeclareArrayInstruction` | name, type, length expression or element list | yes | implemented |
 | `AssignElementInstruction` | name, index, value expression | yes | implemented |
-| `ReadInput` | | | *planned*, M9 |
+| `ReadInputInstruction` | name, input type, declared type if new, index if an element | yes | implemented |
 
 Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
 finished when no visible instruction remains.
@@ -46,7 +45,6 @@ finished when no visible instruction remains.
 Expressions stay as trees and are evaluated recursively. They have no side effects, so the
 compiler lowers `x += e` to `x = x + e` and `x++` to `x = x + 1`, and does the same for an
 array element (`a[i] += e` stores `a[i] + e` into `a[i]`).
-A program using a feature that cannot run yet is rejected as a whole with `CL5001`.
 
 Example lowering:
 
@@ -90,7 +88,7 @@ silent run before a step always ends, and the step limit stops every endless loo
 
 | Field | Meaning |
 |---|---|
-| `Status` | `Ready`, `Paused`, `Completed`, `Faulted` (`WaitingForInput` *planned*) |
+| `Status` | `Ready`, `Paused`, `WaitingForInput`, `Completed`, `Faulted` |
 | `InstructionPointer` | Where the next step starts (possibly silent work); after a fault, the failing instruction |
 | `NextLine` | Line to highlight; null when completed |
 | `StepCount` | Steps taken; used by the step limit |
@@ -101,10 +99,12 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `Reads` | Array elements the last step read, without repeats; used for highlighting |
 | `Written` | Text the last step added to the output; null for other steps |
 | `Control` | For a condition, `break` or `continue`: its kind and the condition's value |
+| `Pending` | While waiting: the variable, type, index, and why the last text was rejected |
+| `Inputs` | Immutable list of accepted inputs, in order |
+| `Received` | The input the last step stored; null for other steps |
 | `Error` | Runtime diagnostic, if faulted |
 
 A variable declared without a value has a null value, shown as unassigned.
-*Planned:* consumed inputs.
 
 "Running" is not a state of the program; it is the UI repeatedly asking for the next step.
 
@@ -128,11 +128,22 @@ snapshots are the simplest correct option.
 
 The history holds at most `MaxSteps + 2` states (start, 5,000 steps, one limit fault).
 
-## 7. Input (*planned*, M9)
+## 7. Input
 
-When a `ReadInput` instruction has no value available, `Step` returns the state with status
-`WaitingForInput` without advancing. The UI submits text; it is parsed to the required type;
-invalid text leaves the state waiting and shows a message.
+A reading line runs in two pure functions, so nothing ever blocks.
+
+1. `Step` reaches a `ReadInputInstruction`, checks the index if the target is `a[i]`, and returns
+   status `WaitingForInput` without advancing or counting a step.
+2. `ProvideInput(program, state, text)` parses the text. Valid text is stored and the step is
+   completed. Invalid text leaves the state waiting, with a `CL4009` reason in `Pending`.
+
+`DebugSession.SubmitInput` replaces the waiting state in the history with the result, so one
+reading line is one step and Next replays it without asking. `CanStepForward` is false while the
+newest state waits.
+
+Accepted text: `int` is digits with an optional sign; `double` adds an optional dot (invariant
+culture, no exponent, `NaN` or `Infinity`); `bool` is `true` or `false`; surrounding spaces are
+ignored for these three. A `string` is taken exactly, up to 1,000 characters.
 
 ## 8. Errors
 

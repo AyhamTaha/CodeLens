@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Semantics;
@@ -34,6 +35,11 @@ public static class WorkspaceViewBuilder
             Explanation = StepExplainer.Explain(state),
             Scopes = ScopesOf(state),
             Arrays = ArraysOf(state),
+            Input = RequestOf(state),
+            InputHistory = state.Inputs
+                .Select(input => new InputEntryView(
+                    input.Line, TargetOf(input.Variable, input.Index), ValueFormatter.Quote(input.Text)))
+                .ToList(),
             Output = state.OutputText
         };
     }
@@ -42,10 +48,23 @@ public static class WorkspaceViewBuilder
     {
         ExecutionStatus.Completed => RunStatus.Completed,
         ExecutionStatus.Faulted => RunStatus.RuntimeError,
+        ExecutionStatus.WaitingForInput => RunStatus.WaitingForInput,
         _ when isRunning => RunStatus.Running,
         ExecutionStatus.Ready => RunStatus.Ready,
         _ => RunStatus.Paused
     };
+
+    private static InputRequest? RequestOf(ExecutionState state) => state.Pending is { } pending
+        ? new InputRequest(
+            TargetOf(pending.Variable, pending.Index),
+            new TypeSymbol(pending.Type).ToString(),
+            pending.Rejection?.Message,
+            pending.Rejection?.Suggestion)
+        : null;
+
+    /// <summary>How the place an input goes is written in code.</summary>
+    public static string TargetOf(string variable, int? index) =>
+        index is null ? variable : string.Create(CultureInfo.InvariantCulture, $"{variable}[{index}]");
 
     private static List<ScopeView> ScopesOf(ExecutionState state) => state.Scopes
         .Where(scope => scope.Variables.Count > 0)

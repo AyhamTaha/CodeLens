@@ -6,6 +6,7 @@ public enum RunStatus
     Ready,
     Running,
     Paused,
+    WaitingForInput,
     Completed,
     RuntimeError,
     HasErrors

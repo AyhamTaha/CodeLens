@@ -1,0 +1,49 @@
+@using CodeLens.Web.Library
+
+<section class="panel lesson" aria-labelledby="lesson-title">
+    <div class="panel-header">
+        <h2 id="lesson-title">@(Entry is Exercise ? "Exercise" : "Example"): @Entry.Title</h2>
+        <button type="button" class="button" @onclick="OnClose">Close</button>
+    </div>
+
+    @if (Entry is CodeExample example)
+    {
+        <p>@example.Concept</p>
+        @if (example.SampleInputs.Length > 0)
+        {
+            <p class="muted">Try typing: <code>@string.Join(", ", example.SampleInputs)</code></p>
+        }
+    }
+    else if (Entry is Exercise exercise)
+    {
+        <p>@exercise.Task</p>
+        <p class="muted">
+            @if (exercise.SampleInputs.Length > 0)
+            {
+                <text>With the input <code>@string.Join(", ", exercise.SampleInputs)</code>, the output should be:</text>
+            }
+            else
+            {
+                <text>The output should be:</text>
+            }
+        </p>
+        <pre>@exercise.ExpectedOutput</pre>
+        <p class="muted small">CodeLens does not check your answer. Compare your output with this one.</p>
+
+        @* Keyed, so another exercise does not inherit an opened hint or solution. *@
+        <details @key="@($"hint-{exercise.Id}")">
+            <summary>Hint</summary>
+            <p>@exercise.Hint</p>
+        </details>
+        <details @key="@($"solution-{exercise.Id}")">
+            <summary>One possible solution</summary>
+            <pre>@exercise.Solution</pre>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public LibraryEntry Entry { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+}
