@@ -1,6 +1,6 @@
 # CodeLens Architecture
 
-> Target design. [PROGRESS.md](PROGRESS.md) records what exists today.
+> The design as built. [PROGRESS.md](PROGRESS.md) records its history.
 
 ## 1. Platform decisions
 
@@ -19,6 +19,8 @@ CodeLens.Web  ──────►  CodeLens.Core  ◄──────  CodeL
 (Blazor, JS interop)   (no UI, no JS, no I/O)
       ▲
 CodeLens.Web.Tests  (xUnit + bUnit)
+
+CodeLens.Browser.Tests  (Playwright): publishes the site and drives it in Microsoft Edge
 ```
 
 `CodeLens.Core` must never reference ASP.NET or Blazor. A test enforces this.
@@ -38,7 +40,7 @@ source text
 
 ## 4. Modules in `CodeLens.Core`
 
-| Folder | Responsibility | Key types (planned) |
+| Folder | Responsibility | Key types |
 |---|---|---|
 | `Diagnostics` | Errors with positions | `SourceSpan`, `Diagnostic` |
 | `Lexing` | Characters → tokens | `Lexer`, `Token`, `TokenKind` |
@@ -56,10 +58,10 @@ source text
 | `Pages` | Routable screens |
 | `Layout` | App frame |
 | `Components` | Editor, toolbar, memory, arrays, console, examples |
-| `Services` | `EditorInterop`, `WorkspaceController` (compile, step, run, pause), `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`, `RunSettings` |
+| `Services` | `EditorInterop`, `ShortcutInterop`, `WorkspaceController` (compile, step, run, pause), `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`, `RunSettings` |
 | `Models` | View records such as `WorkspaceView`: what the panels draw |
 | `Library` | Examples, exercises and guide text as data: `CodeExamples`, `Exercises`, `GuideContent`. They are teaching content for this interface, so they are not in the engine |
-| `wwwroot` | CSS tokens, bundled editor JavaScript |
+| `wwwroot` | CSS tokens, bundled editor JavaScript, `shortcuts.js` |
 
 Services are registered with dependency injection in `Program.cs`. Pure classes such as the
 lexer are constructed directly; an interface is added only where there is a real second
@@ -78,7 +80,9 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
 - The only thing that "executes" student code is our interpreter over our own instruction set.
   No Roslyn scripting, reflection, `eval`, processes, files or network.
 - The language has no construct that can name a .NET type or member.
-- Resource limits ([LANGUAGE_SPECIFICATION.md §9](LANGUAGE_SPECIFICATION.md)) bound time and memory.
+- Resource limits ([LANGUAGE_SPECIFICATION.md §9](LANGUAGE_SPECIFICATION.md)) bound steps and the
+  size of each value. The total size of the history is not bounded: see finding F4 in
+  [the review](academic/REVIEW.md).
 - Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`
   must never be used with student data.
 - **Limitations:** execution is on the browser's single UI thread, so every operation must stay

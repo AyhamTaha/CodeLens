@@ -10,8 +10,6 @@ namespace CodeLens.Core.Execution;
 /// </summary>
 internal static class InputParser
 {
-    private const int MaxQuotedLength = 40;
-
     public static EvaluationResult Parse(string text, ScalarType type, ExecutionLimits limits, SourceSpan span)
     {
         if (text.Length > limits.MaxStringLength)
@@ -46,7 +44,7 @@ internal static class InputParser
 
         var digits = text.StartsWith('-') || text.StartsWith('+') ? text[1..] : text;
         return digits.Length > 0 && digits.All(char.IsAsciiDigit)
-            ? Reject(span, $"{Shorten(text)} is too large or too small for an int.",
+            ? Reject(span, $"{Excerpt.Of(text)} is too large or too small for an int.",
                 string.Create(CultureInfo.InvariantCulture, $"An int is from {int.MinValue} to {int.MaxValue}."))
             : Reject(span, NotA(text, "a whole number"), "Type a whole number such as 42 or -7.");
     }
@@ -69,10 +67,7 @@ internal static class InputParser
     };
 
     private static string NotA(string text, string expected) =>
-        text.Length == 0 ? $"Nothing was typed, but {expected} is needed." : $"\"{Shorten(text)}\" is not {expected}.";
-
-    private static string Shorten(string text) =>
-        text.Length <= MaxQuotedLength ? text : text[..MaxQuotedLength] + "...";
+        text.Length == 0 ? $"Nothing was typed, but {expected} is needed." : $"\"{Excerpt.Of(text)}\" is not {expected}.";
 
     private static EvaluationResult Accept(Value value) => new(value, null);
 

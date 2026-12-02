@@ -15,7 +15,7 @@
 | 9 Input, examples, exercises, guide | **Done** (2026-12-02) |
 | 10 Edge cases and error messages | **Done** (2026-12-02) |
 | 11 Polish, accessibility, responsive, CSP, browser tests | **Done** (2026-12-02) |
-| 12 | Not started |
+| 12 Final test run, reviews, academic pack | **Done** (2026-12-02), except the student's own rehearsal |
 
 ## Milestone 1
 
@@ -298,7 +298,27 @@ Not verified: other browsers, real touch devices, screen readers, a real hosting
 Known limits: a static host needs a fallback to `index.html` for a direct visit to `/guide`;
 a keyboard user's focus is not moved when the focused button becomes disabled.
 
-## Next
+## Milestone 12
 
-Milestone 12: full test run, code review, security review and
-the academic pack.
+Delivered:
+- Code review and security review: [academic/REVIEW.md](academic/REVIEW.md).
+- Fixed: **Reset** stays available after stepping back to the start; long quoted text in
+  messages is cut at 40 characters; long names and text wrap on narrow screens.
+- Academic pack: [academic/README.md](academic/README.md). The execution traces are written by
+  a test, and `DemoScriptTests` performs the demo script in Edge.
+
+Verified:
+- Before the fixes: 3 engine tests, 1 interface test and 1 browser test failed.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 778 passed, 0 failed,
+  0 skipped (606 engine, 159 interface, 13 browser).
+- Coverage: engine 98.98% of lines (engine tests), interface 96.01% (interface tests).
+
+Not verified: other browsers, real touch devices, screen readers, a real hosting service. The
+demo has been run by a test, not yet rehearsed by the presenter.
+
+## Open
+
+- The history has no size limit (review finding F4). A fix changes specification section 9 and
+  needs approval.
+- The exact input formats are not written in the language specification.

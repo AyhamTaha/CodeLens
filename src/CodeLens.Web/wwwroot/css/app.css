@@ -76,6 +76,9 @@ h1:focus:not(:focus-visible) { outline: none; }
     min-width: 0;
 }
 
+/* A long name or text from the program wraps instead of widening the page. */
+.panel, .explanation { overflow-wrap: anywhere; }
+
 .panel-header {
     display: flex;
     flex-wrap: wrap;

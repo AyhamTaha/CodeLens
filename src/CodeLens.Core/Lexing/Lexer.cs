@@ -247,12 +247,12 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         var text = source[start.._position];
         if (startsWithDot || endsWithDot)
         {
-            AddBad(start, DiagnosticCodes.InvalidNumber, $"'{text}' is not a valid number.",
+            AddBad(start, DiagnosticCodes.InvalidNumber, $"'{Excerpt.Of(text)}' is not a valid number.",
                 "Write digits on both sides of the dot, for example 0.5 or 3.0.");
         }
         else if (hasLetters)
         {
-            AddBad(start, DiagnosticCodes.InvalidNumber, $"'{text}' is not a valid number or name.",
+            AddBad(start, DiagnosticCodes.InvalidNumber, $"'{Excerpt.Of(text)}' is not a valid number or name.",
                 "Names cannot start with a digit.");
         }
         else if (!FitsNumberRange(text, isDouble))

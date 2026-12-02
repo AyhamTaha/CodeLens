@@ -88,6 +88,24 @@ public sealed class ResetAndPreviousTests : BunitContext
         Assert.Equal(string.Empty, page.Find("#program-input").GetAttribute("value") ?? string.Empty);
     }
 
+    /// <summary>Otherwise Next only replays the old answer, and nothing short of editing asks again.</summary>
+    [Fact]
+    public async Task Reset_AfterSteppingBackToTheStart_AsksForInputAgain()
+    {
+        var page = await RenderWithAsync("int n = readInt();");
+        Click(page, "Next step", 2);
+        page.Find("#program-input").Change("4");
+        await page.Find("form").SubmitAsync();
+        Click(page, "Previous");
+        Assert.True(Button(page, "Previous").HasAttribute("disabled"));
+
+        Assert.False(Button(page, "Reset").HasAttribute("disabled"));
+        Click(page, "Reset");
+        Click(page, "Next step");
+
+        Assert.Contains("Waiting for input", Status(page));
+    }
+
     [Fact]
     public async Task Next_WithMoreProblemsThanCanBeListed_SaysSo()
     {

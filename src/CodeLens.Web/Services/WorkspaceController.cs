@@ -60,7 +60,8 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 
     public bool CanStepBack => !IsRunning && _session is { CanStepBack: true };
 
-    public bool CanReset => _session is { CanStepBack: true };
+    // Also true after stepping back to the start: Reset forgets the recorded answers to input.
+    public bool CanReset => _session is { HistoryLength: > 1 };
 
     public bool CanSubmitInput => _session is { CanSubmitInput: true };
 

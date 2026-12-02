@@ -164,6 +164,27 @@ public sealed class WorkspaceTests(PublishedSite site)
     }
 
     [BrowserFact]
+    public async Task NarrowScreen_VeryLongNamesAndText_DoNotWidenThePage()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site, width: 375, height: 812);
+        var name = new string('n', 64);
+        var text = new string('t', 300);
+
+        await workspace.WriteAsync($"print({name});");
+        await workspace.NextAsync(1);
+        await Expect(workspace.Page.Locator(".problems")).ToBeVisibleAsync();
+        Assert.Equal(375, await WidthAsync(workspace.Page));
+
+        await workspace.WriteAsync($"string {name} = \"{text}\";\nstring[] a = {{ {name} }};\nprint({name});");
+        await workspace.NextAsync(4);
+        await Expect(workspace.Status).ToContainTextAsync("Finished");
+        Assert.Equal(375, await WidthAsync(workspace.Page));
+    }
+
+    private static Task<int> WidthAsync(IPage page) =>
+        page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
+
+    [BrowserFact]
     public async Task Guide_VisitedDirectlyAndBack_ShowsBothPages()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site, path: "guide");

@@ -27,6 +27,7 @@
 - Robustness: seeded random programs never throw or run on.
 - Site: the content security policy and the colour contrast are read from the real files.
 - Scripts (`editor.js`, `shortcuts.js`) are exercised by the browser tests.
+- The demo script is performed by a browser test; the execution traces must match real runs.
 
 ## 3. Rules
 
@@ -57,4 +58,10 @@ After changing a message, rewrite `docs/ERROR_CATALOGUE.md`, then review its dif
 
 ```powershell
 $env:CODELENS_WRITE_CATALOGUE = '1'; dotnet test tests/CodeLens.Core.Tests; Remove-Item Env:CODELENS_WRITE_CATALOGUE
+```
+
+After changing what a step does or says, rewrite `docs/academic/EXECUTION_TRACES.md`:
+
+```powershell
+$env:CODELENS_WRITE_TRACES = '1'; dotnet test tests/CodeLens.Web.Tests; Remove-Item Env:CODELENS_WRITE_TRACES
 ```

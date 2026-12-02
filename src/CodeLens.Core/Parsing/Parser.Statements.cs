@@ -98,7 +98,7 @@ public sealed partial class Parser
             default:
                 throw Fail(DiagnosticCodes.UnexpectedToken, Current.Kind == TokenKind.EndOfFile
                     ? "The program ends unexpectedly."
-                    : $"'{Current.Text}' cannot start a statement.",
+                    : $"'{Excerpt.Of(Current.Text)}' cannot start a statement.",
                     suggestion: Current.Kind switch
                     {
                         TokenKind.RightBrace => "There is no { for this } to close.",
