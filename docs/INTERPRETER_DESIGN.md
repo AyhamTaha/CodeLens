@@ -1,6 +1,7 @@
 # Interpreter and Execution Design
 
-> Design only until Milestones 3–5 are marked done in [PROGRESS.md](PROGRESS.md).
+> The lexer and parser exist (Milestone 3). The later stages are design only; see
+> [PROGRESS.md](PROGRESS.md).
 
 ## 1. Approaches considered
 
@@ -15,8 +16,8 @@
 
 1. **Lexer**: single pass, O(n). Produces tokens with line and column.
 2. **Parser**: recursive descent, one method per grammar rule, so precedence is visible in the
-   code. O(n). Enforces a nesting limit to avoid stack overflow. Recovers at `;` and `}` so
-   several errors can be reported.
+   code. O(n). Enforces a nesting limit to avoid stack overflow. Recovers at `;`, `}` or a new
+   statement line so several errors can be reported. See [notes](notes/M3-lexer-and-parser.md).
 3. **Semantic analyzer**: scope stack of dictionaries; checks types before running. O(n) average.
 4. **Compiler**: turns control flow into jumps.
 5. **Interpreter**: pure function `Step(program, state) → state`.

@@ -5,8 +5,9 @@
 | Milestone | State |
 |---|---|
 | 1 Setup | **Done** (2026-12-02) |
-| 2 UI shell and prototype | **Built** (2026-12-02), awaiting design review |
-| 3–12 | Not started |
+| 2 UI shell and prototype | **Done** (2026-12-02), student moved on to M3 |
+| 3 Lexer and parser | **Done** (2026-12-02) |
+| 4–12 | Not started |
 
 ## Milestone 1
 
@@ -56,6 +57,26 @@ build running in a browser. No component tests yet (bUnit planned for Milestone 
 - **JavaScript interop:** `CodeEditor` → `EditorInterop` → `editor.js`. C# sends text and line
   numbers; JavaScript sends typed text back. Colouring is cosmetic and separate from the C# lexer.
 
-## Next: Milestone 3
+## Milestone 3
 
-Lexer and parser with tests, following the language specification.
+Delivered:
+- `Lexer`, `TokenKind`, `Token` for all of specification section 2.
+- Syntax tree records and a recursive descent `Parser` for the whole grammar (section 11),
+  including `if`, loops and arrays, which are executed in later milestones.
+- Diagnostics with codes (CL1xxx lexer, CL2xxx parser), error recovery, messages for common
+  unsupported C# syntax, nesting limits.
+- `SourceSpan` gained an `Offset` and `Through`.
+- Study notes: `docs/notes/M3-lexer-and-parser.md`.
+
+Verified:
+- Tests were first run against empty stubs (187 failed, 9 passed), then against the
+  implementation. Final: 208 passed, 0 failed, 0 skipped.
+- `dotnet build CodeLens.slnx`: 0 warnings, 0 errors.
+
+Not done: the app does not call the parser yet. No semantic checks, so type errors, undeclared
+names and `break` outside a loop are accepted for now.
+
+## Next: Milestone 4
+
+Semantic analysis (names, scopes, types) and expression evaluation for `int`, `double`, `bool`
+and `string`.

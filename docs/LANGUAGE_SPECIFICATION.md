@@ -1,7 +1,7 @@
 # CodeLens Language Specification (draft v0.1)
 
-> **Status: design only.** Nothing in this document is executable yet. See [PROGRESS.md](PROGRESS.md)
-> for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
+> **Status: the syntax is parsed (Milestone 3); nothing is executable yet.** Type and scope rules
+> are not checked yet. See [PROGRESS.md](PROGRESS.md) for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
 
 The CodeLens language is a **small educational language with C#-like syntax**. It is **not C#**.
 Anything not listed here is rejected with a diagnostic.
@@ -110,7 +110,7 @@ From lowest to highest precedence:
 | Limit | Value |
 |---|---|
 | Source length | 10,000 characters |
-| Nesting depth (blocks and expressions) | 64 |
+| Nesting depth, counted separately for blocks (including `else if` chains), nested expressions and operator chains (`1 + 1 + 1 ...`) | 64 |
 | Executed steps per run | 5,000 |
 | Array length | 100 |
 | String length | 1,000 |

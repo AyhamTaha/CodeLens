@@ -3,8 +3,8 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 2 (design preview). The workspace shows hand-written sample screens
-and a working code editor. Code cannot be run yet.
+**Current state:** Milestone 3. The C# lexer and parser are written and tested. The app still shows
+hand-written sample screens; code cannot be run yet.
 See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements

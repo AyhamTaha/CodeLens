@@ -1,0 +1,28 @@
+using CodeLens.Core.Diagnostics;
+
+namespace CodeLens.Core.Syntax;
+
+/// <summary>A side-effect free computation.</summary>
+/// <param name="Depth">Height of this subtree. The parser limits it so recursion over a tree is safe.</param>
+public abstract record Expression(SourceSpan Span, int Depth) : ValueSource(Span);
+
+public sealed record IntLiteralExpression(int Value, SourceSpan Span) : Expression(Span, 1);
+
+public sealed record DoubleLiteralExpression(double Value, SourceSpan Span) : Expression(Span, 1);
+
+public sealed record BoolLiteralExpression(bool Value, SourceSpan Span) : Expression(Span, 1);
+
+public sealed record StringLiteralExpression(string Value, SourceSpan Span) : Expression(Span, 1);
+
+public sealed record NameExpression(string Name, SourceSpan Span) : Expression(Span, 1);
+
+public sealed record LengthExpression(string ArrayName, SourceSpan Span) : Expression(Span, 1);
+
+public sealed record IndexExpression(string ArrayName, Expression Index, SourceSpan Span)
+    : Expression(Span, Index.Depth + 1);
+
+public sealed record UnaryExpression(UnaryOperator Operator, Expression Operand, SourceSpan Span)
+    : Expression(Span, Operand.Depth + 1);
+
+public sealed record BinaryExpression(BinaryOperator Operator, Expression Left, Expression Right, SourceSpan Span)
+    : Expression(Span, Math.Max(Left.Depth, Right.Depth) + 1);

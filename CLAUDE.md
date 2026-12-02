@@ -26,7 +26,8 @@ The user is a CS student who must be able to explain the implementation.
 
 ## C# standards
 - Nullable enabled; warnings are errors.
-- File-scoped namespaces; one main type per file; `sealed` by default.
+- File-scoped namespaces; one main type per file (small related records and enums, such as
+  syntax nodes, may share one); `sealed` by default.
 - Immutable records for tokens, syntax nodes and execution state.
 - Parse and format numbers with `CultureInfo.InvariantCulture`.
 - Student mistakes are `Diagnostic` values, not thrown exceptions that reach the UI.
