@@ -1,0 +1,16 @@
+﻿@page "/"
+@inject ExecutionLimits Limits
+@using CodeLens.Core.Execution
+
+<PageTitle>CodeLens</PageTitle>
+
+<section class="panel" aria-labelledby="status-title">
+    <h1 id="status-title">Workspace under construction</h1>
+    <p>
+        The project is set up. The editor, step controls and memory view are not built yet,
+        so no code can be run in this version.
+    </p>
+    <p class="muted">
+        Planned safety limit: @Limits.MaxSteps.ToString("N0") steps per run.
+    </p>
+</section>

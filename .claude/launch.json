@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "codelens-web",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/CodeLens.Web", "--launch-profile", "http"],
+      "port": 5080
+    }
+  ]
+}

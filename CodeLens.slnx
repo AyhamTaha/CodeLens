@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CodeLens.Core/CodeLens.Core.csproj" />
+    <Project Path="src/CodeLens.Web/CodeLens.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CodeLens.Core.Tests/CodeLens.Core.Tests.csproj" />
+  </Folder>
+</Solution>

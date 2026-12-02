@@ -1,0 +1,100 @@
+# UI / UX Guidelines
+
+> Direction proposal. A working prototype screen is built and reviewed in Milestone 2 before
+> the full interface.
+
+## 1. Visual direction: "the lens"
+
+A calm developer tool where **one thing is lit at a time**: the line about to run and the
+values that just changed. Everything else stays quiet.
+
+## 2. Screens
+
+1. **Workspace** (home, `/`): the product. No marketing landing page in the MVP.
+2. **Library drawer**: examples and exercises by topic.
+3. **Language guide** (`/guide`): supported syntax and concepts.
+4. States: empty, compiling, error, waiting for input, finished, app loading.
+
+## 3. Workspace layout (desktop ≥ 1100px)
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ CodeLens        Example ▾          Guide   Theme             │
+├──────────────────────────────────────────────────────────────┤
+│ ▶ Run  ❚❚ Pause  ◀ Previous  Next ▶  ↺ Reset   Step 4 · speed│
+├───────────────────────────────┬──────────────────────────────┤
+│ Code editor                   │ Memory                       │
+│  1  int total = 0;            │ name   type   value          │
+│ ▶2  for (...)                 ├──────────────────────────────┤
+│                               │ Arrays   [0][1][2][3]        │
+├───────────────────────────────┴──────────────────────────────┤
+│ What just happened: "1 <= 2 is true, entering the loop."     │
+├──────────────────────────────────────────────────────────────┤
+│ Output                         │ Input                       │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Below 1100px the right column moves under the editor. Below 700px panels become tabs and the
+toolbar stays fixed.
+
+## 4. Component hierarchy
+
+```
+App → MainLayout → WorkspacePage
+  AppHeader (ExamplePicker, ThemeToggle)
+  ExecutionToolbar
+  CodeEditor          (CodeMirror interop, current line, error markers)
+  DiagnosticsList
+  MemoryPanel → VariableRow
+  ArrayPanel  → ArrayView → ArrayCell
+  StepExplanation
+  OutputConsole
+  InputPanel
+  LibraryDrawer
+```
+
+Components receive state through parameters and raise events. Only `WorkspaceController`
+talks to `DebugSession`.
+
+## 5. Design tokens
+
+| Token | Dark | Light |
+|---|---|---|
+| Background | `#0f1720` | `#f5f7f9` |
+| Surface | `#17222e` | `#ffffff` |
+| Border | `#2a3949` | `#d5dde5` |
+| Text | `#e6edf3` | `#17222e` |
+| Muted text | `#9fb0c0` | `#52667a` |
+| Accent (actions) | `#4cc2c4` | `#0b7a7d` |
+| Lens (current line, changed value) | `#f2b84b` | `#9a6200` |
+| Error | `#ff7b72` | `#b3261e` |
+| Success | `#7ec98f` | `#1e7a3c` |
+
+- Type: system UI stack for text; `Cascadia Code, Consolas, monospace` for code and values.
+  No web font downloads.
+- Spacing scale: 4, 8, 12, 16, 24, 32. Radius: 6px controls, 10px panels.
+- Shadows only on overlays. Icons: inline SVG, drawn for this project.
+- Buttons: one primary (Next Step); disabled buttons stay visible with reduced emphasis and
+  the `disabled` attribute.
+
+## 6. Accessibility
+
+- WCAG 2.1 AA contrast (to be verified with a checker in Milestone 11; not yet measured).
+- Never colour alone: current line has a ▶ marker; changed values get a label and border.
+- Full keyboard operation. Proposed: `F5` is avoided (browser reload); `F10` next, `F9`
+  previous, `Ctrl+Enter` run/pause, `Esc` leaves the editor tab trap.
+- Step explanation and output use `aria-live="polite"`; throttled during Run.
+- Visible focus ring; respect `prefers-reduced-motion`.
+
+## 7. Memory and array visualization model
+
+- `MemoryPanel` is a view of `ExecutionState.Scopes`, grouped by scope, innermost last.
+- Each row: name, type, value (`unassigned` if none), and `was 3` when the last step changed it.
+- Arrays: one cell per element with the index above. The written index is "lens" highlighted;
+  indexes read by the last step get a dashed outline. Long arrays scroll horizontally.
+- All highlights come from `ExecutionState.Changes`, so stepping backwards shows them correctly.
+
+## 8. Writing style
+
+Plain sentences. Errors say what happened, where, and what to try:
+"Line 4: `totl` is not declared. Did you mean `total`?"

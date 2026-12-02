@@ -1,0 +1,75 @@
+# CodeLens Architecture
+
+> Target design. [PROGRESS.md](PROGRESS.md) records what exists today.
+
+## 1. Platform decisions
+
+| Decision | Choice | Why | Cost / alternative |
+|---|---|---|---|
+| Runtime | .NET 10 (LTS), SDK 10.0.402 installed | Long-term support, already present | none |
+| Hosting | **Blazor WebAssembly standalone** | Student code is interpreted inside the user's own browser, never on a server; stepping has no network latency; deploys as static files; the engine is still pure C# | Larger first load. A Blazor Web App with Interactive Server would load faster but needs a server holding per-user execution history |
+| Solution | 2 source projects + test projects | The compiler boundary stops UI code leaking into the engine | More projects (Application/Domain/Infrastructure) would be overengineering here |
+| Editor (Milestone 2) | **CodeMirror 6** (MIT) | Small, accessible, works on touch screens, easy line decorations and custom highlighting | Needs a small npm bundling step. Monaco (via BlazorMonaco, MIT) is much heavier and weaker on mobile |
+| Styling | Hand-written CSS with design tokens, no Bootstrap | Distinct identity, small, themeable | We write our own components |
+
+## 2. Dependency direction
+
+```
+CodeLens.Web  ──────►  CodeLens.Core  ◄──────  CodeLens.Core.Tests
+(Blazor, JS interop)   (no UI, no JS, no I/O)
+```
+
+`CodeLens.Core` must never reference ASP.NET or Blazor. A test enforces this.
+
+## 3. Pipeline
+
+```
+source text
+  → Lexer            tokens + diagnostics
+  → Parser           syntax tree (AST) + diagnostics
+  → SemanticAnalyzer names, scopes, types
+  → Compiler         flat instruction list
+  → Interpreter      Step(state) → new state
+  → DebugSession     history + cursor (Next / Previous / Reset)
+  → Blazor UI        renders the state at the cursor
+```
+
+## 4. Modules in `CodeLens.Core`
+
+| Folder | Responsibility | Key types (planned) |
+|---|---|---|
+| `Diagnostics` | Errors with positions | `SourceSpan`, `Diagnostic` |
+| `Lexing` | Characters → tokens | `Lexer`, `Token`, `TokenKind` |
+| `Syntax` | AST records | `Expression`, `Statement` |
+| `Parsing` | Tokens → AST | `Parser` |
+| `Semantics` | Scope and type checking | `SemanticAnalyzer`, `TypeSymbol` |
+| `Compilation` | AST → instructions | `Compiler`, `Instruction` |
+| `Execution` | State machine | `Interpreter`, `ExecutionState`, `ExpressionEvaluator`, `ExecutionLimits` |
+| `Debugging` | History and navigation | `DebugSession` |
+| `Learning` | Examples and exercises as data | `ExampleProgram`, `ExampleCatalog` |
+
+## 5. Web project
+
+| Folder | Responsibility |
+|---|---|
+| `Pages` | Routable screens |
+| `Layout` | App frame |
+| `Components` | Editor, toolbar, memory, arrays, console, examples |
+| `Services` | `WorkspaceController` (compile, run loop, pause), `EditorInterop` |
+| `wwwroot` | CSS tokens, bundled editor JavaScript |
+
+Services are registered with dependency injection in `Program.cs`. Pure classes such as the
+lexer are constructed directly; an interface is added only where there is a real second
+implementation or a test seam.
+
+## 6. Security model
+
+- The only thing that "executes" student code is our interpreter over our own instruction set.
+  No Roslyn scripting, reflection, `eval`, processes, files or network.
+- The language has no construct that can name a .NET type or member.
+- Resource limits ([LANGUAGE_SPECIFICATION.md §9](LANGUAGE_SPECIFICATION.md)) bound time and memory.
+- Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`
+  must never be used with student data.
+- **Limitations:** execution is on the browser's single UI thread, so every operation must stay
+  bounded. A user can still modify their own copy of a WebAssembly app; that affects only them.
+  A Content-Security-Policy is planned for Milestone 11.

@@ -1,0 +1,43 @@
+# Testing Strategy
+
+## 1. Levels
+
+| Level | Tool | Scope | Starts |
+|---|---|---|---|
+| Unit | xUnit 2.9 | Lexer, parser, semantics, evaluator, interpreter, session | M1 |
+| Integration | xUnit | Source text → full trace → final state | M4 |
+| Component | bUnit (to be added, ask first) | Panels render a given state | M6 |
+| Browser E2E | Microsoft.Playwright for .NET (to be verified; downloads browsers, ask first) | Run, step, input flows | M11 |
+| Manual | Built-in browser pane | Visual and keyboard checks | M2 |
+
+## 2. Required coverage
+
+- Tokens, positions, comments, strings, bad characters.
+- Every grammar rule; every rejected construct in spec §10; error recovery.
+- Operator precedence, int division, concatenation, short-circuit, overflow, division by zero.
+- Declarations, scopes, unassigned reads, type mismatches.
+- `if` / `else if`, `while`, `for`, `break`, `continue`, nesting.
+- Array creation, read, write, bounds errors, length limits.
+- Input: waiting, valid, invalid.
+- History: Previous restores variables, arrays, output, input, errors; Next after Previous gives
+  equal states; Reset.
+- Limits: step limit on `while (true) { }`, output limit, nesting limit.
+- Examples: every built-in example compiles and has an expected output test.
+
+## 3. Rules
+
+- Write the failing test first for engine behaviour.
+- Name tests `Method_Condition_Expectation`.
+- No test may depend on culture, clock or order.
+- After each feature: `dotnet build`, `dotnet test`, review the diff, update PROGRESS.md.
+- Report only results that were actually run.
+
+## 4. Commands
+
+```powershell
+dotnet build CodeLens.slnx
+```
+
+```powershell
+dotnet test CodeLens.slnx
+```
