@@ -1,0 +1,49 @@
+<section class="panel" aria-labelledby="memory-title">
+    <div class="panel-header">
+        <h2 id="memory-title">Memory</h2>
+    </div>
+
+    @if (Scopes.Count == 0)
+    {
+        <p class="empty">No variables yet. They appear here as the program declares them.</p>
+    }
+    else
+    {
+        @foreach (var scope in Scopes)
+        {
+            <table>
+                <caption>@scope.Name</caption>
+                <thead>
+                    <tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Value</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var variable in scope.Variables)
+                    {
+                        <tr @key="variable.Name" class="@(variable.PreviousValue is null ? null : "changed")">
+                            <th scope="row">@variable.Name</th>
+                            <td class="muted">@variable.Type</td>
+                            <td>
+                                @if (variable.Value is null)
+                                {
+                                    <em class="muted">unassigned</em>
+                                }
+                                else
+                                {
+                                    <span class="value">@variable.Value</span>
+                                }
+                                @if (variable.PreviousValue is not null)
+                                {
+                                    <span class="was">changed, was @variable.PreviousValue</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ScopeView> Scopes { get; set; } = [];
+}

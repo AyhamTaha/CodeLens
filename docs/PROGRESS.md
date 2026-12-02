@@ -5,7 +5,7 @@
 | Milestone | State |
 |---|---|
 | 1 Setup | **Done** (2026-12-02) |
-| 2 UI shell and prototype | Not started |
+| 2 UI shell and prototype | **Built** (2026-12-02), awaiting design review |
 | 3–12 | Not started |
 
 ## Milestone 1
@@ -24,18 +24,38 @@ Verified:
 
 Not verified: other browsers, mobile widths, published (Release) build.
 
-Note: when the first component-scoped `.razor.css` file is added, restore
-`<link href="CodeLens.Web.styles.css" rel="stylesheet" />` in `wwwroot/index.html`.
+## Milestone 2
+
+Delivered:
+- Workspace layout: toolbar, code editor, problems list, step explanation, memory, arrays,
+  output and input panels.
+- CodeMirror 6 editor with CodeLens colouring, line numbers, current-line and error markers.
+- Four preview screens (mid-run, waiting for input, error, empty) from `Preview/PreviewData.cs`.
+  **All values, explanations and error messages are hand-written.** Execution buttons are disabled.
+
+Verified:
+- Build 0 warnings, 0 errors; 6 tests passed (no new tests: no engine logic was added).
+- Release publish produced the editor bundle.
+- Built-in browser at 1366x900: all four screens; typing in the editor; Esc then Tab leaves it;
+  typed text survives switching screens. At 375px: no horizontal page scroll (mid-run screen,
+  top of page inspected).
+- A crash in `ArrayPanel` (Razor read `@array.ElementType[...]` as string indexing) was found
+  in the browser and fixed.
+
+Not verified: other browsers, real touch devices, screen readers, contrast ratios, the published
+build running in a browser. No component tests yet (bUnit planned for Milestone 6).
 
 ## What to be able to explain
 
 - **Two projects:** the engine can be tested without a browser, and a test fails if it ever
   references a UI framework.
-- **`SourceSpan`:** a small immutable value type; every token, node and error will carry one.
-- **`Diagnostic`:** student mistakes are data, so several can be collected and displayed.
-- **`ExecutionLimits`:** one place for every safety bound; tests can pass smaller values.
+- **`SourceSpan`, `Diagnostic`:** student mistakes are data with a position.
+- **`ExecutionLimits`:** one place for every safety bound.
+- **Components and `WorkspaceView`:** panels only draw the data passed in, so the interpreter can
+  later replace the sample data without rewriting them.
+- **JavaScript interop:** `CodeEditor` → `EditorInterop` → `editor.js`. C# sends text and line
+  numbers; JavaScript sends typed text back. Colouring is cosmetic and separate from the C# lexer.
 
-## Next: Milestone 2
+## Next: Milestone 3
 
-Workspace layout and a prototype screen with clearly labelled sample data, CodeMirror editor
-integration, design tokens. Needs approval for the npm packages.
+Lexer and parser with tests, following the language specification.

@@ -1,16 +1,55 @@
 ﻿@page "/"
-@inject ExecutionLimits Limits
-@using CodeLens.Core.Execution
+@using CodeLens.Web.Preview
 
 <PageTitle>CodeLens</PageTitle>
 
-<section class="panel" aria-labelledby="status-title">
-    <h1 id="status-title">Workspace under construction</h1>
-    <p>
-        The project is set up. The editor, step controls and memory view are not built yet,
-        so no code can be run in this version.
-    </p>
-    <p class="muted">
-        Planned safety limit: @Limits.MaxSteps.ToString("N0") steps per run.
-    </p>
-</section>
+<h1 class="visually-hidden">CodeLens workspace</h1>
+
+<div class="preview-bar">
+    <p><strong>Design preview.</strong> The panels show hand-written sample data. No code is executed yet.</p>
+    <fieldset>
+        <legend>Preview screen</legend>
+        @foreach (var screen in PreviewData.Screens)
+        {
+            <label>
+                <input type="radio" name="preview-screen" checked="@(screen == _screen)"
+                       @onchange="() => _screen = screen" />
+                <span>@screen.Label</span>
+            </label>
+        }
+    </fieldset>
+</div>
+
+<ExecutionToolbar Status="View.Status" StepNumber="View.StepNumber" />
+
+<div class="workspace">
+    <div class="column">
+        <CodeEditor Text="@EditorText"
+                    TextChanged="text => _draft = text"
+                    ReadOnly="!IsEditable"
+                    CurrentLine="View.CurrentLine"
+                    ErrorLine="ErrorLine" />
+        <DiagnosticsList Diagnostics="View.Diagnostics" />
+        <StepExplanation Text="@View.Explanation" />
+    </div>
+    <div class="column">
+        <MemoryPanel Scopes="View.Scopes" />
+        <ArrayPanel Arrays="View.Arrays" />
+    </div>
+    <OutputConsole Output="@View.Output" />
+    <InputPanel @key="_screen.Id" Request="View.Input" />
+</div>
+
+@code {
+    private PreviewScreen _screen = PreviewData.Screens[0];
+    private string? _draft;
+
+    private WorkspaceView View => _screen.View;
+
+    // Only the empty screen is editable; edited text would not match the sample panels.
+    private bool IsEditable => View.Status == RunStatus.NotStarted;
+
+    private string EditorText => IsEditable ? _draft ?? View.Source : View.Source;
+
+    private int? ErrorLine => View.Diagnostics.Count > 0 ? View.Diagnostics[0].Span.Line : null;
+}

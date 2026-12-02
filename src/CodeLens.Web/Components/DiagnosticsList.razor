@@ -1,0 +1,26 @@
+@if (Diagnostics.Count > 0)
+{
+    <section class="panel problems" aria-labelledby="problems-title">
+        <div class="panel-header">
+            <h2 id="problems-title">Problems (@Diagnostics.Count)</h2>
+        </div>
+        <ul>
+            @foreach (var diagnostic in Diagnostics)
+            {
+                <li>
+                    <strong class="error-text">Line @diagnostic.Span.Line, column @diagnostic.Span.Column:</strong>
+                    @diagnostic.Message
+                    @if (diagnostic.Suggestion is not null)
+                    {
+                        <span class="muted">@diagnostic.Suggestion</span>
+                    }
+                    <code class="muted">@diagnostic.Code</code>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Diagnostic> Diagnostics { get; set; } = [];
+}

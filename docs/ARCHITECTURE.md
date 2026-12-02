@@ -9,7 +9,7 @@
 | Runtime | .NET 10 (LTS), SDK 10.0.402 installed | Long-term support, already present | none |
 | Hosting | **Blazor WebAssembly standalone** | Student code is interpreted inside the user's own browser, never on a server; stepping has no network latency; deploys as static files; the engine is still pure C# | Larger first load. A Blazor Web App with Interactive Server would load faster but needs a server holding per-user execution history |
 | Solution | 2 source projects + test projects | The compiler boundary stops UI code leaking into the engine | More projects (Application/Domain/Infrastructure) would be overengineering here |
-| Editor (Milestone 2) | **CodeMirror 6** (MIT) | Small, accessible, works on touch screens, easy line decorations and custom highlighting | Needs a small npm bundling step. Monaco (via BlazorMonaco, MIT) is much heavier and weaker on mobile |
+| Editor | **CodeMirror 6** (MIT) | Small, accessible, works on touch screens, easy line decorations and custom highlighting | Bundled with esbuild from `tools/editor/`; the output is committed so .NET builds need no Node.js. Monaco (via BlazorMonaco, MIT) is much heavier and weaker on mobile |
 | Styling | Hand-written CSS with design tokens, no Bootstrap | Distinct identity, small, themeable | We write our own components |
 
 ## 2. Dependency direction
@@ -55,7 +55,9 @@ source text
 | `Pages` | Routable screens |
 | `Layout` | App frame |
 | `Components` | Editor, toolbar, memory, arrays, console, examples |
-| `Services` | `WorkspaceController` (compile, run loop, pause), `EditorInterop` |
+| `Services` | `EditorInterop`; later `WorkspaceController` (compile, run loop, pause) |
+| `Models` | View records such as `WorkspaceView`: what the panels draw |
+| `Preview` | Temporary hand-written sample screens, removed in Milestone 6 |
 | `wwwroot` | CSS tokens, bundled editor JavaScript |
 
 Services are registered with dependency injection in `Program.cs`. Pure classes such as the

@@ -1,0 +1,32 @@
+h3 { font-size: 0.95rem; font-weight: 500; margin: 0 0 var(--space-2); }
+
+.cells {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    list-style: none;
+    margin: 0 0 var(--space-4);
+    padding: var(--space-1);
+}
+
+.cell { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+
+.index { color: var(--text-muted); font-size: 0.75rem; font-family: var(--font-code); }
+
+.value {
+    align-self: stretch;
+    text-align: center;
+    padding: var(--space-3) var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    font-family: var(--font-code);
+    white-space: pre;
+}
+
+.written .value { background: var(--lens-soft); border: 2px solid var(--lens); }
+
+.read .value { border: 2px dashed var(--accent); }
+
+.note { min-height: 1.2em; font-size: 0.75rem; color: var(--lens); white-space: nowrap; }
+
+.read .note { color: var(--accent); }

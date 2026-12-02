@@ -1,0 +1,19 @@
+{
+  "name": "codelens-editor",
+  "private": true,
+  "type": "module",
+  "description": "CodeMirror 6 bundle used by CodeLens.Web",
+  "scripts": {
+    "build": "esbuild src/editor.js --bundle --format=esm --minify --legal-comments=eof --target=es2022 --outfile=../../src/CodeLens.Web/wwwroot/js/editor.bundle.js"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
+    "@lezer/highlight": "1.2.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,113 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<section class="panel editor-panel" aria-labelledby="editor-title">
+    <div class="panel-header">
+        <h2 id="editor-title">Code</h2>
+        <span class="muted small">@(ReadOnly ? "Read only in this preview" : "Esc then Tab leaves the editor")</span>
+    </div>
+
+    @if (_loadFailed)
+    {
+        <p class="error-text" role="alert">The code editor could not load. A plain text box is shown instead.</p>
+        <textarea class="fallback" aria-label="Code editor" spellcheck="false" readonly="@ReadOnly"
+                  value="@Text" @oninput="args => OnTextChanged(args.Value?.ToString() ?? string.Empty)"></textarea>
+    }
+    else
+    {
+        <div class="editor-host" @ref="_host"></div>
+    }
+</section>
+
+@code {
+    private ElementReference _host;
+    private EditorInterop? _interop;
+    private DotNetObjectReference<CodeEditor>? _self;
+    private bool _ready;
+    private bool _loadFailed;
+
+    // What the JavaScript editor currently shows, so only real changes are sent to it.
+    private string _shownText = string.Empty;
+    private bool _shownReadOnly;
+    private (int? Current, int? Error) _shownLines;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback<string> TextChanged { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public int? CurrentLine { get; set; }
+
+    [Parameter] public int? ErrorLine { get; set; }
+
+    [JSInvokable]
+    public Task OnTextChanged(string text)
+    {
+        _shownText = text;
+        return TextChanged.InvokeAsync(text);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interop = new EditorInterop(JS);
+            _self = DotNetObjectReference.Create(this);
+            _shownText = Text;
+            _shownReadOnly = ReadOnly;
+
+            try
+            {
+                await _interop.CreateAsync(_host, _shownText, _shownReadOnly, "Code editor", _self);
+                _ready = true;
+            }
+            catch (JSException)
+            {
+                _loadFailed = true;
+                StateHasChanged();
+                return;
+            }
+        }
+
+        await SynchronizeAsync();
+    }
+
+    private async Task SynchronizeAsync()
+    {
+        if (!_ready || _interop is null)
+        {
+            return;
+        }
+
+        if (Text != _shownText)
+        {
+            _shownText = Text;
+            _shownLines = default; // The editor clears markers when its text changes.
+            await _interop.SetTextAsync(Text);
+        }
+
+        if (ReadOnly != _shownReadOnly)
+        {
+            _shownReadOnly = ReadOnly;
+            await _interop.SetReadOnlyAsync(ReadOnly);
+        }
+
+        var lines = (CurrentLine, ErrorLine);
+        if (lines != _shownLines)
+        {
+            _shownLines = lines;
+            await _interop.SetMarkedLinesAsync(CurrentLine, ErrorLine);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_interop is not null)
+        {
+            await _interop.DisposeAsync();
+        }
+
+        _self?.Dispose();
+    }
+}

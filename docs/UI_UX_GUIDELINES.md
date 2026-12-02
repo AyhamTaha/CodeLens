@@ -1,7 +1,8 @@
 # UI / UX Guidelines
 
-> Direction proposal. A working prototype screen is built and reviewed in Milestone 2 before
-> the full interface.
+> A prototype workspace with hand-written sample data exists (Milestone 2) and is awaiting the
+> student's review. Not built yet: example picker, library drawer, guide page, theme toggle,
+> speed control, keyboard shortcuts, and tabbed panels below 700px (panels currently stack).
 
 ## 1. Visual direction: "the lens"
 

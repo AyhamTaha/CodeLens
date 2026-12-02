@@ -1,0 +1,12 @@
+pre {
+    margin: 0;
+    max-height: 220px;
+    min-height: 80px;
+    overflow: auto;
+    padding: var(--space-3);
+    background: var(--bg);
+    border-radius: var(--radius-control);
+    font-family: var(--font-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

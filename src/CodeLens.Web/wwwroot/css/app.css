@@ -1,4 +1,4 @@
-﻿:root {
+:root {
     color-scheme: dark;
     --bg: #0f1720;
     --surface: #17222e;
@@ -8,6 +8,17 @@
     --accent: #4cc2c4;
     --lens: #f2b84b;
     --error: #ff7b72;
+    --lens-soft: rgb(242 184 75 / 0.14);
+    --error-soft: rgb(255 123 114 / 0.14);
+    --selection: rgb(76 194 196 / 0.3);
+    --syntax-keyword: #d2a8ff;
+    --syntax-type: #79c0ff;
+    --syntax-builtin: #4cc2c4;
+    --syntax-string: #7ec98f;
+    --syntax-number: #ffa8a0;
+    --space-1: 4px;
+    --space-3: 12px;
+    --radius-control: 6px;
     --space-2: 8px;
     --space-4: 16px;
     --space-6: 32px;
@@ -48,13 +59,66 @@ h1:focus:not(:focus-visible) { outline: none; }
 
 .tagline, .muted { color: var(--text-muted); }
 
-.app-main { padding: var(--space-6) var(--space-4); max-width: 720px; margin: 0 auto; }
+.app-main { padding: var(--space-4); max-width: 1440px; margin: 0 auto; }
 
 .panel {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
-    padding: var(--space-6);
+    padding: var(--space-4);
+    min-width: 0;
+}
+
+.panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.panel-header h2 { font-size: 1rem; margin: 0; }
+
+.empty { color: var(--text-muted); margin: 0; }
+
+.small { font-size: 0.8rem; }
+
+.error-text { color: var(--error); }
+
+code { font-family: var(--font-code); }
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    font: inherit;
+    cursor: pointer;
+}
+
+.button:hover:not(:disabled) { border-color: var(--accent); }
+
+.button-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+
+.button:disabled { background: transparent; border-color: var(--border); color: var(--text-muted); opacity: 0.6; cursor: not-allowed; }
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 .loading { padding: var(--space-6); text-align: center; color: var(--text-muted); }

@@ -1,0 +1,8 @@
+<section class="explanation" aria-labelledby="explanation-title">
+    <h2 id="explanation-title">What just happened</h2>
+    <p aria-live="polite">@(Text ?? "Start the program to see each step explained.")</p>
+</section>
+
+@code {
+    [Parameter] public string? Text { get; set; }
+}

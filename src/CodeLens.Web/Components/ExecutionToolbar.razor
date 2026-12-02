@@ -1,0 +1,67 @@
+<div class="toolbar" role="group" aria-label="Execution controls">
+    <button type="button" class="button" disabled="@(!CanRun)" @onclick="OnRun">
+        <Icon Name="IconName.Run" /> Run
+    </button>
+    <button type="button" class="button" disabled="@(!CanPause)" @onclick="OnPause">
+        <Icon Name="IconName.Pause" /> Pause
+    </button>
+    <button type="button" class="button" disabled="@(!CanStepBack)" @onclick="OnPrevious">
+        <Icon Name="IconName.Previous" /> Previous
+    </button>
+    <button type="button" class="button button-primary" disabled="@(!CanStepForward)" @onclick="OnNext">
+        Next step <Icon Name="IconName.Next" />
+    </button>
+    <button type="button" class="button" disabled="@(!CanReset)" @onclick="OnReset">
+        <Icon Name="IconName.Reset" /> Reset
+    </button>
+
+    <p class="status" role="status">
+        <span class="status-badge @StatusClass">@StatusText</span>
+        @if (StepNumber > 0)
+        {
+            <span class="muted">Step @StepNumber</span>
+        }
+    </p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RunStatus Status { get; set; }
+
+    [Parameter] public int StepNumber { get; set; }
+
+    [Parameter] public bool CanRun { get; set; }
+
+    [Parameter] public bool CanPause { get; set; }
+
+    [Parameter] public bool CanStepBack { get; set; }
+
+    [Parameter] public bool CanStepForward { get; set; }
+
+    [Parameter] public bool CanReset { get; set; }
+
+    [Parameter] public EventCallback OnRun { get; set; }
+
+    [Parameter] public EventCallback OnPause { get; set; }
+
+    [Parameter] public EventCallback OnPrevious { get; set; }
+
+    [Parameter] public EventCallback OnNext { get; set; }
+
+    [Parameter] public EventCallback OnReset { get; set; }
+
+    private string StatusText => Status switch
+    {
+        RunStatus.NotStarted => "Not started",
+        RunStatus.Paused => "Paused",
+        RunStatus.WaitingForInput => "Waiting for input",
+        RunStatus.HasErrors => "Fix errors to run",
+        _ => Status.ToString()
+    };
+
+    private string StatusClass => Status switch
+    {
+        RunStatus.Paused or RunStatus.WaitingForInput => "status-lens",
+        RunStatus.HasErrors => "status-error",
+        _ => string.Empty
+    };
+}

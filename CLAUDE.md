@@ -11,6 +11,7 @@ The user is a CS student who must be able to explain the implementation.
 - Build: `dotnet build CodeLens.slnx`
 - Test: `dotnet test CodeLens.slnx`
 - Run: `dotnet run --project src/CodeLens.Web`
+- Editor bundle (after editing `tools/editor/src`): `npm --prefix tools/editor run build`; commit the output
 
 ## Hard rules
 - Application code is C#/.NET 10 and Blazor WebAssembly. JavaScript only for browser/editor interop.

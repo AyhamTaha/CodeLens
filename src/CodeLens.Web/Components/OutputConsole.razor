@@ -1,0 +1,20 @@
+<section class="panel" aria-labelledby="output-title">
+    <div class="panel-header">
+        <h2 id="output-title">Output</h2>
+    </div>
+
+    <div aria-live="polite">
+        @if (Output.Length == 0)
+        {
+            <p class="empty">Nothing printed yet.</p>
+        }
+        else
+        {
+            <pre tabindex="0" aria-label="Program output">@Output</pre>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Output { get; set; } = string.Empty;
+}

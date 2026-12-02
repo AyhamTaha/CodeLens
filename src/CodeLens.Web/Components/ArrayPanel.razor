@@ -1,0 +1,44 @@
+<section class="panel" aria-labelledby="arrays-title">
+    <div class="panel-header">
+        <h2 id="arrays-title">Arrays</h2>
+    </div>
+
+    @if (Arrays.Count == 0)
+    {
+        <p class="empty">No arrays yet. Each element will be shown with its index.</p>
+    }
+    else
+    {
+        @foreach (var array in Arrays)
+        {
+            <h3 @key="array.Name"><code>@array.Name</code> <span class="muted">@(array.ElementType)[@array.Cells.Count]</span></h3>
+            <ol class="cells" tabindex="0" aria-label="Elements of @array.Name">
+                @for (var index = 0; index < array.Cells.Count; index++)
+                {
+                    var cell = array.Cells[index];
+                    <li class="cell @CellClass(cell)">
+                        <span class="index"><span class="visually-hidden">index </span>@index</span>
+                        <span class="value">@cell.Value</span>
+                        <span class="note">
+                            @if (cell.PreviousValue is not null)
+                            {
+                                @($"was {cell.PreviousValue}")
+                            }
+                            else if (cell.WasRead)
+                            {
+                                @("read")
+                            }
+                        </span>
+                    </li>
+                }
+            </ol>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ArrayView> Arrays { get; set; } = [];
+
+    private static string CellClass(ArrayCellView cell) =>
+        cell.PreviousValue is not null ? "written" : cell.WasRead ? "read" : string.Empty;
+}

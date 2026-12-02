@@ -1,0 +1,41 @@
+<section class="panel @(Request is null ? null : "waiting")" aria-labelledby="input-title">
+    <div class="panel-header">
+        <h2 id="input-title">Input</h2>
+    </div>
+
+    @if (Request is null)
+    {
+        <p class="empty">When the program asks for input, you will type it here.</p>
+    }
+    else
+    {
+        <form @onsubmit="SubmitAsync">
+            <label for="program-input">
+                Value for <code>@Request.VariableName</code> (@Request.Type)
+            </label>
+            <div class="row">
+                <input id="program-input" class="text-input" autocomplete="off" maxlength="@Limits.MaxStringLength"
+                       disabled="@(!CanSubmit)" @bind="_value" />
+                <button type="submit" class="button button-primary" disabled="@(!CanSubmit)">Send</button>
+            </div>
+        </form>
+    }
+</section>
+
+@code {
+    private string _value = string.Empty;
+
+    [Inject] private ExecutionLimits Limits { get; set; } = default!;
+
+    [Parameter] public InputRequest? Request { get; set; }
+
+    [Parameter] public bool CanSubmit { get; set; }
+
+    [Parameter] public EventCallback<string> OnSubmit { get; set; }
+
+    private async Task SubmitAsync()
+    {
+        await OnSubmit.InvokeAsync(_value);
+        _value = string.Empty;
+    }
+}

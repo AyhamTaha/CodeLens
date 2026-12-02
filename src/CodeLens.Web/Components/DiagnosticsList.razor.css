@@ -1,0 +1,5 @@
+.problems { border-color: var(--error); }
+
+ul { margin: 0; padding-left: var(--space-4); }
+
+li > span, li > code { margin-left: var(--space-2); }

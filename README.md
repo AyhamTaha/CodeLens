@@ -3,7 +3,8 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 1 (project setup). Code cannot be run in the app yet.
+**Current state:** Milestone 2 (design preview). The workspace shows hand-written sample screens
+and a working code editor. Code cannot be run yet.
 See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements
@@ -18,6 +19,19 @@ dotnet run --project src/CodeLens.Web
 
 Then open http://localhost:5080.
 
+## Editor bundle
+
+The JavaScript editor is committed as a built file, so Node.js is not needed to run CodeLens.
+Rebuild it only after changing `tools/editor/`:
+
+```powershell
+npm --prefix tools/editor ci
+```
+
+```powershell
+npm --prefix tools/editor run build
+```
+
 ## Test
 
 ```powershell
@@ -30,6 +44,7 @@ dotnet test CodeLens.slnx
 src/CodeLens.Core/          language and execution engine (no UI)
 src/CodeLens.Web/           Blazor WebAssembly interface
 tests/CodeLens.Core.Tests/  xUnit tests
+tools/editor/               source of the CodeMirror editor bundle
 docs/                       design documents
 .claude/                    project skills and preview configuration
 ```
