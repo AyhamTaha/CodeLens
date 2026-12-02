@@ -14,7 +14,7 @@
 | 8 Arrays | **Done** (2026-12-02) |
 | 9 Input, examples, exercises, guide | **Done** (2026-12-02) |
 | 10 Edge cases and error messages | **Done** (2026-12-02) |
-| 11 Polish, accessibility, responsive, CSP, browser tests | **Done except automated browser tests** (2026-12-02), awaiting approval |
+| 11 Polish, accessibility, responsive, CSP, browser tests | **Done** (2026-12-02) |
 | 12 | Not started |
 
 ## Milestone 1
@@ -286,7 +286,12 @@ Verified:
 - At 375px: 8 steps while reading memory left the page where it was; no horizontal page scroll.
 - The development server also loads the page after these changes.
 
-Checklist still open: automated browser tests (Playwright needs a package and a download).
+Browser tests (added after approval): `tests/CodeLens.Browser.Tests`, `Microsoft.Playwright`
+1.65.2 with the installed Edge, 11 tests against the published site.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 770 passed, 0 failed, 0 skipped
+  (602 engine, 157 interface, 11 browser). Without it: 759 passed, 11 skipped.
+- All 11 passed on their first run, as the behaviour already existed. As a check that they can
+  fail, the narrow-screen test was run against the earlier editor script and failed.
 
 Not verified: other browsers, real touch devices, screen readers, a real hosting service.
 
@@ -295,5 +300,5 @@ a keyboard user's focus is not moved when the focused button becomes disabled.
 
 ## Next
 
-Browser tests if approved, then Milestone 12: full test run, code review, security review and
+Milestone 12: full test run, code review, security review and
 the academic pack.

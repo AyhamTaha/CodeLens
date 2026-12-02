@@ -7,7 +7,7 @@
 | Unit | xUnit 2.9 | Lexer, parser, semantics, evaluator, interpreter, session | M1 |
 | Integration | xUnit | Source text → full trace → final state | M5 |
 | Component | bUnit 2.15 | Workspace page, controller, view building, explanations | M6 |
-| Browser E2E | Microsoft.Playwright for .NET (to be verified; downloads browsers, ask first) | Run, step, input flows | M11 |
+| Browser E2E | Microsoft.Playwright 1.65 for .NET with the installed Microsoft Edge | Published site: policy, run, step, input, keys, scrolling, guide | M11 |
 | Manual | Built-in browser pane | Visual and keyboard checks | M2 |
 
 ## 2. Required coverage
@@ -26,7 +26,7 @@
 - Messages: every diagnostic code has an example in `ErrorCatalogue` with its expected advice.
 - Robustness: seeded random programs never throw or run on.
 - Site: the content security policy and the colour contrast are read from the real files.
-- Scripts (`editor.js`, `shortcuts.js`) have no automated tests until browser tests exist.
+- Scripts (`editor.js`, `shortcuts.js`) are exercised by the browser tests.
 
 ## 3. Rules
 
@@ -37,6 +37,13 @@
 - Report only results that were actually run.
 
 ## 4. Commands
+
+The browser tests publish the site, serve it on this computer and drive Edge. They take about a
+minute and a half, so `dotnet test CodeLens.slnx` lists them as skipped. To run them:
+
+```powershell
+$env:CODELENS_BROWSER_TESTS = '1'; dotnet test tests/CodeLens.Browser.Tests; Remove-Item Env:CODELENS_BROWSER_TESTS
+```
 
 ```powershell
 dotnet build CodeLens.slnx

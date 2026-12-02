@@ -4,6 +4,7 @@
     <Project Path="src/CodeLens.Web/CodeLens.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CodeLens.Browser.Tests/CodeLens.Browser.Tests.csproj" />
     <Project Path="tests/CodeLens.Core.Tests/CodeLens.Core.Tests.csproj" />
     <Project Path="tests/CodeLens.Web.Tests/CodeLens.Web.Tests.csproj" />
   </Folder>

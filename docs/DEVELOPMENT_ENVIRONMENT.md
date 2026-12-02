@@ -15,7 +15,7 @@ Audit date: 2026-12-02.
 | Browsers | Chrome, Edge, Claude built-in browser |
 | GitHub CLI (`gh`) | not installed |
 | `claude` CLI on PATH | not found (Claude Code runs inside the desktop app; its version was not readable) |
-| Playwright browsers | not downloaded |
+| Playwright browsers | not downloaded; the browser tests use the installed Edge (157 when added) |
 | PowerShell | Windows PowerShell 5.1 |
 
 Side effect noted: the first `dotnet` command on this machine ran the .NET first-run setup,
@@ -77,4 +77,5 @@ on the audit date, and none for `CodeLens.Web.Tests` after adding bUnit.
 
 ## 7. Later steps needing approval
 
-- M11: Microsoft.Playwright package and browser download (a few hundred MB).
+- M11: `Microsoft.Playwright` 1.65.2 package, approved 2026-12-02, using the installed Edge. No
+  browser was downloaded.

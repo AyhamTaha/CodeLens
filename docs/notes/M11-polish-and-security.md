@@ -31,11 +31,18 @@ result = top x alpha + bottom x (1 - alpha). The test is O(colours x backgrounds
 CodeMirror's `scrollIntoView` also scrolls the page. `revealLine` moves only the editor's own
 box, so a student on a phone can keep watching memory while stepping.
 
+## Browser tests
+
+The fixture publishes the site, serves it with a small ASP.NET Core server on a free local port
+and drives the installed Edge through Playwright. They check what bUnit cannot: the real editor,
+the two scripts, scrolling, focus and the security policy. They are slower and depend on the
+machine, so they run only when asked for.
+
 ## Limits
 
 - Contrast covers text and input borders, not every decorative line.
 - Screen readers were not tried; the tests check attributes, not what is spoken.
-- The two script files are only checked by hand.
+- Browser tests cover one browser (Edge, so the Chromium engine) without a visible window.
 
 ## Questions a professor may ask
 

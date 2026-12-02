@@ -3,7 +3,7 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 11 (automated browser tests not yet added). In the browser you can write a program with variables, arrays,
+**Current state:** Milestone 11. In the browser you can write a program with variables, arrays,
 input, output, `if`, loops, `break` and `continue`, run it or step through it forwards and
 backwards, and watch the current line, memory by block, array elements, output and an
 explanation of each step. There are built-in examples, exercises and a language guide.
@@ -49,6 +49,8 @@ src/CodeLens.Core/          language and execution engine (no UI)
 src/CodeLens.Web/           Blazor WebAssembly interface
 tests/CodeLens.Core.Tests/  engine tests (xUnit)
 tests/CodeLens.Web.Tests/   interface tests (xUnit, bUnit)
+tests/CodeLens.Browser.Tests/  browser tests (Playwright, Microsoft Edge); skipped unless
+                            CODELENS_BROWSER_TESTS=1, see docs/TESTING_STRATEGY.md
 tools/editor/               source of the CodeMirror editor bundle
 docs/                       design documents
 .claude/                    project skills and preview configuration

@@ -1,0 +1,180 @@
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace CodeLens.Browser.Tests;
+
+/// <summary>The published application in a real browser: running, stepping and input.</summary>
+[Collection(SiteCollection.Name)]
+public sealed class WorkspaceTests(PublishedSite site)
+{
+    [BrowserFact]
+    public async Task Open_LoadsUnderTheSecurityPolicyWithoutErrors()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+
+        await Expect(workspace.Status).ToContainTextAsync("Not started");
+        await Expect(workspace.Editor).ToContainTextAsync("scores");
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
+    public async Task Policy_InlineScript_IsBlocked()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+
+        var ran = await workspace.Page.EvaluateAsync<bool>(
+            """
+            async () => {
+                const script = document.createElement('script');
+                script.textContent = 'window.injected = true';
+                document.body.appendChild(script);
+                await new Promise(done => setTimeout(done, 200));
+                return window.injected === true;
+            }
+            """);
+
+        Assert.False(ran);
+        Assert.Contains(workspace.Problems, problem => problem.Contains("Content Security Policy"));
+    }
+
+    [BrowserFact]
+    public async Task Run_SampleProgram_FinishesAndPrints()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.Page.GetByLabel("Speed").SelectOptionAsync("Fast");
+
+        await workspace.Button("Run").ClickAsync();
+
+        await Expect(workspace.Status).ToContainTextAsync("Finished", new() { Timeout = 30_000 });
+        await Expect(workspace.Output).ToContainTextAsync("Total: 20");
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
+    public async Task Previous_AfterAChange_RestoresMemory()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.WriteAsync("int x = 1;\nx = 5;\nprint(x);");
+
+        await workspace.NextAsync(3);
+        await Expect(workspace.Variable("x")).ToContainTextAsync("5");
+
+        await workspace.Button("Previous").ClickAsync();
+
+        await Expect(workspace.Variable("x").Locator(".value")).ToHaveTextAsync("1");
+    }
+
+    [BrowserFact]
+    public async Task Input_RejectedThenAccepted_ContinuesTheProgram()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.WriteAsync("int n = readInt();\nprint(n * 2);");
+        await workspace.NextAsync(2);
+        var box = workspace.Page.Locator("#program-input");
+        await Expect(box).ToBeFocusedAsync();
+
+        await box.FillAsync("ten");
+        await box.PressAsync("Enter");
+        await Expect(workspace.Page.Locator("#program-input-error")).ToContainTextAsync("whole number");
+
+        await box.FillAsync("21");
+        await box.PressAsync("Enter");
+        await workspace.NextAsync(1);
+
+        await Expect(workspace.Output).ToContainTextAsync("42");
+        await Expect(workspace.Status).ToContainTextAsync("Finished");
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
+    public async Task Next_ProgramWithAMistake_ListsItWithAdvice()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.WriteAsync("String s = \"a\";");
+
+        await workspace.NextAsync(1);
+
+        await Expect(workspace.Page.Locator(".problems")).ToContainTextAsync("Write string, in small letters.");
+    }
+
+    [BrowserFact]
+    public async Task Keys_InTheEditor_ControlTheProgramWithoutTypingInIt()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.WriteAsync("int a = 1;\nint b = 2;\nint c = 3;");
+        var keyboard = workspace.Page.Keyboard;
+
+        await keyboard.PressAsync("F10");
+        await keyboard.PressAsync("F10");
+        await keyboard.PressAsync("F10");
+        await Expect(workspace.Status).ToContainTextAsync("Step 2");
+
+        await keyboard.PressAsync("F9");
+        await Expect(workspace.Status).ToContainTextAsync("Step 1");
+
+        await keyboard.PressAsync("Control+Enter");
+        await Expect(workspace.Status).ToContainTextAsync("Finished", new() { Timeout = 30_000 });
+        await Expect(workspace.Page.Locator(".cm-line")).ToHaveCountAsync(3);
+    }
+
+    [BrowserFact]
+    public async Task Keys_EscapeThenTab_LeavesTheEditor()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.Editor.ClickAsync();
+
+        await workspace.Page.Keyboard.PressAsync("Escape");
+        await workspace.Page.Keyboard.PressAsync("Tab");
+
+        await Expect(workspace.Editor).Not.ToBeFocusedAsync();
+    }
+
+    [BrowserFact]
+    public async Task LongProgram_CurrentLine_IsScrolledIntoTheEditor()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.WriteAsync("int a = 1;" + new string('\n', 60) + "a = 2;\nprint(a);");
+
+        await workspace.NextAsync(2);
+
+        await Expect(workspace.Page.Locator(".cm-line-current")).ToHaveTextAsync("a = 2;");
+        await Expect(workspace.Page.Locator(".cm-line-current")).ToBeInViewportAsync();
+        var scrolled = await workspace.Page.Locator(".cm-scroller").EvaluateAsync<double>("box => box.scrollTop");
+        Assert.True(scrolled > 0, "The editor did not scroll.");
+    }
+
+    [BrowserFact]
+    public async Task NarrowScreen_Stepping_DoesNotMoveThePageOrWidenIt()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site, width: 375, height: 812);
+        await workspace.NextAsync(5);
+        await workspace.Page.EvaluateAsync(
+            "() => { document.querySelector('#memory-title').scrollIntoView(); scrollBy(0, -170); }");
+        var before = await ScrollAsync(workspace.Page);
+
+        for (var i = 0; i < 6; i++)
+        {
+            await workspace.Page.Keyboard.PressAsync("F10");
+        }
+
+        await Expect(workspace.Status).ToContainTextAsync("Step 10");
+        Assert.Equal(before, await ScrollAsync(workspace.Page), tolerance: 1);
+        await Expect(workspace.Button("Next step")).ToBeInViewportAsync();
+        Assert.Equal(375, await workspace.Page.EvaluateAsync<int>("() => document.documentElement.scrollWidth"));
+    }
+
+    [BrowserFact]
+    public async Task Guide_VisitedDirectlyAndBack_ShowsBothPages()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site, path: "guide");
+        var heading = workspace.Page.GetByRole(AriaRole.Heading, new() { Name = "Language guide" });
+        await Expect(heading).ToBeVisibleAsync(new() { Timeout = 60_000 });
+
+        await workspace.Page.GetByRole(AriaRole.Link, new() { Name = "Back to the workspace" }).ClickAsync();
+
+        await Expect(workspace.Editor).ToBeVisibleAsync();
+        Assert.Empty(workspace.Problems);
+    }
+
+    private static Task<double> ScrollAsync(IPage page) => page.EvaluateAsync<double>("() => window.scrollY");
+}
