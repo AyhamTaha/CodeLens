@@ -1,8 +1,8 @@
 # Interpreter and Execution Design
 
-> The lexer, parser, semantic analyzer and expression evaluator exist (Milestones 3–4). The
-> compiler, interpreter and history are design only; see
-> [PROGRESS.md](PROGRESS.md).
+> Milestones 3–5 are implemented: the whole front end, and compiling and running declarations,
+> assignments and output with history. Control flow, arrays and input are still design only
+> (marked *planned*); see [PROGRESS.md](PROGRESS.md).
 
 ## 1. Approaches considered
 
@@ -20,18 +20,29 @@
    code. O(n). Enforces a nesting limit to avoid stack overflow. Recovers at `;`, `}` or a new
    statement line so several errors can be reported. See [notes](notes/M3-lexer-and-parser.md).
 3. **Semantic analyzer**: scope stack of dictionaries; checks types before running. O(n) average.
-4. **Compiler**: turns control flow into jumps.
+4. **Compiler**: lowers statements to a flat list; control flow will become jumps (*planned*).
+   O(n).
 5. **Interpreter**: pure function `Step(program, state) → state`.
 
-## 3. Instruction set (planned)
+## 3. Instruction set
 
-`Declare`, `Assign`, `AssignElement`, `ReadInput`, `Output`, `Branch` (condition, false target),
-`Jump`, `EnterScope`, `ExitScope`, `Halt`.
+| Instruction | Fields | State |
+|---|---|---|
+| `DeclareInstruction` | name, type, optional initializer | implemented |
+| `AssignInstruction` | name, value expression | implemented |
+| `OutputInstruction` | value, append newline | implemented |
+| `Branch` (condition, false target), `Jump`, `EnterScope`, `ExitScope` | | *planned*, M7 |
+| `AssignElement` | | *planned*, M8 |
+| `ReadInput` | | *planned*, M9 |
+
+Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
+finished when the instruction pointer passes the end of the list.
 
 Expressions stay as trees and are evaluated recursively. They have no side effects, so the
-compiler can lower `x += e` to `x = x + e` (including for array elements).
+compiler lowers `x += e` to `x = x + e` and `x++` to `x = x + 1` (array elements: *planned*).
+A program using a feature that cannot run yet is rejected as a whole with `CL5001`.
 
-Example lowering:
+Example lowering (*planned*, M7):
 
 ```
 while (i < 3) {          0  Branch (i < 3) else → 5     [line 1, visible]
@@ -39,7 +50,7 @@ while (i < 3) {          0  Branch (i < 3) else → 5     [line 1, visible]
     i++;                 2  Output i                    [line 2, visible]
 }                        3  Assign i = i + 1            [line 3, visible]
                          4  ExitScope ; Jump → 0
-                         5  Halt
+                         5  (end of list)
 ```
 
 (Shown compactly: `ExitScope` and `Jump` are two instructions in the implementation.)
@@ -47,8 +58,8 @@ while (i < 3) {          0  Branch (i < 3) else → 5     [line 1, visible]
 ## 4. What one "step" means
 
 One **Next Step** executes exactly one *visible* instruction (declaration, assignment, output,
-input or condition check) and then any silent instructions (scope and jump) up to the next
-visible one. The highlighted line is the instruction **about to run**.
+input or condition check) and then any silent instructions (scope and jump, *planned*) up to
+the next visible one. The highlighted line is the instruction **about to run**.
 
 ## 5. State model
 
@@ -56,15 +67,18 @@ visible one. The highlighted line is the instruction **about to run**.
 
 | Field | Meaning |
 |---|---|
-| `InstructionPointer`, `CurrentLine` | Position |
-| `Status` | `Ready`, `Paused`, `WaitingForInput`, `Completed`, `Faulted` |
-| `Scopes` | Immutable stack of scopes; each holds name → (type, value) |
-| `Output` | Immutable list of output chunks |
-| `Inputs` | Values consumed so far |
-| `Changes` | What the last step wrote (variable, array index) for highlighting |
-| `LastCondition` | Result of the last condition, for explanations |
-| `StepCount` | Used by the step limit |
+| `Status` | `Ready`, `Paused`, `Completed`, `Faulted` (`WaitingForInput` *planned*) |
+| `InstructionPointer` | Next instruction; after a fault, the failing one |
+| `NextLine` | Line to highlight; null when completed |
+| `StepCount` | Steps taken; used by the step limit |
+| `Scopes` | Immutable stack of scopes (outermost first); each lists variables in declaration order and maps name → position |
+| `Output`, `OutputLength` | Immutable list of output chunks and their total length |
+| `ExecutedSpan` | Source of the last step, for explanations |
+| `Change` | What the last step wrote: name, old value, new value, whether it declared |
 | `Error` | Runtime diagnostic, if faulted |
+
+A variable declared without a value has a null value, shown as unassigned.
+*Planned:* consumed inputs, the last condition result, and the array index in `Change`.
 
 "Running" is not a state of the program; it is the UI repeatedly asking for the next step.
 
@@ -86,7 +100,9 @@ Alternatives: an *undo log* uses less memory but needs a correct inverse for eve
 *replay from the start* uses almost none but makes Previous O(steps). With a 5,000-step limit,
 snapshots are the simplest correct option.
 
-## 7. Input
+The history holds at most `MaxSteps + 2` states (start, 5,000 steps, one limit fault).
+
+## 7. Input (*planned*, M9)
 
 When a `ReadInput` instruction has no value available, `Step` returns the state with status
 `WaitingForInput` without advancing. The UI submits text; it is parsed to the required type;
@@ -98,7 +114,10 @@ invalid text leaves the state waiting and shows a message.
   message, position and optional suggestion.
 - Runtime errors produce a `Faulted` state that stays in history, so the student can step back
   and inspect what led there.
-- Hitting the step limit is reported as a probable infinite loop.
+- A failing instruction changes nothing: memory and output stay as they were before it, and it
+  remains the highlighted line.
+- Hitting the step limit (`CL4006`) is reported as a probable infinite loop. Too much output is
+  `CL4007`.
 
 ## 9. Worked trace
 

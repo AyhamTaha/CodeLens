@@ -1,6 +1,6 @@
 # CodeLens Language Specification (draft v0.1)
 
-> **Status: syntax is parsed (M3), and names and types are checked (M4). Programs cannot run yet.** See [PROGRESS.md](PROGRESS.md) for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
+> **Status: syntax is parsed (M3), and names and types are checked (M4). The engine runs declarations, assignments and output (M5); control flow, arrays and input cannot run yet, and the app is not connected to the engine.** See [PROGRESS.md](PROGRESS.md) for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
 
 The CodeLens language is a **small educational language with C#-like syntax**. It is **not C#**.
 Anything not listed here is rejected with a diagnostic.

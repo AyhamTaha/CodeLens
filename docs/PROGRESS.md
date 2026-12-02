@@ -8,7 +8,8 @@
 | 2 UI shell and prototype | **Done** (2026-12-02), student moved on to M3 |
 | 3 Lexer and parser | **Done** (2026-12-02) |
 | 4 Semantics and expressions | **Done** (2026-12-02) |
-| 5–12 | Not started |
+| 5 Compiler, interpreter and history | **Done** (2026-12-02) |
+| 6–12 | Not started |
 
 ## Milestone 1
 
@@ -96,7 +97,24 @@ Verified:
 
 Not done: no statement is executed yet; the app does not call the checker.
 
-## Next: Milestone 5
+## Milestone 5
 
-Compiler to instructions, interpreter, execution state and history, including Previous Step at
-engine level.
+Delivered:
+- `Compiler` and the `Declare`, `Assign` and `Output` instructions; `x += e` and `x++` are
+  rewritten as assignments.
+- `ExecutionState`, `Scope`, `Variable`, `VariableChange` and the pure `Interpreter.Step`.
+- `DebugSession`: Next, Previous and Reset over recorded states.
+- Step limit (`CL4006`) and output limit (`CL4007`). Programs using features that cannot run yet
+  are rejected (`CL5001`).
+- Study notes: `docs/notes/M5-compiler-interpreter-history.md`.
+
+Verified:
+- First run against stubs: 43 failed, 349 passed.
+- `dotnet build CodeLens.slnx`: 0 warnings, 0 errors. `dotnet test`: 392 passed, 0 failed,
+  0 skipped.
+
+Not done: `if`, loops, arrays and input cannot run; the app does not call the engine yet.
+
+## Next: Milestone 6
+
+Connect the interface to the engine: editor, toolbar, memory panel, current line.

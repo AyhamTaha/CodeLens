@@ -1,0 +1,51 @@
+using System.Collections.Immutable;
+using CodeLens.Core.Diagnostics;
+
+namespace CodeLens.Core.Execution;
+
+/// <summary>
+/// Everything about a running program at one moment. It is immutable: a step produces a new
+/// state, so keeping old ones is all that Previous Step needs.
+/// </summary>
+public sealed record ExecutionState
+{
+    public required ExecutionStatus Status { get; init; }
+
+    /// <summary>Index of the next instruction. After a fault, the one that failed.</summary>
+    public int InstructionPointer { get; init; }
+
+    /// <summary>The line to highlight: next to run, or the failing one. Null when completed.</summary>
+    public int? NextLine { get; init; }
+
+    public int StepCount { get; init; }
+
+    /// <summary>Open blocks, outermost first. There is always at least one.</summary>
+    public ImmutableList<Scope> Scopes { get; init; } = [Scope.Empty];
+
+    /// <summary>The pieces written so far, in order.</summary>
+    public ImmutableList<string> Output { get; init; } = [];
+
+    public int OutputLength { get; init; }
+
+    /// <summary>The source of the last step, or null before the first.</summary>
+    public SourceSpan? ExecutedSpan { get; init; }
+
+    public VariableChange? Change { get; init; }
+
+    public Diagnostic? Error { get; init; }
+
+    public string OutputText => string.Concat(Output);
+
+    public Variable? Find(string name)
+    {
+        for (var i = Scopes.Count - 1; i >= 0; i--)
+        {
+            if (Scopes[i].Find(name) is { } variable)
+            {
+                return variable;
+            }
+        }
+
+        return null;
+    }
+}

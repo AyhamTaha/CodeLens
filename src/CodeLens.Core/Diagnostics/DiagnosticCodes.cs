@@ -1,6 +1,7 @@
 namespace CodeLens.Core.Diagnostics;
 
-/// <summary>Stable identifiers. CL1xxx lexer, CL2xxx parser, CL3xxx type checker, CL4xxx while running.</summary>
+/// <summary>Stable identifiers. CL1xxx lexer, CL2xxx parser, CL3xxx type checker, CL4xxx while running,
+/// CL5xxx compiler.</summary>
 public static class DiagnosticCodes
 {
     public const string UnexpectedCharacter = "CL1001";
@@ -38,4 +39,8 @@ public static class DiagnosticCodes
     public const string Overflow = "CL4003";
     public const string IndexOutOfRange = "CL4004";
     public const string TextTooLong = "CL4005";
+    public const string StepLimitReached = "CL4006";
+    public const string TooMuchOutput = "CL4007";
+
+    public const string NotExecutableYet = "CL5001";
 }

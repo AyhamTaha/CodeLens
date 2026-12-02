@@ -3,9 +3,10 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 4. The C# lexer, parser, type checker and expression evaluator are
-written and tested. The app still shows hand-written sample screens; code cannot be run yet.
-See [docs/PROGRESS.md](docs/PROGRESS.md).
+**Current state:** Milestone 5. The C# engine is tested and can step forwards and backwards
+through programs made of declarations, assignments and output. `if`, loops, arrays and input are
+checked but cannot run yet. The app is not connected to the engine: it still shows hand-written
+sample screens. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements
 
