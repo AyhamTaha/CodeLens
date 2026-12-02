@@ -13,7 +13,8 @@
 | 7 Control flow | **Done** (2026-12-02) |
 | 8 Arrays | **Done** (2026-12-02) |
 | 9 Input, examples, exercises, guide | **Done** (2026-12-02) |
-| 10–12 | Not started |
+| 10 Edge cases and error messages | **Done** (2026-12-02) |
+| 11–12 | Not started |
 
 ## Milestone 1
 
@@ -230,6 +231,37 @@ values are listed in the input panel and not echoed into the output.
 
 Not done: speed control or "run to end", keyboard shortcuts, theme toggle.
 
-## Next: Milestone 10
+## Milestone 10
 
-Edge cases, error messages and suggestions, Reset and Previous in the interface.
+Delivered:
+- Better advice in the lexer, parser, semantic analyzer and runtime: habits from other languages
+  (`String`, `boolean`, `Print`, `elif`, `and`, `Console.WriteLine`, `=+`), a name used after its
+  block ended, a stray `;` before `{`, article-correct wording ("an int").
+- Error catalogue: 94 example mistakes covering all 36 diagnostic codes, each checked to
+  give exactly one problem with the expected advice. [ERROR_CATALOGUE.md](ERROR_CATALOGUE.md) is
+  written from those runs and a test fails if it goes out of date.
+- Robustness test: 3,000 seeded random programs; none may throw or run on, and every problem they
+  produce must carry a suggestion.
+- Interface: text typed but not sent is cleared by Reset, Previous or an edit; a full problem list
+  says that only 20 are listed at a time.
+- Study notes: `docs/notes/M10-errors.md`.
+
+Verified:
+- First run of the new engine tests before implementing: 61 failed, 540 passed. Of the later
+  tests, the one-element index message, the leftover input text and the full problem list failed
+  before their fixes. Previous and Reset after a runtime error already behaved correctly.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx`: 721 passed, 0 failed, 0 skipped (602 engine, 119 interface).
+- Built-in browser at 1366x900: two misspellings with their advice; input, then an index fault,
+  Previous, Reset; text typed but not sent, Reset, and an empty box on the next request.
+- At 375px: 22 mistakes give 20 problems and the note, with no horizontal page scroll.
+
+Not verified: other browsers, real touch devices, screen readers, the published build.
+
+Known limits: while there are grammar errors, name and type errors are not reported yet. That
+every message has advice is shown by tests on examples, not enforced by the type system.
+
+## Next: Milestone 11
+
+Polish, accessibility, responsive layout, content security policy and browser tests
+(Playwright downloads browsers, so it needs approval first).

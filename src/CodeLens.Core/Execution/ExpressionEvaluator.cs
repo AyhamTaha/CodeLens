@@ -27,7 +27,7 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
 
     internal static Diagnostic IndexOutOfRange(string array, int index, int length, SourceSpan span) =>
         new(DiagnosticCodes.IndexOutOfRange, $"Index {index} is outside the array '{array}' of length {length}.",
-            span, $"Valid indexes are 0 to {length - 1}.");
+            span, length == 1 ? "The only valid index is 0." : $"Valid indexes are 0 to {length - 1}.");
 
     private Value Visit(Expression expression, Memory memory) => expression switch
     {
@@ -124,7 +124,8 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         {
             throw Fault(DiagnosticCodes.TextTooLong,
                 string.Create(CultureInfo.InvariantCulture,
-                    $"This text would be longer than {limits.MaxStringLength:N0} characters."), span);
+                    $"This text would be longer than {limits.MaxStringLength:N0} characters."), span,
+                "Check whether a loop keeps adding to the same text.");
         }
 
         return new StringValue(first + second);
@@ -168,7 +169,8 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
 
         return double.IsFinite(result)
             ? new DoubleValue(result)
-            : throw Fault(DiagnosticCodes.Overflow, "The result is too large for a double.", span);
+            : throw Fault(DiagnosticCodes.Overflow, "The result is too large for a double.", span,
+                "Check whether a loop keeps multiplying the same value.");
     }
 
     private static IntValue ToInt(long result, SourceSpan span) =>

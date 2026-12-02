@@ -8,11 +8,20 @@ internal sealed class ScopeStack
 {
     private readonly List<Dictionary<string, TypeSymbol>> _scopes = [new(StringComparer.Ordinal)];
 
+    private readonly HashSet<string> _ended = new(StringComparer.Ordinal);
+
     public IEnumerable<string> VisibleNames => _scopes.SelectMany(scope => scope.Keys);
 
     public void Push() => _scopes.Add(new(StringComparer.Ordinal));
 
-    public void Pop() => _scopes.RemoveAt(_scopes.Count - 1);
+    public void Pop()
+    {
+        _ended.UnionWith(_scopes[^1].Keys);
+        _scopes.RemoveAt(_scopes.Count - 1);
+    }
+
+    /// <summary>True if some block that is now closed declared the name.</summary>
+    public bool WasDeclaredInEndedBlock(string name) => _ended.Contains(name);
 
     public TypeSymbol? Find(string name)
     {

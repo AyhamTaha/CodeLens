@@ -112,11 +112,11 @@ public sealed partial class SemanticAnalyzer
                     declaration.NameSpan, $"For example: {type} {declaration.Name} = new {element}[5];");
                 break;
             case NewArraySource created:
-                RequireAssignable(TypeSymbol.Int, TypeOf(created.Length), created.Length.Span);
+                RequireWholeNumber(TypeOf(created.Length), created.Length.Span, "An array length");
                 if (created.ElementType != type.Scalar)
                 {
                     Report(DiagnosticCodes.TypeMismatch,
-                        $"A {type} cannot hold a new {new TypeSymbol(created.ElementType, true)}.",
+                        $"{Capitalized(type.WithArticle())} cannot hold a new {new TypeSymbol(created.ElementType, true)}.",
                         created.Span, $"Write new {element}[...].");
                 }
 
@@ -131,7 +131,8 @@ public sealed partial class SemanticAnalyzer
             default:
                 if (TypeOf(declaration.Initializer) is { } other)
                 {
-                    Report(DiagnosticCodes.TypeMismatch, $"A {type} cannot be filled from a single {other}.",
+                    Report(DiagnosticCodes.TypeMismatch,
+                        $"{Capitalized(type.WithArticle())} cannot be filled from a single {other}.",
                         declaration.Initializer.Span, "Use new or { ... }.");
                 }
 
@@ -176,8 +177,8 @@ public sealed partial class SemanticAnalyzer
         if (TypeOfTarget(increment.Target) is { IsNumeric: false } type)
         {
             var symbol = increment.IsDecrement ? "--" : "++";
-            Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' needs a number, but this is a {type}.",
-                increment.Span);
+            Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' needs a number, but this is {type.WithArticle()}.",
+                increment.Span, "Only an int or double variable can be counted up or down.");
         }
     }
 
@@ -250,8 +251,9 @@ public sealed partial class SemanticAnalyzer
     {
         if (TypeOf(condition) is { } type && type != TypeSymbol.Bool)
         {
-            Report(DiagnosticCodes.ConditionNotBool, $"A condition must be true or false, but this is a {type}.",
-                condition.Span, "Compare it, for example: x > 0");
+            Report(DiagnosticCodes.ConditionNotBool,
+                $"A condition must be true or false, but this is {type.WithArticle()}.", condition.Span,
+                type == TypeSymbol.String ? "Compare it, for example: s == \"yes\"" : "Compare it, for example: x > 0");
         }
     }
 
@@ -260,7 +262,7 @@ public sealed partial class SemanticAnalyzer
         if (_loopDepth == 0)
         {
             Report(DiagnosticCodes.LoopControlOutsideLoop, $"'{keyword}' can only be used inside a loop.",
-                statement.Span);
+                statement.Span, "Put it inside the braces of a for or while loop.");
         }
     }
 
@@ -268,12 +270,47 @@ public sealed partial class SemanticAnalyzer
     {
         if (source is { } type && !target.Accepts(type))
         {
-            var suggestion = target == TypeSymbol.Int && type == TypeSymbol.Double
-                ? "Use a double variable; CodeLens has no casts."
-                : null;
-            Report(DiagnosticCodes.TypeMismatch, $"A {type} cannot be stored in a {target}.", span, suggestion);
+            Report(DiagnosticCodes.TypeMismatch,
+                $"{Capitalized(type.WithArticle())} cannot be stored in {target.WithArticle()}.", span,
+                AdviceForMismatch(target, type));
         }
     }
+
+    /// <summary>For places that only take an int, where "use another variable type" would be wrong advice.</summary>
+    private void RequireWholeNumber(TypeSymbol? type, SourceSpan span, string what)
+    {
+        if (type is { } actual && actual != TypeSymbol.Int)
+        {
+            Report(DiagnosticCodes.TypeMismatch, $"{what} must be an int, but this is {actual.WithArticle()}.", span,
+                "Use a whole number, or a variable declared with int.");
+        }
+    }
+
+    private static string AdviceForMismatch(TypeSymbol target, TypeSymbol source)
+    {
+        if (target == TypeSymbol.String)
+        {
+            return "To turn a value into text, join it to text: \"\" + value";
+        }
+
+        if (source == TypeSymbol.String)
+        {
+            return target == TypeSymbol.Bool
+                ? "Remove the quotes: a bool is written true or false."
+                : $"Remove the quotes to write a number, or read one with {(target == TypeSymbol.Int ? "readInt" : "readDouble")}().";
+        }
+
+        if (target == TypeSymbol.Bool)
+        {
+            return "A bool holds true, false or a comparison such as x > 0.";
+        }
+
+        return source == TypeSymbol.Bool
+            ? "Use a bool variable to hold true or false."
+            : "Use a double variable; CodeLens has no casts.";
+    }
+
+    private static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 
     private void Report(string code, string message, SourceSpan span, string? suggestion = null) =>
         _diagnostics.Report(code, message, span, suggestion);

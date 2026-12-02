@@ -257,7 +257,7 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         }
         else if (!FitsNumberRange(text, isDouble))
         {
-            AddBad(start, DiagnosticCodes.InvalidNumber, "This number is too large.");
+            AddBad(start, DiagnosticCodes.InvalidNumber, "This number is too large.", "Use a smaller number.");
         }
         else
         {
@@ -337,7 +337,8 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         {
             _diagnostics.Report(DiagnosticCodes.StringTooLong,
                 string.Create(CultureInfo.InvariantCulture,
-                    $"Text can be at most {limits.MaxStringLength:N0} characters long."), SpanFrom(start));
+                    $"Text can be at most {limits.MaxStringLength:N0} characters long."), SpanFrom(start),
+                "Use shorter text.");
         }
 
         _tokens.Add(new Token(valid ? TokenKind.StringLiteral : TokenKind.Bad, value.ToString(), SpanFrom(start)));
@@ -414,7 +415,9 @@ public sealed class Lexer(string source, ExecutionLimits limits)
             "&" => "Use && for 'and'.",
             "|" => "Use || for 'or'.",
             "?" => "The ?: operator is not supported. Use if and else.",
-            _ => null
+            "^" => "There is no power operator. Multiply instead, for example x * x.",
+            ":" when Current == '=' => "Use = to assign.",
+            _ => "Remove this character."
         };
         AddBad(start, DiagnosticCodes.UnexpectedCharacter, $"'{text}' cannot be used here.", suggestion);
     }

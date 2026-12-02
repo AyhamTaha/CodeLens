@@ -182,9 +182,18 @@ public sealed partial class Parser
                     throw MisplacedInput();
                 }
 
-                throw Fail(DiagnosticCodes.ExpectedExpression, "Expected a value here.");
+                throw Fail(DiagnosticCodes.ExpectedExpression, "Expected a value here.",
+                    suggestion: AdviceForMissingValue());
         }
     }
+
+    private string AdviceForMissingValue() => (Previous.Kind, Current.Kind) switch
+    {
+        (TokenKind.Equals, TokenKind.Plus or TokenKind.Star or TokenKind.Slash or TokenKind.Percent) =>
+            "To add to a variable, write +=. The = comes second.",
+        (TokenKind.Equals, TokenKind.Greater or TokenKind.Less) => "Write >= or <=, with the = second.",
+        _ => "Write a number, some text, true, false or a variable name."
+    };
 
     private Expression ParseParenthesized()
     {
@@ -192,7 +201,8 @@ public sealed partial class Parser
         if (Current.Kind is TokenKind.IntKeyword or TokenKind.DoubleKeyword or
             TokenKind.BoolKeyword or TokenKind.StringKeyword)
         {
-            throw Fail(DiagnosticCodes.NotSupported, "Casts are not supported in CodeLens.");
+            throw Fail(DiagnosticCodes.NotSupported, "Casts are not supported in CodeLens.",
+                suggestion: "There are no casts. An int can be stored in a double directly.");
         }
 
         var inner = ParseExpression();
@@ -209,7 +219,7 @@ public sealed partial class Parser
     {
         if (Next.Kind == TokenKind.LeftParen)
         {
-            throw FunctionsNotSupported();
+            throw FunctionsNotSupported(Current);
         }
 
         var name = Advance();
@@ -227,12 +237,21 @@ public sealed partial class Parser
             if (Current is not { Kind: TokenKind.Identifier, Text: "Length" })
             {
                 throw Fail(DiagnosticCodes.NotSupported, "Only '.Length' is supported after a name.",
-                    suggestion: Current.Text.Equals("length", StringComparison.OrdinalIgnoreCase)
-                        ? "Write Length with a capital L."
-                        : null);
+                    suggestion: Current.Text switch
+                    {
+                        var member when member.Equals("length", StringComparison.OrdinalIgnoreCase) =>
+                            "Write Length with a capital L.",
+                        "ToString" => $"To turn a value into text, join it to text: \"\" + {name.Text}",
+                        _ => "Names have no methods. Only arrays have .Length."
+                    });
             }
 
             result = new LengthExpression(name.Text, name.Span.Through(Advance().Span));
+            if (Current.Kind == TokenKind.LeftParen)
+            {
+                throw Fail(DiagnosticCodes.NotSupported, "'.Length' is not a function.",
+                    suggestion: $"Write {name.Text}.Length without parentheses.");
+            }
         }
         else
         {

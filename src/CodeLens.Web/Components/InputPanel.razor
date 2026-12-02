@@ -52,6 +52,15 @@
 
     [Parameter] public EventCallback<string> OnSubmit { get; set; }
 
+    // Text typed but never sent belongs to a request that Reset, Previous or an edit has removed.
+    protected override void OnParametersSet()
+    {
+        if (Request is null)
+        {
+            _value = string.Empty;
+        }
+    }
+
     // A new request, or a new reason for rejecting, moves the keyboard to the box.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

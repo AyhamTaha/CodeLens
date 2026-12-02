@@ -238,7 +238,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             return Fault(state, instruction, new Diagnostic(DiagnosticCodes.TooMuchOutput,
                 string.Create(CultureInfo.InvariantCulture,
                     $"The program printed more than {limits.MaxOutputLength:N0} characters."),
-                instruction.Span));
+                instruction.Span, "Check whether a loop prints more often than you meant."));
         }
 
         var written = state with

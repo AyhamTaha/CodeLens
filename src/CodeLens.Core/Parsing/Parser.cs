@@ -29,6 +29,8 @@ public sealed partial class Parser
 
     private Token Previous => _tokens[Math.Max(_position - 1, 0)];
 
+    private Token Ahead(int distance) => _tokens[Math.Min(_position + distance, _tokens.Count - 1)];
+
     public static ParseResult Parse(string source, ExecutionLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -114,8 +116,22 @@ public sealed partial class Parser
             ? new SourceSpan(Previous.Span.Line, Previous.Span.Column + Previous.Span.Length, 0,
                 Previous.Span.Offset + Previous.Span.Length)
             : Current.Span;
-        throw Fail(DiagnosticCodes.ExpectedToken, $"Expected '{symbol}' here.", span, suggestion);
+        throw Fail(DiagnosticCodes.ExpectedToken, $"Expected '{symbol}' here.", span,
+            suggestion ?? AdviceForMissing(kind));
     }
+
+    private string AdviceForMissing(TokenKind kind) => kind switch
+    {
+        TokenKind.Semicolon => "End the statement with ;.",
+        TokenKind.RightParen when Current.Text == "and" => "Write && for 'and'.",
+        TokenKind.RightParen when Current.Text == "or" => "Write || for 'or'.",
+        TokenKind.RightParen when Previous.Text == "not" => "Write ! for not.",
+        TokenKind.RightParen => "Check that every ( has a matching ).",
+        TokenKind.LeftParen => "Put it in parentheses, for example: if (x > 0) or print(x).",
+        TokenKind.LeftBracket => "Give the length in brackets, for example: new int[5].",
+        TokenKind.RightBracket => "Every [ needs a matching ].",
+        _ => "Every { needs a matching }."
+    };
 
     private SyntaxErrorException Fail(string code, string message, SourceSpan? span = null, string? suggestion = null)
     {

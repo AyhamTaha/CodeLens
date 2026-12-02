@@ -18,6 +18,10 @@
                 </li>
             }
         </ul>
+        @if (Diagnostics.Count >= DiagnosticBag.Capacity)
+        {
+            <p class="muted">At most @DiagnosticBag.Capacity problems are listed at a time. Fix these first.</p>
+        }
     </section>
 }
 

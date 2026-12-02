@@ -23,6 +23,8 @@
   equal states; Reset.
 - Limits: step limit on `while (true) { }`, output limit, nesting limit.
 - Examples: every built-in example compiles and has an expected output test.
+- Messages: every diagnostic code has an example in `ErrorCatalogue` with its expected advice.
+- Robustness: seeded random programs never throw or run on.
 
 ## 3. Rules
 
@@ -40,4 +42,10 @@ dotnet build CodeLens.slnx
 
 ```powershell
 dotnet test CodeLens.slnx
+```
+
+After changing a message, rewrite `docs/ERROR_CATALOGUE.md`, then review its diff:
+
+```powershell
+$env:CODELENS_WRITE_CATALOGUE = '1'; dotnet test tests/CodeLens.Core.Tests; Remove-Item Env:CODELENS_WRITE_CATALOGUE
 ```

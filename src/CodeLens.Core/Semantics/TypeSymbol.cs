@@ -18,5 +18,8 @@ public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false
     /// <summary>True when a value of <paramref name="source"/> may be stored in this type.</summary>
     public bool Accepts(TypeSymbol source) => this == source || (this == Double && source == Int);
 
+    /// <summary>The type as it reads in a sentence: "an int", "a double[]".</summary>
+    public string WithArticle() => (Scalar == ScalarType.Int ? "an " : "a ") + ToString();
+
     public override string ToString() => Scalar.ToString().ToLowerInvariant() + (IsArray ? "[]" : string.Empty);
 }

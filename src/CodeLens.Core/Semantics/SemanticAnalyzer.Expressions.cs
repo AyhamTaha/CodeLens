@@ -30,14 +30,30 @@ public sealed partial class SemanticAnalyzer
         var type = _scopes.Find(name);
         if (type is null && _reportedUnknownNames.Add(name))
         {
-            var close = NameSuggester.Closest(name, _scopes.VisibleNames);
             // The span of an indexed target is longer than the name; point at the name only.
             Report(DiagnosticCodes.UndeclaredName, $"'{name}' is not declared.",
                 new SourceSpan(span.Line, span.Column, name.Length, span.Offset),
-                close is null ? "Declare it before using it." : $"Did you mean '{close}'?");
+                AdviceForUnknownName(name));
         }
 
         return type;
+    }
+
+    private string AdviceForUnknownName(string name)
+    {
+        if (name is "True" or "False")
+        {
+            return $"Write {name.ToLowerInvariant()} in small letters.";
+        }
+
+        if (_scopes.WasDeclaredInEndedBlock(name))
+        {
+            return $"'{name}' was declared inside a block that has ended. Declare it before that block.";
+        }
+
+        return NameSuggester.Closest(name, _scopes.VisibleNames) is { } close
+            ? $"Did you mean '{close}'?"
+            : "Declare it before using it.";
     }
 
     private TypeSymbol? TypeOfName(NameExpression name)
@@ -55,7 +71,7 @@ public sealed partial class SemanticAnalyzer
 
     private TypeSymbol? TypeOfElement(string name, Expression index, SourceSpan span)
     {
-        RequireAssignable(TypeSymbol.Int, TypeOf(index), index.Span);
+        RequireWholeNumber(TypeOf(index), index.Span, "An index");
 
         if (Lookup(name, span) is not { } type)
         {
@@ -67,7 +83,8 @@ public sealed partial class SemanticAnalyzer
             return new TypeSymbol(type.Scalar);
         }
 
-        Report(DiagnosticCodes.NotAnArray, $"'{name}' is a {type}, not an array, so it has no elements.", span);
+        Report(DiagnosticCodes.NotAnArray, $"'{name}' is {type.WithArticle()}, not an array, so it has no elements.",
+            span, "Remove the brackets, or declare it as an array.");
         return null;
     }
 
@@ -83,8 +100,9 @@ public sealed partial class SemanticAnalyzer
             return TypeSymbol.Int;
         }
 
-        Report(DiagnosticCodes.NotAnArray, $"Only arrays have .Length, and '{length.ArrayName}' is a {type}.",
-            length.Span);
+        Report(DiagnosticCodes.NotAnArray,
+            $"Only arrays have .Length, and '{length.ArrayName}' is {type.WithArticle()}.", length.Span,
+            type == TypeSymbol.String ? "Text has no length in CodeLens." : "Only an array, such as int[], has .Length.");
         return null;
     }
 
@@ -102,7 +120,10 @@ public sealed partial class SemanticAnalyzer
         }
 
         var symbol = unary.Operator == UnaryOperator.Negate ? "-" : "!";
-        Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' cannot be used with a {operand}.", unary.Span);
+        Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' cannot be used with {operand.WithArticle()}.", unary.Span,
+            unary.Operator == UnaryOperator.Negate
+                ? "Only numbers can be negated."
+                : "! needs true or false, for example !(x > 0).");
         return null;
     }
 
@@ -136,11 +157,22 @@ public sealed partial class SemanticAnalyzer
 
         if (result is null)
         {
-            Report(DiagnosticCodes.InvalidOperands, $"'{Symbol(op)}' cannot combine a {left} and a {right}.", span);
+            Report(DiagnosticCodes.InvalidOperands,
+                $"'{Symbol(op)}' cannot combine {left.WithArticle()} and {right.WithArticle()}.", span,
+                AdviceForOperands(op));
         }
 
         return result;
     }
+
+    private static string AdviceForOperands(BinaryOperator op) => op switch
+    {
+        BinaryOperator.Or or BinaryOperator.And => "Both sides must be true or false, for example: x > 0 && y > 0",
+        BinaryOperator.Equal or BinaryOperator.NotEqual => "Compare two values of the same type.",
+        BinaryOperator.Less or BinaryOperator.LessOrEqual or
+            BinaryOperator.Greater or BinaryOperator.GreaterOrEqual => "Only numbers can be put in order.",
+        _ => "Arithmetic needs two numbers. Only + joins text."
+    };
 
     private static string Symbol(BinaryOperator op) => op switch
     {
