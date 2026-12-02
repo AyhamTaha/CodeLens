@@ -3,14 +3,17 @@
 
 <head>
     <meta charset="utf-8" />
+    <!-- Only CodeLens's own files may be loaded. 'wasm-unsafe-eval' lets WebAssembly compile; the
+         editor creates style elements while running, which is why styles allow 'unsafe-inline'.
+         See docs/ARCHITECTURE.md. -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CodeLens</title>
     <base href="/" />
-    <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="icon" type="image/png" href="favicon.png" />
     <link href="CodeLens.Web.styles.css" rel="stylesheet" />
-    <script type="importmap"></script>
 </head>
 
 <body>
@@ -22,7 +25,7 @@
         Something went wrong in CodeLens.
         <a href="." class="reload">Reload</a>
     </div>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
 </body>
 
 </html>

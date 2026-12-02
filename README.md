@@ -3,12 +3,13 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 10. In the browser you can write a program with variables, arrays,
+**Current state:** Milestone 11 (automated browser tests not yet added). In the browser you can write a program with variables, arrays,
 input, output, `if`, loops, `break` and `continue`, run it or step through it forwards and
 backwards, and watch the current line, memory by block, array elements, output and an
 explanation of each step. There are built-in examples, exercises and a language guide.
 Mistakes are reported with advice, listed in the
-[error catalogue](docs/ERROR_CATALOGUE.md). See [docs/PROGRESS.md](docs/PROGRESS.md).
+[error catalogue](docs/ERROR_CATALOGUE.md). Keys: F10 next step, F9 previous,
+Ctrl+Enter run or pause. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements
 

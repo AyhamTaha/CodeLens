@@ -3,7 +3,7 @@
         <h2 id="output-title">Output</h2>
     </div>
 
-    <div aria-live="polite">
+    <div aria-live="@(Announce ? "polite" : "off")">
         @if (Output.Length == 0)
         {
             <p class="empty">Nothing printed yet.</p>
@@ -20,4 +20,7 @@
 
 @code {
     [Parameter, EditorRequired] public string Output { get; set; } = string.Empty;
+
+    /// <summary>False during a run, when reading out every step would never let a screen reader finish.</summary>
+    [Parameter] public bool Announce { get; set; } = true;
 }

@@ -64,7 +64,7 @@ const highlightStyle = HighlightStyle.define([
 ]);
 
 const theme = EditorView.theme({
-    "&": { color: "var(--text)", backgroundColor: "var(--surface)", fontSize: "0.95rem", height: "100%" },
+    "&": { color: "var(--text)", backgroundColor: "var(--surface)", fontSize: "0.95rem", flex: "1 1 auto", minHeight: "0" },
     "&.cm-focused": { outline: "2px solid var(--accent)", outlineOffset: "-2px" },
     ".cm-scroller": { fontFamily: "var(--font-code)", lineHeight: "1.7", overflow: "auto" },
     ".cm-content": { caretColor: "var(--text)" },
@@ -133,6 +133,23 @@ const markerGutter = gutter({
     initialSpacer: () => currentMarker
 });
 
+// Scrolls the editor's own box only. CodeMirror's scrollIntoView would also move the page, taking
+// a reader on a small screen away from the memory panel at every step.
+function revealLine(view, line) {
+    if (!Number.isInteger(line) || line < 1 || line > view.state.doc.lines) return;
+    view.requestMeasure({
+        read: () => view.lineBlockAt(view.state.doc.line(line).from),
+        write: block => {
+            const box = view.scrollDOM;
+            if (block.top < box.scrollTop) {
+                box.scrollTop = block.top;
+            } else if (block.bottom > box.scrollTop + box.clientHeight) {
+                box.scrollTop = block.bottom - box.clientHeight + view.documentPadding.top;
+            }
+        }
+    });
+}
+
 export function createEditor(parent, options, dotNetReference) {
     const readOnly = new Compartment();
     let applyingExternalText = false;
@@ -181,12 +198,8 @@ export function createEditor(parent, options, dotNetReference) {
             view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(value)) });
         },
         setMarkedLines(current, error) {
-            const effects = [setMarkedLines.of({ current, error })];
-            const target = error ?? current;
-            if (Number.isInteger(target) && target >= 1 && target <= view.state.doc.lines) {
-                effects.push(EditorView.scrollIntoView(view.state.doc.line(target).from, { y: "nearest" }));
-            }
-            view.dispatch({ effects });
+            view.dispatch({ effects: setMarkedLines.of({ current, error }) });
+            revealLine(view, error ?? current);
         },
         destroy() {
             view.destroy();

@@ -25,6 +25,8 @@
 - Examples: every built-in example compiles and has an expected output test.
 - Messages: every diagnostic code has an example in `ErrorCatalogue` with its expected advice.
 - Robustness: seeded random programs never throw or run on.
+- Site: the content security policy and the colour contrast are read from the real files.
+- Scripts (`editor.js`, `shortcuts.js`) have no automated tests until browser tests exist.
 
 ## 3. Rules
 

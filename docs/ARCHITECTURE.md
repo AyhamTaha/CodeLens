@@ -83,4 +83,22 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
   must never be used with student data.
 - **Limitations:** execution is on the browser's single UI thread, so every operation must stay
   bounded. A user can still modify their own copy of a WebAssembly app; that affects only them.
-  A Content-Security-Policy is planned for Milestone 11.
+
+### Content security policy
+
+`wwwroot/index.html` states it in a meta tag, and `SecurityPolicyTests` checks it.
+
+| Directive | Value | Why |
+|---|---|---|
+| `default-src`, `connect-src`, `img-src` | `'self'` | only CodeLens's own files |
+| `script-src` | `'self' 'wasm-unsafe-eval'` | no inline or third-party script, no `eval` of text; WebAssembly may compile |
+| `style-src` | `'self' 'unsafe-inline'` | CodeMirror creates style elements while running; a static site cannot issue nonces |
+| `object-src` | `'none'` | no plug-ins |
+| `base-uri`, `form-action` | `'self'` | injected markup could not redirect links or forms |
+
+To allow this, the page no longer uses the .NET import map, which is an inline script that
+changes with every build. The cost: `blazor.webassembly.js` and `dotnet.js` keep fixed names,
+so a host should make the browser revalidate them (`Cache-Control: no-cache`).
+
+A meta tag cannot set `frame-ancestors`; a host that supports headers should add
+`frame-ancestors 'none'`.

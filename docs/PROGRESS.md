@@ -14,7 +14,8 @@
 | 8 Arrays | **Done** (2026-12-02) |
 | 9 Input, examples, exercises, guide | **Done** (2026-12-02) |
 | 10 Edge cases and error messages | **Done** (2026-12-02) |
-| 11–12 | Not started |
+| 11 Polish, accessibility, responsive, CSP, browser tests | **Done except automated browser tests** (2026-12-02), awaiting approval |
+| 12 | Not started |
 
 ## Milestone 1
 
@@ -261,7 +262,38 @@ Not verified: other browsers, real touch devices, screen readers, the published 
 Known limits: while there are grammar errors, name and type errors are not reported yet. That
 every message has advice is shown by tests on examples, not enforced by the type system.
 
-## Next: Milestone 11
+## Milestone 11
 
-Polish, accessibility, responsive layout, content security policy and browser tests
-(Playwright downloads browsers, so it needs approval first).
+Delivered:
+- Content security policy (see [ARCHITECTURE.md](ARCHITECTURE.md)); the import map was removed
+  so that no inline script is needed.
+- Keyboard shortcuts (F10, F9, Ctrl+Enter), run speed (slow, normal, fast), `Esc` closes the
+  examples list, screen-reader announcements are off during Run.
+- Contrast: a weaker selection colour and a visible input border.
+- Narrow screens: the toolbar stays at the top; a step no longer moves the page.
+- The editor grows with the code up to 60% of the screen height, then scrolls inside.
+- Study notes: `docs/notes/M11-polish-and-security.md`.
+
+Verified:
+- Before implementing: 19 contrast and policy tests failed; the keyboard, speed and
+  announcement tests did not compile.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx`: 759 passed, 0 failed, 0 skipped (602 engine, 157 interface).
+- Published build served by a local static server, in the built-in browser: it loads under the
+  policy; an injected inline script was blocked; F10, F9, Ctrl+Enter, `Esc` then `Tab`, `Esc` in
+  the list; shortcuts released on the guide page; a long program scrolls inside the editor and
+  shows the current line.
+- At 375px: 8 steps while reading memory left the page where it was; no horizontal page scroll.
+- The development server also loads the page after these changes.
+
+Checklist still open: automated browser tests (Playwright needs a package and a download).
+
+Not verified: other browsers, real touch devices, screen readers, a real hosting service.
+
+Known limits: a static host needs a fallback to `index.html` for a direct visit to `/guide`;
+a keyboard user's focus is not moved when the focused button becomes disabled.
+
+## Next
+
+Browser tests if approved, then Milestone 12: full test run, code review, security review and
+the academic pack.

@@ -1,9 +1,10 @@
 # UI / UX Guidelines
 
-> Built (Milestones 6–9): editing, Run, Pause, Next, Previous, Reset, current and error lines,
-> memory, arrays, input, output, problems, step explanations, the examples and exercises list,
-> the lesson card and the guide page. Not built yet: theme toggle, speed control, keyboard
-> shortcuts, and tabbed panels below 700px (panels currently stack).
+> Built (Milestones 6–11): editing, Run, Pause, Next, Previous, Reset, speed, keyboard shortcuts,
+> current and error lines, memory, arrays, input, output, problems, step explanations, the
+> examples and exercises list, the lesson card and the guide page. Not built: theme toggle (a
+> second theme is optional). Below 700px, panels stack under a toolbar that stays at the top;
+> this replaces the tabbed panels first planned, so that memory and arrays can be seen together.
 
 ## 1. Visual direction: "the lens"
 
@@ -82,11 +83,12 @@ talks to `DebugSession`.
 
 ## 6. Accessibility
 
-- WCAG 2.1 AA contrast (to be verified with a checker in Milestone 11; not yet measured).
+- WCAG 2.1 AA contrast: `ContrastTests` measures every text colour on every background and
+  highlight (4.5:1) and the input borders (3:1) from `app.css`.
 - Never colour alone: current line has a ▶ marker; changed values get a label and border.
-- Full keyboard operation. Proposed: `F5` is avoided (browser reload); `F10` next, `F9`
-  previous, `Ctrl+Enter` run/pause, `Esc` leaves the editor tab trap.
-- Step explanation and output use `aria-live="polite"`; throttled during Run.
+- Full keyboard operation: `F10` next, `F9` previous, `Ctrl+Enter` run or pause; `Esc` then
+  `Tab` leaves the editor; `Esc` closes the examples list.
+- Step explanation and output use `aria-live="polite"`, switched off while Run is active.
 - Visible focus ring; respect `prefers-reduced-motion`.
 
 ## 7. Memory and array visualization model

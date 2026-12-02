@@ -1,7 +1,7 @@
 @using CodeLens.Web.Library
 
-<div class="library">
-    <button type="button" class="button" aria-expanded="@(_open ? "true" : "false")" aria-controls="library-list"
+<div class="library" @onkeydown="CloseOnEscapeAsync">
+    <button type="button" class="button" @ref="_toggle" aria-expanded="@(_open ? "true" : "false")" aria-controls="library-list"
             @onclick="Toggle">
         Examples and exercises
     </button>
@@ -51,6 +51,7 @@
     // The entry awaiting a yes, because loading it would discard the student's own code.
     private LibraryEntry? _waiting;
     private ElementReference _keep;
+    private ElementReference _toggle;
     private bool _askNow;
 
     /// <summary>True when the editor holds code that did not come from the library.</summary>
@@ -62,6 +63,17 @@
     {
         _open = !_open;
         _waiting = null;
+    }
+
+    private async Task CloseOnEscapeAsync(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape" || !_open)
+        {
+            return;
+        }
+
+        Toggle();
+        await _toggle.FocusAsync();
     }
 
     private Task RequestAsync(LibraryEntry entry)

@@ -3,6 +3,7 @@
     --bg: #0f1720;
     --surface: #17222e;
     --border: #2a3949;
+    --control-border: #6b7f93;
     --text: #e6edf3;
     --text-muted: #9fb0c0;
     --accent: #4cc2c4;
@@ -10,7 +11,7 @@
     --error: #ff7b72;
     --lens-soft: rgb(242 184 75 / 0.14);
     --error-soft: rgb(255 123 114 / 0.14);
-    --selection: rgb(76 194 196 / 0.3);
+    --selection: rgb(76 194 196 / 0.16);
     --syntax-keyword: #d2a8ff;
     --syntax-type: #79c0ff;
     --syntax-builtin: #4cc2c4;

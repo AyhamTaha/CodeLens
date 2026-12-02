@@ -1,19 +1,33 @@
 <div class="toolbar" role="group" aria-label="Execution controls">
-    <button type="button" class="button" disabled="@(!CanRun)" @onclick="OnRun">
+    <button type="button" class="button" disabled="@(!CanRun)" @onclick="OnRun"
+            aria-keyshortcuts="Control+Enter" title="Run (Ctrl+Enter)">
         <Icon Name="IconName.Run" /> Run
     </button>
-    <button type="button" class="button" disabled="@(!CanPause)" @onclick="OnPause">
+    <button type="button" class="button" disabled="@(!CanPause)" @onclick="OnPause"
+            aria-keyshortcuts="Control+Enter" title="Pause (Ctrl+Enter)">
         <Icon Name="IconName.Pause" /> Pause
     </button>
-    <button type="button" class="button" disabled="@(!CanStepBack)" @onclick="OnPrevious">
+    <button type="button" class="button" disabled="@(!CanStepBack)" @onclick="OnPrevious"
+            aria-keyshortcuts="F9" title="Previous (F9)">
         <Icon Name="IconName.Previous" /> Previous
     </button>
-    <button type="button" class="button button-primary" disabled="@(!CanStepForward)" @onclick="OnNext">
+    <button type="button" class="button button-primary" disabled="@(!CanStepForward)" @onclick="OnNext"
+            aria-keyshortcuts="F10" title="Next step (F10)">
         Next step <Icon Name="IconName.Next" />
     </button>
     <button type="button" class="button" disabled="@(!CanReset)" @onclick="OnReset">
         <Icon Name="IconName.Reset" /> Reset
     </button>
+
+    <span class="speed">
+        <label for="run-speed">Speed</label>
+        <select id="run-speed" class="select" value="@Speed" @onchange="ChangeSpeedAsync">
+            @foreach (var speed in Enum.GetValues<RunSpeed>())
+            {
+                <option value="@speed">@speed</option>
+            }
+        </select>
+    </span>
 
     <p class="status" role="status">
         <span class="status-badge @StatusClass">@StatusText</span>
@@ -23,6 +37,7 @@
         }
     </p>
 </div>
+<p class="keys muted small">Keys: F10 next step · F9 previous · Ctrl+Enter run or pause</p>
 
 @code {
     [Parameter, EditorRequired] public RunStatus Status { get; set; }
@@ -48,6 +63,15 @@
     [Parameter] public EventCallback OnNext { get; set; }
 
     [Parameter] public EventCallback OnReset { get; set; }
+
+    [Parameter] public RunSpeed Speed { get; set; } = RunSpeed.Normal;
+
+    [Parameter] public EventCallback<RunSpeed> SpeedChanged { get; set; }
+
+    private Task ChangeSpeedAsync(ChangeEventArgs args) =>
+        Enum.TryParse<RunSpeed>(args.Value?.ToString(), out var speed)
+            ? SpeedChanged.InvokeAsync(speed)
+            : Task.CompletedTask;
 
     private string StatusText => Status switch
     {

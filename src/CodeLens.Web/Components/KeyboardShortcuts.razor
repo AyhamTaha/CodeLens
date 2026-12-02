@@ -1,0 +1,52 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@code {
+    private ShortcutInterop? _interop;
+    private DotNetObjectReference<KeyboardShortcuts>? _self;
+
+    [Parameter] public EventCallback OnPrevious { get; set; }
+
+    [Parameter] public EventCallback OnNext { get; set; }
+
+    /// <summary>Run when stopped, pause when running.</summary>
+    [Parameter] public EventCallback OnToggleRun { get; set; }
+
+    [JSInvokable]
+    public Task OnShortcut(string command) => command switch
+    {
+        "previous" => OnPrevious.InvokeAsync(),
+        "next" => OnNext.InvokeAsync(),
+        "toggle" => OnToggleRun.InvokeAsync(),
+        _ => Task.CompletedTask
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        _interop = new ShortcutInterop(JS);
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            await _interop.ListenAsync(_self);
+        }
+        catch (JSException)
+        {
+            // Without the script the buttons still work.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_interop is not null)
+        {
+            await _interop.DisposeAsync();
+        }
+
+        _self?.Dispose();
+    }
+}

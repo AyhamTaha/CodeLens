@@ -1,8 +1,11 @@
 <section class="explanation" aria-labelledby="explanation-title">
     <h2 id="explanation-title">What just happened</h2>
-    <p aria-live="polite">@(Text ?? "Start the program to see each step explained.")</p>
+    <p aria-live="@(Announce ? "polite" : "off")">@(Text ?? "Start the program to see each step explained.")</p>
 </section>
 
 @code {
     [Parameter] public string? Text { get; set; }
+
+    /// <summary>False during a run, when reading out every step would never let a screen reader finish.</summary>
+    [Parameter] public bool Announce { get; set; } = true;
 }

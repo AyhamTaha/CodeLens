@@ -19,7 +19,10 @@
                   CanPause="Controller.CanPause" OnPause="Controller.Pause"
                   CanStepBack="Controller.CanStepBack" OnPrevious="Controller.Previous"
                   CanStepForward="Controller.CanStepForward" OnNext="Controller.Next"
-                  CanReset="Controller.CanReset" OnReset="Controller.Reset" />
+                  CanReset="Controller.CanReset" OnReset="Controller.Reset"
+                  @bind-Speed="_speed" />
+
+<KeyboardShortcuts OnPrevious="Controller.Previous" OnNext="Controller.Next" OnToggleRun="ToggleRunAsync" />
 
 <div class="workspace">
     <div class="column">
@@ -29,17 +32,19 @@
                     CurrentLine="View.CurrentLine"
                     ErrorLine="View.ErrorLine" />
         <DiagnosticsList Diagnostics="View.Diagnostics" />
-        <StepExplanation Text="@View.Explanation" />
+        <StepExplanation Text="@View.Explanation" Announce="!Controller.CanPause" />
     </div>
     <div class="column">
         <MemoryPanel Scopes="View.Scopes" />
         <ArrayPanel Arrays="View.Arrays" />
     </div>
-    <OutputConsole Output="@View.Output" />
+    <OutputConsole Output="@View.Output" Announce="!Controller.CanPause" />
     <InputPanel Request="View.Input" History="View.InputHistory" OnSubmit="Controller.SubmitInputAsync" />
 </div>
 
 @code {
+    private RunSpeed _speed = RunSpeed.Normal;
+
     private WorkspaceView View { get; set; } = default!;
 
     protected override void OnInitialized()
@@ -48,7 +53,19 @@
         Controller.Changed += Refresh;
     }
 
-    private Task RunAsync() => Controller.RunAsync(token => Task.Delay(Settings.StepDelay, token));
+    // The delay is asked for before every step, so a new speed applies to a run already going.
+    private Task RunAsync() => Controller.RunAsync(token => Task.Delay(Settings.DelayFor(_speed), token));
+
+    private Task ToggleRunAsync()
+    {
+        if (!Controller.CanPause)
+        {
+            return RunAsync();
+        }
+
+        Controller.Pause();
+        return Task.CompletedTask;
+    }
 
     // The view is built once per change, not once per use in the markup above.
     private void Refresh()
