@@ -1,6 +1,6 @@
 # Testing summary
 
-## Final run (Milestone 12, 2026-12-02)
+## Final run (after the history size limit, 2026-12-02)
 
 `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
 
@@ -8,12 +8,12 @@
 
 | Suite | What it exercises | Passed | Failed | Skipped |
 |---|---|---|---|---|
-| `CodeLens.Core.Tests` | lexer, parser, semantics, compiler, interpreter, history, limits | 606 | 0 | 0 |
+| `CodeLens.Core.Tests` | lexer, parser, semantics, compiler, interpreter, history, limits | 625 | 0 | 0 |
 | `CodeLens.Web.Tests` | controller, view builder, explanations, components, CSP, contrast, examples | 159 | 0 | 0 |
-| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 13 | 0 | 0 |
-| **Total** | | **778** | **0** | **0** |
+| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 14 | 0 | 0 |
+| **Total** | | **798** | **0** | **0** |
 
-Without the environment variable the 13 browser tests are reported as skipped.
+Without the environment variable the 14 browser tests are reported as skipped.
 
 ## Coverage
 
@@ -21,13 +21,13 @@ Measured with `--collect:"XPlat Code Coverage"` in the same run. Browser tests a
 
 | Code | Measured by | Lines | Branches |
 |---|---|---|---|
-| `CodeLens.Core` | engine tests | 98.98% | 96.35% |
+| `CodeLens.Core` | engine tests | 98.99% | 96.39% |
 | `CodeLens.Web` | interface tests | 96.01% | 90.58% |
 
 Coverage says a line ran, not that its result was checked well.
 
 Size at this point: about 5,900 lines of application C# and Razor (about 3,900 of them the
-engine) and about 5,000 lines of test C#.
+engine) and about 5,100 lines of test C#.
 
 ## Kinds of test
 
@@ -47,7 +47,7 @@ engine) and about 5,000 lines of test C#.
 
 Engine behaviour was written test first. In the final review the tests for the three fixed
 problems were run before the fixes and failed: 3 engine tests, 1 interface test and 1 browser
-test.
+test. For the history size limit, 16 engine tests and 1 interface test failed first.
 
 ## Repeat it
 

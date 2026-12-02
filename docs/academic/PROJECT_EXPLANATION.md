@@ -102,7 +102,8 @@ In the complexity column, n is the length of the source or the number of syntax 
 - **How:** it keeps every state in a list and moves a cursor. Previous restores a moment exactly
   because it never has to undo anything.
 - **Complexity:** moving is O(1). Memory is proportional to the number of steps (at most 5,000),
-  and states share everything a step did not change (structural sharing).
+  and states share everything a step did not change (structural sharing). New text is the one
+  thing that could add up, so the text stored in a run is limited in total.
 - **Trade-off:** the alternative, storing how to undo each step, uses less memory and needs
   correct reverse code for every instruction.
 
@@ -139,8 +140,8 @@ In the complexity column, n is the length of the source or the number of syntax 
 ## 6. Limitations
 
 - A teaching subset: no functions, so no call stack or recursion to visualize.
-- At most 5,000 steps, 100 elements per array, 1,000 characters per text.
-- A program written to waste memory can make the history large (see [REVIEW.md](REVIEW.md)).
+- At most 5,000 steps, 100 elements per array, 1,000 characters per text, and 1,000,000
+  characters of text stored in one run.
 - Name and type errors are reported only after grammar errors are fixed.
 - Exercises are not checked automatically.
 - Tested in Edge (and by hand in the Claude desktop app's browser), not in other engines, on real

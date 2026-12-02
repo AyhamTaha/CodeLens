@@ -50,6 +50,11 @@ finite is refused.
 All states are stored; Previous moves a cursor, O(1). States are immutable and share unchanged
 parts, so a step stores little more than what changed. There are at most 5,000 steps.
 
+**Is a limit on steps enough to limit memory?**
+No, and the final review showed it: a loop creating long texts reached about 368 MB on desktop
+.NET. Now the characters stored by all steps are added up and limited to 1,000,000; the same
+kind of program stops at about 2 MB.
+
 **Which data structure holds variables?**
 A list of scopes; each has an immutable list (declaration order) and an immutable dictionary
 (name to position). Lookup walks from the innermost scope, O(depth).
@@ -73,8 +78,9 @@ The language cannot name a file, a network address or a .NET type. The interpret
 our instructions. Output is shown as text, and a content security policy forbids inline script.
 
 **Is it completely secure?**
-No such claim. One known weakness: a program written to waste memory can make the history very
-large and slow or crash its own tab. It cannot reach other users or the computer.
+No such claim. Steps, array length, text length, output and stored text are limited, but memory
+itself is not measured while running, and there has been no independent audit. A student's
+program runs only in that student's own tab.
 
 ## Process and testing
 
@@ -85,7 +91,8 @@ traces are produced from real runs and fail the tests when they go out of date.
 
 **Did the tests find anything?**
 Yes. The final review found that Reset was disabled after stepping back to the start, that very
-long text could flood a message or widen a phone screen, and the memory weakness above.
+long text could flood a message or widen a phone screen, and that the history had no limit on
+size. All four are fixed.
 
 **What would you do next?**
 Functions with a call stack, because that is the largest concept the language leaves out.

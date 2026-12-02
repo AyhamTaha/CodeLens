@@ -19,4 +19,7 @@ public sealed record ExecutionLimits
     public int MaxStringLength { get; init; } = 1_000;
 
     public int MaxOutputLength { get; init; } = 10_000;
+
+    /// <summary>All the text one run may store, because the history keeps every state.</summary>
+    public int MaxStoredTextLength { get; init; } = 1_000_000;
 }

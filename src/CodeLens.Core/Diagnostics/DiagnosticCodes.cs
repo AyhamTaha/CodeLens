@@ -42,4 +42,5 @@ public static class DiagnosticCodes
     public const string TooMuchOutput = "CL4007";
     public const string BadArrayLength = "CL4008";
     public const string BadInput = "CL4009";
+    public const string TooMuchStoredText = "CL4010";
 }

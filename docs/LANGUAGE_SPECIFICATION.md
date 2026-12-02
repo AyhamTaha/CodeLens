@@ -119,6 +119,12 @@ From lowest to highest precedence:
 | Array length | 100 |
 | String length | 1,000 |
 | Total output | 10,000 characters |
+| Text stored in one run | 1,000,000 characters |
+
+Stored text is counted each time a step puts a `string` into a variable or an array element, by
+declaring, assigning, copying or reading input; an array literal counts all its elements. The
+total only grows during a run. It exists because every step is kept for Previous. A step that
+would pass the limit stores nothing and stops the run.
 
 ## 10. Not supported
 

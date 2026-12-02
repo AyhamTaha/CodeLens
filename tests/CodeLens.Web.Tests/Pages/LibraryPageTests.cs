@@ -104,5 +104,6 @@ public sealed class LibraryPageTests : BunitContext
         var headings = page.FindAll("h2").Select(h => h.TextContent).ToList();
         Assert.All(GuideContent.Sections, section => Assert.Contains(section.Title, headings));
         Assert.Contains("5,000", page.Markup);
+        Assert.Contains("1,000,000", page.Markup);
     }
 }

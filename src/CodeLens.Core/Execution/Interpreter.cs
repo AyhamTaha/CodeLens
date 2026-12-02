@@ -69,7 +69,9 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             _ => throw new InvalidOperationException($"Unknown instruction {instruction.GetType().Name}.")
         };
 
-        return next.Error is null ? next with { Reads = [.. reads.Distinct()] } : next;
+        return next.Error is null
+            ? CountStoredText(ready, next with { Reads = [.. reads.Distinct()] }, instruction)
+            : next;
     }
 
     /// <summary>

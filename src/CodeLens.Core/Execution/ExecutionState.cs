@@ -27,6 +27,9 @@ public sealed record ExecutionState
 
     public int OutputLength { get; init; }
 
+    /// <summary>The characters of text all steps so far have stored in memory.</summary>
+    public int StoredTextLength { get; init; }
+
     /// <summary>The source of the last step, or null before the first.</summary>
     public SourceSpan? ExecutedSpan { get; init; }
 

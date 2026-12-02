@@ -94,6 +94,7 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `StepCount` | Steps taken; used by the step limit |
 | `Scopes` | Immutable stack of scopes (outermost first); each has a kind, lists variables in declaration order and maps name → position |
 | `Output`, `OutputLength` | Immutable list of output chunks and their total length |
+| `StoredTextLength` | Characters of text stored by all steps so far; bounds the history |
 | `ExecutedSpan` | Source of the last step, for explanations |
 | `Change` | What the last step wrote: name, old value, new value, whether it declared, and the index for an array element |
 | `Reads` | Array elements the last step read, without repeats; used for highlighting |
@@ -128,6 +129,11 @@ snapshots are the simplest correct option.
 
 The history holds at most `MaxSteps + 2` states (start, 5,000 steps, one limit fault).
 
+A bound on states is not a bound on memory: each step may create new text. So the interpreter also
+adds up the characters every step stores (`Change.NewValue`) and stops the run past 1,000,000
+(`CL4010`). The count is simple and repeatable rather than exact: a copy is counted although it
+shares the original's memory. Output has its own limit.
+
 ## 7. Input
 
 A reading line runs in two pure functions, so nothing ever blocks.
@@ -156,7 +162,7 @@ ignored for these three. A `string` is taken exactly, up to 1,000 characters.
 - A failing instruction changes nothing: memory and output stay as they were before it, and it
   remains the highlighted line.
 - Hitting the step limit (`CL4006`) is reported as a probable infinite loop. Too much output is
-  `CL4007`.
+  `CL4007`, too much stored text `CL4010`.
 
 ## 9. Worked trace
 

@@ -317,8 +317,16 @@ Verified:
 Not verified: other browsers, real touch devices, screen readers, a real hosting service. The
 demo has been run by a test, not yet rehearsed by the presenter.
 
+## History size limit (after Milestone 12, approved)
+
+- A run may store at most 1,000,000 characters of text (specification section 9, `CL4010`).
+  This fixes review finding F4.
+- Before implementing: 16 engine tests and 1 interface test failed.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 798 passed, 0 failed, 0 skipped
+  (625 engine, 159 interface, 14 browser).
+- The heaviest program shapes tried keep at most 20 MB of history on desktop .NET.
+
 ## Open
 
-- The history has no size limit (review finding F4). A fix changes specification section 9 and
-  needs approval.
 - The exact input formats are not written in the language specification.

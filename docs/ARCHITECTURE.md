@@ -80,9 +80,9 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
 - The only thing that "executes" student code is our interpreter over our own instruction set.
   No Roslyn scripting, reflection, `eval`, processes, files or network.
 - The language has no construct that can name a .NET type or member.
-- Resource limits ([LANGUAGE_SPECIFICATION.md §9](LANGUAGE_SPECIFICATION.md)) bound steps and the
-  size of each value. The total size of the history is not bounded: see finding F4 in
-  [the review](academic/REVIEW.md).
+- Resource limits ([LANGUAGE_SPECIFICATION.md §9](LANGUAGE_SPECIFICATION.md)) bound time and memory:
+  steps, the size of each value, output, and the text stored over a whole run, because the
+  history keeps every state ([review, F4](academic/REVIEW.md)).
 - Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`
   must never be used with student data.
 - **Limitations:** execution is on the browser's single UI thread, so every operation must stay

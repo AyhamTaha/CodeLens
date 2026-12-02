@@ -39,7 +39,8 @@ public sealed partial class Interpreter
                 ? StoreElement(answered, instruction.Name, index, value)
                 : StoreVariable(answered, instruction.Name, value);
 
-        return MoveTo(program, stored, instruction, state.InstructionPointer + 1);
+        var completed = MoveTo(program, stored, instruction, state.InstructionPointer + 1);
+        return CountStoredText(state with { Pending = null }, completed, instruction);
     }
 
     /// <summary>Asks for a value. An index is checked first, so nobody types a value that has no place.</summary>

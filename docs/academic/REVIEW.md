@@ -13,18 +13,31 @@ independent audit or a penetration test.
 | F1 | After **Previous** back to the start, **Reset** was disabled | recorded input could not be asked again | fixed, with a test |
 | F2 | Very long tokens were copied whole into messages (about 9,000 characters) | unreadable problem list | fixed: quoted text is cut at 40 characters |
 | F3 | Long names or text widened the page on a narrow screen (636 px on 375 px) | sideways scrolling | fixed, with a browser test |
-| F4 | The history has a limit on steps but not on size | see below | **open** |
+| F4 | The history had a limit on steps but not on size | see below | fixed after the review, with approval |
 
 ### F4: history memory
 
 A loop that declares a `string[100]` array and fills it with different texts of about 700
-characters reaches the 5,000-step limit using about **368 MB** (3.6 s on desktop .NET).
-Browsers give WebAssembly less room than a desktop process, so such a program could crash its
-own tab. It takes a deliberately contrived program, loses only the unsaved code in that tab and
-cannot affect anyone else. WebAssembly behaviour was not measured.
+characters reached the 5,000-step limit using about **368 MB** (3.6 s on desktop .NET).
+Browsers give WebAssembly less room than a desktop process, so such a program could have crashed
+its own tab.
 
-A fix is a further limit, for example on the total text kept in the history, with its own
-runtime error. It changes section 9 of the language specification, so it needs approval.
+**Fix:** a run may store at most 1,000,000 characters of text (specification section 9, error
+`CL4010`). Measured again on desktop .NET with the whole history kept:
+
+| Program | Stops with | Memory |
+|---|---|---|
+| a loop declaring arrays of 100 long, different texts | `CL4010` at step 53 | 2 MB |
+| long texts written element by element | `CL4006` at 5,000 steps | 4 MB |
+| arrays of 100 short, different texts | `CL4006` at 5,000 steps | 20 MB |
+| arrays of 100 computed numbers | `CL4006` at 5,000 steps | 20 MB |
+| `new int[100]` or `new string[100]` in a loop | `CL4006` at 5,000 steps | 14 MB |
+
+These are the heaviest shapes tried, not a proof of a maximum. A browser test checks that the
+published site stops such a program; its memory use in the browser was not measured.
+
+The count is deliberately simple: a copied string counts again although it shares memory, so a
+program can be stopped while using less than the limit suggests.
 
 ## Security probes
 
@@ -60,7 +73,7 @@ runtime error. It changes section 9 of the language specification, so it needs a
 
 ## Residual risks and limits
 
-- F4.
+- Memory is bounded indirectly, by counting steps and text, not measured while running.
 - Execution shares the browser's one thread with the interface, so each operation must stay
   bounded.
 - A meta tag cannot set `frame-ancestors`; a host should send that header.

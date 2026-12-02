@@ -896,3 +896,18 @@ Typed: `ten`
 
 - Message: "ten" is not a whole number.
 - Suggestion: Type a whole number such as 42 or -7.
+
+## CL4010: Too much text stored
+
+```
+string s = "0123456789";
+for (int i = 0; i < 6; i++) {
+    s += s;
+}
+while (true) {
+    string copy = s;
+}
+```
+
+- Message: The program stored more than 1,000,000 characters of text during this run.
+- Suggestion: Every step is remembered so that Previous can return to it. Store long text fewer times.

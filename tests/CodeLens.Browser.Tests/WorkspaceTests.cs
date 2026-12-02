@@ -51,6 +51,22 @@ public sealed class WorkspaceTests(PublishedSite site)
     }
 
     [BrowserFact]
+    public async Task Run_StoringTooMuchText_StopsAtTheLimit()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        var elements = string.Join(", ", Enumerable.Range(0, 100).Select(n => $"s + {n}"));
+        await workspace.WriteAsync(
+            $"string s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {{\n    s += s;\n}}\nwhile (true) {{\n    string[] a = {{ {elements} }};\n}}");
+        await workspace.Page.GetByLabel("Speed").SelectOptionAsync("Fast");
+
+        await workspace.Button("Run").ClickAsync();
+
+        await Expect(workspace.Status).ToContainTextAsync("Runtime error", new() { Timeout = 60_000 });
+        await Expect(workspace.Page.Locator(".problems")).ToContainTextAsync("more than 1,000,000 characters of text");
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
     public async Task Previous_AfterAChange_RestoresMemory()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);

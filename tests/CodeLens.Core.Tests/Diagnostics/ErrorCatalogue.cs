@@ -148,6 +148,9 @@ internal static class ErrorCatalogue
             "string s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {\n    s += s;\n}\nwhile (true) {\n    print(s);\n}",
             "CL4007", "prints more often"),
         new("Array of no elements", "int[] a = new int[0];", "CL4008", "1 to 100"),
-        new("Input of the wrong kind", "int n = readInt();", "CL4009", "whole number", "ten")
+        new("Input of the wrong kind", "int n = readInt();", "CL4009", "whole number", "ten"),
+        new("Too much text stored",
+            "string s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {\n    s += s;\n}\nwhile (true) {\n    string copy = s;\n}",
+            "CL4010", "remembered")
     ];
 }
