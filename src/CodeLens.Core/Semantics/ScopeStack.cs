@@ -1,0 +1,33 @@
+namespace CodeLens.Core.Semantics;
+
+/// <summary>
+/// The variables visible at one point of the program: one dictionary per open block.
+/// Lookup walks from the innermost block outwards, O(depth), and depth is limited by the parser.
+/// </summary>
+internal sealed class ScopeStack
+{
+    private readonly List<Dictionary<string, TypeSymbol>> _scopes = [new(StringComparer.Ordinal)];
+
+    public IEnumerable<string> VisibleNames => _scopes.SelectMany(scope => scope.Keys);
+
+    public void Push() => _scopes.Add(new(StringComparer.Ordinal));
+
+    public void Pop() => _scopes.RemoveAt(_scopes.Count - 1);
+
+    public TypeSymbol? Find(string name)
+    {
+        for (var i = _scopes.Count - 1; i >= 0; i--)
+        {
+            if (_scopes[i].TryGetValue(name, out var type))
+            {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Returns false when the name is already visible; CodeLens does not allow shadowing.</summary>
+    public bool TryDeclare(string name, TypeSymbol type) =>
+        Find(name) is null && _scopes[^1].TryAdd(name, type);
+}

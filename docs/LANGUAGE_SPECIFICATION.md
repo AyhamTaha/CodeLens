@@ -1,7 +1,6 @@
 # CodeLens Language Specification (draft v0.1)
 
-> **Status: the syntax is parsed (Milestone 3); nothing is executable yet.** Type and scope rules
-> are not checked yet. See [PROGRESS.md](PROGRESS.md) for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
+> **Status: syntax is parsed (M3), and names and types are checked (M4). Programs cannot run yet.** See [PROGRESS.md](PROGRESS.md) for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
 
 The CodeLens language is a **small educational language with C#-like syntax**. It is **not C#**.
 Anything not listed here is rejected with a diagnostic.
@@ -31,7 +30,9 @@ A program is a flat list of statements, executed top to bottom. No classes, name
 | `int[] double[] bool[] string[]` | one-dimensional, length 1–100 | |
 
 Types are checked **before** execution. The only implicit conversion is `int` → `double`.
-There are no casts in the MVP.
+There are no casts in the MVP. `x += y` is allowed when `x + y` can be stored back in `x`
+(so `text += 5` is valid and `count += 1.5` is not for an `int`). A `double` result too large
+to represent is a runtime error.
 
 ## 4. Statements
 
@@ -101,8 +102,11 @@ From lowest to highest precedence:
 
 ## 8. Arrays
 
+- An array must be created in its declaration (`int[] a;` alone is an error).
 - The array variable cannot be reassigned or copied after declaration (`b = a;` is an error).
   This avoids reference aliasing in the MVP.
+- An array name is only used as `a[i]` or `a.Length`; it cannot be printed, compared or joined
+  to text as a whole.
 - Index must be an `int` in `0 … Length-1`, otherwise a runtime error naming the index and length.
 
 ## 9. Limits

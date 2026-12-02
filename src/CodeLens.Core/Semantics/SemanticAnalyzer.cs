@@ -1,0 +1,280 @@
+using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Syntax;
+
+namespace CodeLens.Core.Semantics;
+
+/// <summary>
+/// Walks the syntax tree once and checks names, scopes and types without running anything.
+/// This file checks statements; expression types are in the other part.
+/// </summary>
+public sealed partial class SemanticAnalyzer
+{
+    private readonly DiagnosticBag _diagnostics = new();
+    private readonly ScopeStack _scopes = new();
+    private readonly HashSet<string> _reportedUnknownNames = new(StringComparer.Ordinal);
+    private int _loopDepth;
+
+    private SemanticAnalyzer()
+    {
+    }
+
+    public static IReadOnlyList<Diagnostic> Analyze(ProgramSyntax program)
+    {
+        var analyzer = new SemanticAnalyzer();
+        foreach (var statement in program.Statements)
+        {
+            analyzer.CheckStatement(statement);
+        }
+
+        return analyzer._diagnostics.ToSortedList();
+    }
+
+    private void CheckStatement(Statement statement)
+    {
+        switch (statement)
+        {
+            case DeclarationStatement declaration:
+                CheckDeclaration(declaration);
+                break;
+            case AssignmentStatement assignment:
+                CheckAssignment(assignment);
+                break;
+            case IncrementStatement increment:
+                CheckIncrement(increment);
+                break;
+            case OutputStatement output:
+                TypeOf(output.Value);
+                break;
+            case BlockStatement block:
+                CheckBlock(block);
+                break;
+            case IfStatement branch:
+                CheckCondition(branch.Condition);
+                CheckBlock(branch.Then);
+                if (branch.Else is not null)
+                {
+                    CheckStatement(branch.Else);
+                }
+
+                break;
+            case WhileStatement loop:
+                CheckCondition(loop.Condition);
+                CheckLoopBody(loop.Body);
+                break;
+            case ForStatement loop:
+                CheckFor(loop);
+                break;
+            case BreakStatement:
+                CheckInsideLoop(statement, "break");
+                break;
+            case ContinueStatement:
+                CheckInsideLoop(statement, "continue");
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown statement {statement.GetType().Name}.");
+        }
+    }
+
+    private void CheckDeclaration(DeclarationStatement declaration)
+    {
+        var type = new TypeSymbol(declaration.Type.Element, declaration.Type.IsArray);
+
+        // The initializer is checked first: the new name is not visible inside it.
+        if (type.IsArray)
+        {
+            CheckArrayInitializer(declaration, type);
+        }
+        else if (declaration.Initializer is NewArraySource or ArrayListSource)
+        {
+            Report(DiagnosticCodes.TypeMismatch, $"'{declaration.Name}' is a single {type}, not an array.",
+                declaration.Initializer.Span, $"Write {type}[] to declare an array.");
+        }
+        else if (declaration.Initializer is not null)
+        {
+            RequireAssignable(type, TypeOf(declaration.Initializer), declaration.Initializer.Span);
+        }
+
+        if (!_scopes.TryDeclare(declaration.Name, type))
+        {
+            Report(DiagnosticCodes.AlreadyDeclared, $"'{declaration.Name}' is already declared.",
+                declaration.NameSpan, "Choose another name, or assign without writing the type.");
+        }
+    }
+
+    private void CheckArrayInitializer(DeclarationStatement declaration, TypeSymbol type)
+    {
+        var element = new TypeSymbol(type.Scalar);
+
+        switch (declaration.Initializer)
+        {
+            case null:
+                Report(DiagnosticCodes.ArrayMisuse, "An array must be created where it is declared.",
+                    declaration.NameSpan, $"For example: {type} {declaration.Name} = new {element}[5];");
+                break;
+            case NewArraySource created:
+                RequireAssignable(TypeSymbol.Int, TypeOf(created.Length), created.Length.Span);
+                if (created.ElementType != type.Scalar)
+                {
+                    Report(DiagnosticCodes.TypeMismatch,
+                        $"A {type} cannot hold a new {new TypeSymbol(created.ElementType, true)}.",
+                        created.Span, $"Write new {element}[...].");
+                }
+
+                break;
+            case ArrayListSource list:
+                foreach (var item in list.Elements)
+                {
+                    RequireAssignable(element, TypeOf(item), item.Span);
+                }
+
+                break;
+            default:
+                if (TypeOf(declaration.Initializer) is { } other)
+                {
+                    Report(DiagnosticCodes.TypeMismatch, $"A {type} cannot be filled from a single {other}.",
+                        declaration.Initializer.Span, "Use new or { ... }.");
+                }
+
+                break;
+        }
+    }
+
+    private void CheckAssignment(AssignmentStatement assignment)
+    {
+        var target = TypeOfTarget(assignment.Target);
+        var value = TypeOf(assignment.Value);
+
+        if (target is not { } targetType || value is not { } valueType)
+        {
+            return;
+        }
+
+        if (assignment.Operator == AssignmentOperator.Assign)
+        {
+            RequireAssignable(targetType, valueType, assignment.Value.Span);
+            return;
+        }
+
+        // x += y means x = x + y, so the result must fit back into x.
+        var op = ToBinaryOperator(assignment.Operator);
+        var result = ResultOfBinary(op, targetType, valueType, assignment.Span);
+        RequireAssignable(targetType, result, assignment.Value.Span);
+    }
+
+    private static BinaryOperator ToBinaryOperator(AssignmentOperator op) => op switch
+    {
+        AssignmentOperator.Add => BinaryOperator.Add,
+        AssignmentOperator.Subtract => BinaryOperator.Subtract,
+        AssignmentOperator.Multiply => BinaryOperator.Multiply,
+        AssignmentOperator.Divide => BinaryOperator.Divide,
+        AssignmentOperator.Remainder => BinaryOperator.Remainder,
+        _ => throw new InvalidOperationException($"{op} is not a compound assignment.")
+    };
+
+    private void CheckIncrement(IncrementStatement increment)
+    {
+        if (TypeOfTarget(increment.Target) is { IsNumeric: false } type)
+        {
+            var symbol = increment.IsDecrement ? "--" : "++";
+            Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' needs a number, but this is a {type}.",
+                increment.Span);
+        }
+    }
+
+    /// <summary>The type that can be stored in the left side of an assignment.</summary>
+    private TypeSymbol? TypeOfTarget(AssignmentTarget target)
+    {
+        if (target.Index is not null)
+        {
+            return TypeOfElement(target.Name, target.Index, target.Span);
+        }
+
+        if (Lookup(target.Name, target.Span) is not { } type)
+        {
+            return null;
+        }
+
+        if (!type.IsArray)
+        {
+            return type;
+        }
+
+        Report(DiagnosticCodes.ArrayMisuse, $"The array '{target.Name}' cannot be changed as a whole.",
+            target.Span, $"Change one element, for example {target.Name}[0].");
+        return null;
+    }
+
+    private void CheckBlock(BlockStatement block)
+    {
+        _scopes.Push();
+        foreach (var statement in block.Statements)
+        {
+            CheckStatement(statement);
+        }
+
+        _scopes.Pop();
+    }
+
+    private void CheckLoopBody(BlockStatement body)
+    {
+        _loopDepth++;
+        CheckBlock(body);
+        _loopDepth--;
+    }
+
+    private void CheckFor(ForStatement loop)
+    {
+        // Variables declared in the header belong to the loop.
+        _scopes.Push();
+
+        if (loop.Initializer is not null)
+        {
+            CheckStatement(loop.Initializer);
+        }
+
+        if (loop.Condition is not null)
+        {
+            CheckCondition(loop.Condition);
+        }
+
+        if (loop.Update is not null)
+        {
+            CheckStatement(loop.Update);
+        }
+
+        CheckLoopBody(loop.Body);
+        _scopes.Pop();
+    }
+
+    private void CheckCondition(Expression condition)
+    {
+        if (TypeOf(condition) is { } type && type != TypeSymbol.Bool)
+        {
+            Report(DiagnosticCodes.ConditionNotBool, $"A condition must be true or false, but this is a {type}.",
+                condition.Span, "Compare it, for example: x > 0");
+        }
+    }
+
+    private void CheckInsideLoop(Statement statement, string keyword)
+    {
+        if (_loopDepth == 0)
+        {
+            Report(DiagnosticCodes.LoopControlOutsideLoop, $"'{keyword}' can only be used inside a loop.",
+                statement.Span);
+        }
+    }
+
+    private void RequireAssignable(TypeSymbol target, TypeSymbol? source, SourceSpan span)
+    {
+        if (source is { } type && !target.Accepts(type))
+        {
+            var suggestion = target == TypeSymbol.Int && type == TypeSymbol.Double
+                ? "Use a double variable; CodeLens has no casts."
+                : null;
+            Report(DiagnosticCodes.TypeMismatch, $"A {type} cannot be stored in a {target}.", span, suggestion);
+        }
+    }
+
+    private void Report(string code, string message, SourceSpan span, string? suggestion = null) =>
+        _diagnostics.Report(code, message, span, suggestion);
+}

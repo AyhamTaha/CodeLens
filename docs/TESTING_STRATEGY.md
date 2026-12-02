@@ -5,7 +5,7 @@
 | Level | Tool | Scope | Starts |
 |---|---|---|---|
 | Unit | xUnit 2.9 | Lexer, parser, semantics, evaluator, interpreter, session | M1 |
-| Integration | xUnit | Source text → full trace → final state | M4 |
+| Integration | xUnit | Source text → full trace → final state | M5 |
 | Component | bUnit (to be added, ask first) | Panels render a given state | M6 |
 | Browser E2E | Microsoft.Playwright for .NET (to be verified; downloads browsers, ask first) | Run, step, input flows | M11 |
 | Manual | Built-in browser pane | Visual and keyboard checks | M2 |

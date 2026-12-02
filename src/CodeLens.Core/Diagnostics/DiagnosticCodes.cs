@@ -1,6 +1,6 @@
 namespace CodeLens.Core.Diagnostics;
 
-/// <summary>Stable identifiers. CL1xxx come from the lexer, CL2xxx from the parser.</summary>
+/// <summary>Stable identifiers. CL1xxx lexer, CL2xxx parser, CL3xxx type checker, CL4xxx while running.</summary>
 public static class DiagnosticCodes
 {
     public const string UnexpectedCharacter = "CL1001";
@@ -23,4 +23,19 @@ public static class DiagnosticCodes
     public const string ReservedName = "CL2008";
     public const string NumberOutOfRange = "CL2009";
     public const string NestingTooDeep = "CL2010";
+
+    public const string UndeclaredName = "CL3001";
+    public const string AlreadyDeclared = "CL3002";
+    public const string TypeMismatch = "CL3003";
+    public const string InvalidOperands = "CL3004";
+    public const string ConditionNotBool = "CL3005";
+    public const string LoopControlOutsideLoop = "CL3006";
+    public const string ArrayMisuse = "CL3007";
+    public const string NotAnArray = "CL3008";
+
+    public const string UnassignedVariable = "CL4001";
+    public const string DivisionByZero = "CL4002";
+    public const string Overflow = "CL4003";
+    public const string IndexOutOfRange = "CL4004";
+    public const string TextTooLong = "CL4005";
 }

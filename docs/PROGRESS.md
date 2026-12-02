@@ -7,7 +7,8 @@
 | 1 Setup | **Done** (2026-12-02) |
 | 2 UI shell and prototype | **Done** (2026-12-02), student moved on to M3 |
 | 3 Lexer and parser | **Done** (2026-12-02) |
-| 4–12 | Not started |
+| 4 Semantics and expressions | **Done** (2026-12-02) |
+| 5–12 | Not started |
 
 ## Milestone 1
 
@@ -76,7 +77,26 @@ Verified:
 Not done: the app does not call the parser yet. No semantic checks, so type errors, undeclared
 names and `break` outside a loop are accepted for now.
 
-## Next: Milestone 4
+## Milestone 4
 
-Semantic analysis (names, scopes, types) and expression evaluation for `int`, `double`, `bool`
-and `string`.
+Delivered:
+- `ProgramChecker`, `SemanticAnalyzer`: names, block scopes, no shadowing, the operator type
+  table, conditions, loop control and array rules for the whole grammar; "did you mean" hints.
+- `Value` types and `ExpressionEvaluator` for every expression, with runtime diagnostics
+  (CL4xxx) for unassigned reads, division by zero, overflow, bad index and long text.
+- Specification clarified (array use, compound assignment, `double` overflow).
+- Study notes: `docs/notes/M4-types-and-evaluation.md`.
+- Fixed a parser bug found in review: a name in parentheses reported the wrong error position.
+
+Verified:
+- First run against stubs: 132 failed, 215 passed. The position test failed (2 cases) before
+  its fix.
+- `dotnet build CodeLens.slnx`: 0 warnings, 0 errors. `dotnet test`: 349 passed, 0 failed,
+  0 skipped.
+
+Not done: no statement is executed yet; the app does not call the checker.
+
+## Next: Milestone 5
+
+Compiler to instructions, interpreter, execution state and history, including Previous Step at
+engine level.

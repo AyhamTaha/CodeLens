@@ -22,7 +22,7 @@ Order adjusted so each milestone builds on tested code.
 | 1 | Setup: solution, projects, Git, tests, docs | Builds, tests pass, shell loads |
 | 2 | UI shell + prototype with sample (clearly labelled) data + CodeMirror | Design reviewed by the student |
 | 3 | Lexer and parser for the whole grammar's basic statements | Parser tests pass |
-| 4 | Semantics, types, expression evaluation | `int`/`double`/`bool`/`string` programs evaluate |
+| 4 | Semantics, types, expression evaluation | Type rules and expression tests pass (whole programs run from M5) |
 | 5 | Compiler, interpreter, state, DebugSession (including Previous at engine level) | Traces and history tests pass |
 | 6 | Connect UI: editor, toolbar, memory panel, current line | A straight-line program can be stepped both ways |
 | 7 | `if`/`else`, `while`, `for`, `break`, `continue`, step limit | Worked trace test passes |

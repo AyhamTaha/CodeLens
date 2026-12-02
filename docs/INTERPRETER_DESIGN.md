@@ -1,6 +1,7 @@
 # Interpreter and Execution Design
 
-> The lexer and parser exist (Milestone 3). The later stages are design only; see
+> The lexer, parser, semantic analyzer and expression evaluator exist (Milestones 3–4). The
+> compiler, interpreter and history are design only; see
 > [PROGRESS.md](PROGRESS.md).
 
 ## 1. Approaches considered
@@ -27,7 +28,8 @@
 `Declare`, `Assign`, `AssignElement`, `ReadInput`, `Output`, `Branch` (condition, false target),
 `Jump`, `EnterScope`, `ExitScope`, `Halt`.
 
-Expressions stay as trees and are evaluated recursively. They have no side effects.
+Expressions stay as trees and are evaluated recursively. They have no side effects, so the
+compiler can lower `x += e` to `x = x + e` (including for array elements).
 
 Example lowering:
 

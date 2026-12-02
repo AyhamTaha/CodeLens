@@ -1,0 +1,22 @@
+using CodeLens.Core.Syntax;
+
+namespace CodeLens.Core.Semantics;
+
+/// <summary>The type of a variable or value, for example int or double[].</summary>
+public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false)
+{
+    public static TypeSymbol Int { get; } = new(ScalarType.Int);
+
+    public static TypeSymbol Double { get; } = new(ScalarType.Double);
+
+    public static TypeSymbol Bool { get; } = new(ScalarType.Bool);
+
+    public static TypeSymbol String { get; } = new(ScalarType.String);
+
+    public bool IsNumeric => !IsArray && Scalar is ScalarType.Int or ScalarType.Double;
+
+    /// <summary>True when a value of <paramref name="source"/> may be stored in this type.</summary>
+    public bool Accepts(TypeSymbol source) => this == source || (this == Double && source == Int);
+
+    public override string ToString() => Scalar.ToString().ToLowerInvariant() + (IsArray ? "[]" : string.Empty);
+}

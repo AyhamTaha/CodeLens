@@ -1,0 +1,161 @@
+using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Syntax;
+
+namespace CodeLens.Core.Semantics;
+
+public sealed partial class SemanticAnalyzer
+{
+    /// <summary>
+    /// The type of a value, or null when it has a mistake that is already reported.
+    /// Callers stay silent about null, so one mistake produces one message.
+    /// Array names never have a type here: arrays are only used through [i] and .Length.
+    /// </summary>
+    private TypeSymbol? TypeOf(ValueSource value) => value switch
+    {
+        IntLiteralExpression => TypeSymbol.Int,
+        DoubleLiteralExpression => TypeSymbol.Double,
+        BoolLiteralExpression => TypeSymbol.Bool,
+        StringLiteralExpression => TypeSymbol.String,
+        InputSource input => new TypeSymbol(input.Type),
+        NameExpression name => TypeOfName(name),
+        IndexExpression index => TypeOfElement(index.ArrayName, index.Index, index.Span),
+        LengthExpression length => TypeOfLength(length),
+        UnaryExpression unary => TypeOfUnary(unary),
+        BinaryExpression binary => TypeOfBinary(binary),
+        _ => throw new InvalidOperationException($"Unexpected value {value.GetType().Name}.")
+    };
+
+    private TypeSymbol? Lookup(string name, SourceSpan span)
+    {
+        var type = _scopes.Find(name);
+        if (type is null && _reportedUnknownNames.Add(name))
+        {
+            var close = NameSuggester.Closest(name, _scopes.VisibleNames);
+            // The span of an indexed target is longer than the name; point at the name only.
+            Report(DiagnosticCodes.UndeclaredName, $"'{name}' is not declared.",
+                new SourceSpan(span.Line, span.Column, name.Length, span.Offset),
+                close is null ? "Declare it before using it." : $"Did you mean '{close}'?");
+        }
+
+        return type;
+    }
+
+    private TypeSymbol? TypeOfName(NameExpression name)
+    {
+        var type = Lookup(name.Name, name.Span);
+        if (type is not { IsArray: true })
+        {
+            return type;
+        }
+
+        Report(DiagnosticCodes.ArrayMisuse, $"The array '{name.Name}' cannot be used as a single value.",
+            name.Span, $"Use {name.Name}[0] or {name.Name}.Length.");
+        return null;
+    }
+
+    private TypeSymbol? TypeOfElement(string name, Expression index, SourceSpan span)
+    {
+        RequireAssignable(TypeSymbol.Int, TypeOf(index), index.Span);
+
+        if (Lookup(name, span) is not { } type)
+        {
+            return null;
+        }
+
+        if (type.IsArray)
+        {
+            return new TypeSymbol(type.Scalar);
+        }
+
+        Report(DiagnosticCodes.NotAnArray, $"'{name}' is a {type}, not an array, so it has no elements.", span);
+        return null;
+    }
+
+    private TypeSymbol? TypeOfLength(LengthExpression length)
+    {
+        if (Lookup(length.ArrayName, length.Span) is not { } type)
+        {
+            return null;
+        }
+
+        if (type.IsArray)
+        {
+            return TypeSymbol.Int;
+        }
+
+        Report(DiagnosticCodes.NotAnArray, $"Only arrays have .Length, and '{length.ArrayName}' is a {type}.",
+            length.Span);
+        return null;
+    }
+
+    private TypeSymbol? TypeOfUnary(UnaryExpression unary)
+    {
+        if (TypeOf(unary.Operand) is not { } operand)
+        {
+            return null;
+        }
+
+        var valid = unary.Operator == UnaryOperator.Negate ? operand.IsNumeric : operand == TypeSymbol.Bool;
+        if (valid)
+        {
+            return operand;
+        }
+
+        var symbol = unary.Operator == UnaryOperator.Negate ? "-" : "!";
+        Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' cannot be used with a {operand}.", unary.Span);
+        return null;
+    }
+
+    private TypeSymbol? TypeOfBinary(BinaryExpression binary)
+    {
+        // Both sides are checked even if the first fails, so all mistakes are found.
+        var left = TypeOf(binary.Left);
+        var right = TypeOf(binary.Right);
+
+        return left is { } l && right is { } r ? ResultOfBinary(binary.Operator, l, r, binary.Span) : null;
+    }
+
+    /// <summary>The operator table of the language specification, section 6.</summary>
+    private TypeSymbol? ResultOfBinary(BinaryOperator op, TypeSymbol left, TypeSymbol right, SourceSpan span)
+    {
+        var bothNumeric = left.IsNumeric && right.IsNumeric;
+        var arithmetic = left == TypeSymbol.Int && right == TypeSymbol.Int ? TypeSymbol.Int : TypeSymbol.Double;
+
+        TypeSymbol? result = op switch
+        {
+            BinaryOperator.Or or BinaryOperator.And =>
+                left == TypeSymbol.Bool && right == TypeSymbol.Bool ? TypeSymbol.Bool : null,
+            BinaryOperator.Equal or BinaryOperator.NotEqual =>
+                left == right || bothNumeric ? TypeSymbol.Bool : null,
+            BinaryOperator.Less or BinaryOperator.LessOrEqual or
+                BinaryOperator.Greater or BinaryOperator.GreaterOrEqual =>
+                bothNumeric ? TypeSymbol.Bool : null,
+            BinaryOperator.Add when left == TypeSymbol.String || right == TypeSymbol.String => TypeSymbol.String,
+            _ => bothNumeric ? arithmetic : null
+        };
+
+        if (result is null)
+        {
+            Report(DiagnosticCodes.InvalidOperands, $"'{Symbol(op)}' cannot combine a {left} and a {right}.", span);
+        }
+
+        return result;
+    }
+
+    private static string Symbol(BinaryOperator op) => op switch
+    {
+        BinaryOperator.Or => "||",
+        BinaryOperator.And => "&&",
+        BinaryOperator.Equal => "==",
+        BinaryOperator.NotEqual => "!=",
+        BinaryOperator.Less => "<",
+        BinaryOperator.LessOrEqual => "<=",
+        BinaryOperator.Greater => ">",
+        BinaryOperator.GreaterOrEqual => ">=",
+        BinaryOperator.Add => "+",
+        BinaryOperator.Subtract => "-",
+        BinaryOperator.Multiply => "*",
+        BinaryOperator.Divide => "/",
+        _ => "%"
+    };
+}

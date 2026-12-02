@@ -197,7 +197,12 @@ public sealed partial class Parser
 
         var inner = ParseExpression();
         var close = Expect(TokenKind.RightParen, ")");
-        return inner with { Span = open.Span.Through(close.Span) };
+
+        // An operator's span grows to include its parentheses. Names keep theirs, so that
+        // "is not declared" and similar messages point exactly at the name.
+        return inner is BinaryExpression or UnaryExpression
+            ? inner with { Span = open.Span.Through(close.Span) }
+            : inner;
     }
 
     private Expression ParseNameExpression()
