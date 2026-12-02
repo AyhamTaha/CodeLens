@@ -3,10 +3,10 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 5. The C# engine is tested and can step forwards and backwards
-through programs made of declarations, assignments and output. `if`, loops, arrays and input are
-checked but cannot run yet. The app is not connected to the engine: it still shows hand-written
-sample screens. See [docs/PROGRESS.md](docs/PROGRESS.md).
+**Current state:** Milestone 6. In the browser you can write a program made of declarations,
+assignments and output, run it or step through it forwards and backwards, and watch the current
+line, memory, output and an explanation of each step. `if`, loops, arrays and input are checked
+but cannot run yet. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements
 
@@ -44,7 +44,8 @@ dotnet test CodeLens.slnx
 ```
 src/CodeLens.Core/          language and execution engine (no UI)
 src/CodeLens.Web/           Blazor WebAssembly interface
-tests/CodeLens.Core.Tests/  xUnit tests
+tests/CodeLens.Core.Tests/  engine tests (xUnit)
+tests/CodeLens.Web.Tests/   interface tests (xUnit, bUnit)
 tools/editor/               source of the CodeMirror editor bundle
 docs/                       design documents
 .claude/                    project skills and preview configuration

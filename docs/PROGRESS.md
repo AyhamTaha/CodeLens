@@ -9,7 +9,8 @@
 | 3 Lexer and parser | **Done** (2026-12-02) |
 | 4 Semantics and expressions | **Done** (2026-12-02) |
 | 5 Compiler, interpreter and history | **Done** (2026-12-02) |
-| 6–12 | Not started |
+| 6 Connect the interface | **Done** (2026-12-02) |
+| 7–12 | Not started |
 
 ## Milestone 1
 
@@ -115,6 +116,33 @@ Verified:
 
 Not done: `if`, loops, arrays and input cannot run; the app does not call the engine yet.
 
-## Next: Milestone 6
+## Milestone 6
 
-Connect the interface to the engine: editor, toolbar, memory panel, current line.
+Delivered:
+- `WorkspaceController`: edit, Next, Previous, Reset, Run and Pause over a `DebugSession`.
+- `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`: everything shown is derived from
+  the execution state.
+- The page is connected: editor with current and error lines, toolbar, memory, output, problems
+  and explanation. The hand-written preview screens were removed.
+- `ExecutionState.Written`; limit numbers in messages no longer depend on the browser's culture.
+- `tests/CodeLens.Web.Tests` with bUnit 2.15.2 (approved).
+- Study notes: `docs/notes/M6-connecting-the-interface.md`.
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test`: 434 passed, 0 failed, 0 skipped (395 engine, 39 interface).
+- The culture test failed before its fix. The interface tests were written before the code but
+  were not seen failing: the stubbed solution did not compile until the old panels were updated.
+- Built-in browser at 1366x900: stepping the sample, Previous, Reset, Run, Pause, finishing,
+  a divide-by-zero, a misspelled name. At 375px (error screen): no horizontal page scroll.
+
+Not verified: other browsers, real touch devices, screen readers, the published build.
+
+Behaviour to note: the first Next only checks the program and marks line 1; editing the code
+discards the run; Reset returns to the start of the same program. Run speed is fixed at 600 ms.
+
+Not done: `if`, loops, arrays and input; examples, guide, keyboard shortcuts.
+
+## Next: Milestone 7
+
+`if`/`else`, `while`, `for`, `break`, `continue`, and the step limit on real loops.

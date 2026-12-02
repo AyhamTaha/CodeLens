@@ -47,6 +47,7 @@ Claude Docs and scheduled-tasks. Neither is required for CodeLens.
 | xunit, xunit.runner.visualstudio | NuGet | 2.9.3, 3.1.4 | Tests | test project |
 | Microsoft.NET.Test.Sdk | NuGet, Microsoft | 17.14.1 | Test host | test project |
 | coverlet.collector | NuGet (template default) | 6.0.4 | Coverage | test project |
+| bunit | NuGet, Egil Hansen, MIT (approved 2026-12-02) | 2.15.2 | Blazor component tests | `tests/CodeLens.Web.Tests` only, not shipped |
 | @codemirror/state, view, language, commands | npm, MIT (approved 2026-12-02) | 6.7.6, 6.44.2, 6.13.1, 6.11.2 | Code editor | `tools/editor` |
 | @lezer/highlight | npm, MIT | 1.2.5 | Syntax colour tags | `tools/editor` |
 | esbuild | npm, MIT; runs an install script for its platform binary | 0.28.2 | Bundles the editor | `tools/editor`, development only |
@@ -55,7 +56,7 @@ Claude Docs and scheduled-tasks. Neither is required for CodeLens.
 `src/CodeLens.Web/wwwroot/js/THIRD-PARTY-NOTICES.txt`.
 
 `dotnet list package --vulnerable --include-transitive` reported no known vulnerable packages
-on the audit date.
+on the audit date, and none for `CodeLens.Web.Tests` after adding bUnit.
 
 ## 5. Suggested, waiting for the student
 
@@ -76,5 +77,4 @@ on the audit date.
 
 ## 7. Later steps needing approval
 
-- M6: bUnit NuGet package.
 - M11: Microsoft.Playwright package and browser download (a few hundred MB).

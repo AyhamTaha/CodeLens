@@ -5,5 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CodeLens.Core.Tests/CodeLens.Core.Tests.csproj" />
+    <Project Path="tests/CodeLens.Web.Tests/CodeLens.Web.Tests.csproj" />
   </Folder>
 </Solution>

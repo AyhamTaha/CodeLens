@@ -1,8 +1,9 @@
 # UI / UX Guidelines
 
-> A prototype workspace with hand-written sample data exists (Milestone 2) and is awaiting the
-> student's review. Not built yet: example picker, library drawer, guide page, theme toggle,
-> speed control, keyboard shortcuts, and tabbed panels below 700px (panels currently stack).
+> The workspace is connected to the engine (Milestone 6): editing, Run, Pause, Next, Previous,
+> Reset, current and error lines, memory, output, problems and step explanations. Not built yet:
+> example picker, library drawer, guide page, theme toggle, speed control, keyboard shortcuts,
+> arrays and input, and tabbed panels below 700px (panels currently stack).
 
 ## 1. Visual direction: "the lens"
 

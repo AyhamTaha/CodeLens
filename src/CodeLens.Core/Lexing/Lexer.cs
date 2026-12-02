@@ -56,7 +56,8 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         {
             var start = new SourceSpan(1, 1, 0);
             _diagnostics.Report(DiagnosticCodes.SourceTooLong,
-                $"The program is longer than {limits.MaxSourceLength:N0} characters.", start,
+                string.Create(CultureInfo.InvariantCulture,
+                    $"The program is longer than {limits.MaxSourceLength:N0} characters."), start,
                 "Shorten the program.");
             return new LexResult([new Token(TokenKind.EndOfFile, string.Empty, start)], _diagnostics.ToSortedList());
         }
@@ -335,7 +336,8 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         if (value.Length > limits.MaxStringLength)
         {
             _diagnostics.Report(DiagnosticCodes.StringTooLong,
-                $"Text can be at most {limits.MaxStringLength:N0} characters long.", SpanFrom(start));
+                string.Create(CultureInfo.InvariantCulture,
+                    $"Text can be at most {limits.MaxStringLength:N0} characters long."), SpanFrom(start));
         }
 
         _tokens.Add(new Token(valid ? TokenKind.StringLiteral : TokenKind.Bad, value.ToString(), SpanFrom(start)));

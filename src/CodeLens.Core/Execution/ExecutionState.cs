@@ -32,6 +32,9 @@ public sealed record ExecutionState
 
     public VariableChange? Change { get; init; }
 
+    /// <summary>The text the last step added to the output, or null if it was not an output step.</summary>
+    public string? Written { get; init; }
+
     public Diagnostic? Error { get; init; }
 
     public string OutputText => string.Concat(Output);

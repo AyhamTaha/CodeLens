@@ -1,34 +1,31 @@
 ﻿@page "/"
-@using CodeLens.Web.Preview
+@implements IDisposable
+@inject WorkspaceController Controller
+@inject RunSettings Settings
 
 <PageTitle>CodeLens</PageTitle>
 
 <h1 class="visually-hidden">CodeLens workspace</h1>
 
-<div class="preview-bar">
-    <p><strong>Design preview.</strong> The panels show hand-written sample data. No code is executed yet.</p>
-    <fieldset>
-        <legend>Preview screen</legend>
-        @foreach (var screen in PreviewData.Screens)
-        {
-            <label>
-                <input type="radio" name="preview-screen" checked="@(screen == _screen)"
-                       @onchange="() => _screen = screen" />
-                <span>@screen.Label</span>
-            </label>
-        }
-    </fieldset>
-</div>
+<p class="notice">
+    This version runs declarations, assignments, <code>print</code> and <code>write</code>.
+    <code>if</code>, loops, arrays and input are not runnable yet.
+</p>
 
-<ExecutionToolbar Status="View.Status" StepNumber="View.StepNumber" />
+<ExecutionToolbar Status="View.Status" StepNumber="View.StepNumber"
+                  CanRun="Controller.CanRun" OnRun="RunAsync"
+                  CanPause="Controller.CanPause" OnPause="Controller.Pause"
+                  CanStepBack="Controller.CanStepBack" OnPrevious="Controller.Previous"
+                  CanStepForward="Controller.CanStepForward" OnNext="Controller.Next"
+                  CanReset="Controller.CanReset" OnReset="Controller.Reset" />
 
 <div class="workspace">
     <div class="column">
-        <CodeEditor Text="@EditorText"
-                    TextChanged="text => _draft = text"
-                    ReadOnly="!IsEditable"
+        <CodeEditor Text="@Controller.Source"
+                    TextChanged="Controller.Edit"
+                    ReadOnly="Controller.CanPause"
                     CurrentLine="View.CurrentLine"
-                    ErrorLine="ErrorLine" />
+                    ErrorLine="View.ErrorLine" />
         <DiagnosticsList Diagnostics="View.Diagnostics" />
         <StepExplanation Text="@View.Explanation" />
     </div>
@@ -37,19 +34,30 @@
         <ArrayPanel Arrays="View.Arrays" />
     </div>
     <OutputConsole Output="@View.Output" />
-    <InputPanel @key="_screen.Id" Request="View.Input" />
+    <InputPanel Request="View.Input" />
 </div>
 
 @code {
-    private PreviewScreen _screen = PreviewData.Screens[0];
-    private string? _draft;
+    private WorkspaceView View { get; set; } = default!;
 
-    private WorkspaceView View => _screen.View;
+    protected override void OnInitialized()
+    {
+        View = Controller.View;
+        Controller.Changed += Refresh;
+    }
 
-    // Only the empty screen is editable; edited text would not match the sample panels.
-    private bool IsEditable => View.Status == RunStatus.NotStarted;
+    private Task RunAsync() => Controller.RunAsync(token => Task.Delay(Settings.StepDelay, token));
 
-    private string EditorText => IsEditable ? _draft ?? View.Source : View.Source;
+    // The view is built once per change, not once per use in the markup above.
+    private void Refresh()
+    {
+        View = Controller.View;
+        _ = InvokeAsync(StateHasChanged);
+    }
 
-    private int? ErrorLine => View.Diagnostics.Count > 0 ? View.Diagnostics[0].Span.Line : null;
+    public void Dispose()
+    {
+        Controller.Changed -= Refresh;
+        Controller.Pause();
+    }
 }

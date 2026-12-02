@@ -52,16 +52,16 @@
     private string StatusText => Status switch
     {
         RunStatus.NotStarted => "Not started",
-        RunStatus.Paused => "Paused",
-        RunStatus.WaitingForInput => "Waiting for input",
+        RunStatus.Completed => "Finished",
+        RunStatus.RuntimeError => "Runtime error",
         RunStatus.HasErrors => "Fix errors to run",
         _ => Status.ToString()
     };
 
     private string StatusClass => Status switch
     {
-        RunStatus.Paused or RunStatus.WaitingForInput => "status-lens",
-        RunStatus.HasErrors => "status-error",
+        RunStatus.Ready or RunStatus.Running or RunStatus.Paused => "status-lens",
+        RunStatus.HasErrors or RunStatus.RuntimeError => "status-error",
         _ => string.Empty
     };
 }

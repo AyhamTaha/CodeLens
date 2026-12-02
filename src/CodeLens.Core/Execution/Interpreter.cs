@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Diagnostics;
 
@@ -28,7 +29,8 @@ public sealed class Interpreter(ExecutionLimits limits)
         if (state.StepCount >= limits.MaxSteps)
         {
             return Fault(state, instruction, new Diagnostic(DiagnosticCodes.StepLimitReached,
-                $"The program was stopped after {limits.MaxSteps:N0} steps.", instruction.Span,
+                string.Create(CultureInfo.InvariantCulture, $"The program was stopped after {limits.MaxSteps:N0} steps."),
+                instruction.Span,
                 "It may be repeating forever. Check that every loop can end."), state.StepCount);
         }
 
@@ -67,6 +69,7 @@ public sealed class Interpreter(ExecutionLimits limits)
             StepCount = steps,
             ExecutedSpan = instruction.Span,
             Change = null,
+            Written = null,
             Error = error
         };
 
@@ -93,7 +96,8 @@ public sealed class Interpreter(ExecutionLimits limits)
         return state with
         {
             Scopes = state.Scopes.SetItem(innermost, scope),
-            Change = new VariableChange(instruction.Name, null, value, IsDeclaration: true)
+            Change = new VariableChange(instruction.Name, null, value, IsDeclaration: true),
+            Written = null
         };
     }
 
@@ -117,7 +121,8 @@ public sealed class Interpreter(ExecutionLimits limits)
             return state with
             {
                 Scopes = state.Scopes.SetItem(i, state.Scopes[i].Update(variable with { Value = value })),
-                Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false)
+                Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false),
+                Written = null
             };
         }
 
@@ -136,14 +141,17 @@ public sealed class Interpreter(ExecutionLimits limits)
         if (state.OutputLength + text.Length > limits.MaxOutputLength)
         {
             return Fault(state, instruction, new Diagnostic(DiagnosticCodes.TooMuchOutput,
-                $"The program printed more than {limits.MaxOutputLength:N0} characters.", instruction.Span));
+                string.Create(CultureInfo.InvariantCulture,
+                    $"The program printed more than {limits.MaxOutputLength:N0} characters."),
+                instruction.Span));
         }
 
         return state with
         {
             Output = state.Output.Add(text),
             OutputLength = state.OutputLength + text.Length,
-            Change = null
+            Change = null,
+            Written = text
         };
     }
 }

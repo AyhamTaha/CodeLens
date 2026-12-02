@@ -75,6 +75,7 @@ the next visible one. The highlighted line is the instruction **about to run**.
 | `Output`, `OutputLength` | Immutable list of output chunks and their total length |
 | `ExecutedSpan` | Source of the last step, for explanations |
 | `Change` | What the last step wrote: name, old value, new value, whether it declared |
+| `Written` | Text the last step added to the output; null for other steps |
 | `Error` | Runtime diagnostic, if faulted |
 
 A variable declared without a value has a null value, shown as unassigned.

@@ -1,0 +1,106 @@
+using AngleSharp.Dom;
+using Bunit;
+using CodeLens.Core.Execution;
+using CodeLens.Web.Components;
+using CodeLens.Web.Pages;
+using CodeLens.Web.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CodeLens.Web.Tests.Pages;
+
+/// <summary>The whole workspace, with the JavaScript editor replaced by bUnit's fake.</summary>
+public sealed class HomeTests : BunitContext
+{
+    public HomeTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddSingleton(ExecutionLimits.Default);
+        Services.AddSingleton(new RunSettings(TimeSpan.FromMilliseconds(1)));
+        Services.AddScoped<WorkspaceController>();
+    }
+
+    private async Task<IRenderedComponent<Home>> RenderWithAsync(string source)
+    {
+        var page = Render<Home>();
+        var editor = page.FindComponent<CodeEditor>();
+        await page.InvokeAsync(() => editor.Instance.OnTextChanged(source));
+        return page;
+    }
+
+    private static IElement Button(IRenderedComponent<Home> page, string label) =>
+        page.FindAll("button").Single(b => b.TextContent.Trim() == label);
+
+    private static void Click(IRenderedComponent<Home> page, string label, int times = 1)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            Button(page, label).Click();
+        }
+    }
+
+    [Fact]
+    public async Task Next_ThroughAProgram_ShowsLineMemoryAndOutput()
+    {
+        var page = await RenderWithAsync("int total = 1;\ntotal += 2;\nprint(total);");
+        var editor = page.FindComponent<CodeEditor>();
+
+        Click(page, "Next step");
+        Assert.Equal(1, editor.Instance.CurrentLine);
+
+        Click(page, "Next step", 2);
+
+        Assert.Equal(3, editor.Instance.CurrentLine);
+        Assert.Contains("changed, was 1", page.Markup);
+        Assert.Equal("3", page.Find("tbody tr .value").TextContent);
+
+        Click(page, "Next step");
+
+        Assert.Equal("3\n", page.Find("pre").TextContent);
+        Assert.True(Button(page, "Next step").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task Previous_AfterAChange_RestoresTheEarlierValue()
+    {
+        var page = await RenderWithAsync("int total = 1;\ntotal += 2;");
+        Click(page, "Next step", 3);
+
+        Click(page, "Previous");
+
+        Assert.Equal("1", page.Find("tbody tr .value").TextContent);
+        Assert.Equal(2, page.FindComponent<CodeEditor>().Instance.CurrentLine);
+    }
+
+    [Fact]
+    public async Task Run_ShortProgram_Finishes()
+    {
+        var page = await RenderWithAsync("write(1);\nwrite(2);");
+
+        Click(page, "Run");
+
+        page.WaitForAssertion(() => Assert.Contains("Finished", page.Find("[role=status]").TextContent));
+        Assert.Equal("12", page.Find("pre").TextContent);
+    }
+
+    [Fact]
+    public async Task Next_WithATypeError_ListsTheProblem()
+    {
+        var page = await RenderWithAsync("int a = \"x\";");
+
+        Click(page, "Next step");
+
+        Assert.Contains("Problems (1)", page.Markup);
+        Assert.Equal(1, page.FindComponent<CodeEditor>().Instance.ErrorLine);
+    }
+
+    [Fact]
+    public async Task Output_ContainingMarkup_IsShownAsText()
+    {
+        var page = await RenderWithAsync("print(\"<b>x</b>\");");
+
+        Click(page, "Next step", 2);
+
+        Assert.Equal("<b>x</b>\n", page.Find("pre").TextContent);
+        Assert.Empty(page.FindAll("pre b"));
+    }
+}

@@ -17,6 +17,8 @@
 ```
 CodeLens.Web  ──────►  CodeLens.Core  ◄──────  CodeLens.Core.Tests
 (Blazor, JS interop)   (no UI, no JS, no I/O)
+      ▲
+CodeLens.Web.Tests  (xUnit + bUnit)
 ```
 
 `CodeLens.Core` must never reference ASP.NET or Blazor. A test enforces this.
@@ -55,14 +57,21 @@ source text
 | `Pages` | Routable screens |
 | `Layout` | App frame |
 | `Components` | Editor, toolbar, memory, arrays, console, examples |
-| `Services` | `EditorInterop`; later `WorkspaceController` (compile, run loop, pause) |
+| `Services` | `EditorInterop`, `WorkspaceController` (compile, step, run, pause), `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`, `RunSettings` |
 | `Models` | View records such as `WorkspaceView`: what the panels draw |
-| `Preview` | Temporary hand-written sample screens, removed in Milestone 6 |
 | `wwwroot` | CSS tokens, bundled editor JavaScript |
 
 Services are registered with dependency injection in `Program.cs`. Pure classes such as the
 lexer are constructed directly; an interface is added only where there is a real second
 implementation or a test seam.
+
+How one click travels:
+
+```
+toolbar → WorkspaceController → DebugSession → Interpreter
+                 │ Changed
+Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → panels and editor markers
+```
 
 ## 6. Security model
 

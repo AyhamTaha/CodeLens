@@ -19,7 +19,7 @@
                 <tbody>
                     @foreach (var variable in scope.Variables)
                     {
-                        <tr @key="variable.Name" class="@(variable.PreviousValue is null ? null : "changed")">
+                        <tr @key="variable.Name" class="@(variable.ChangeNote is null ? null : "changed")">
                             <th scope="row">@variable.Name</th>
                             <td class="muted">@variable.Type</td>
                             <td>
@@ -31,9 +31,9 @@
                                 {
                                     <span class="value">@variable.Value</span>
                                 }
-                                @if (variable.PreviousValue is not null)
+                                @if (variable.ChangeNote is not null)
                                 {
-                                    <span class="was">changed, was @variable.PreviousValue</span>
+                                    <span class="was">@variable.ChangeNote</span>
                                 }
                             </td>
                         </tr>

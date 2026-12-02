@@ -4,18 +4,18 @@ namespace CodeLens.Web.Models;
 
 /// <summary>
 /// Everything the workspace needs to draw one moment of a program.
-/// In Milestone 2 it is filled with hand-written preview data; from Milestone 6
-/// it will be built from the interpreter's execution state.
+/// <c>WorkspaceViewBuilder</c> builds it from the interpreter's state.
 /// </summary>
 public sealed record WorkspaceView
 {
-    public required string Source { get; init; }
-
     public required RunStatus Status { get; init; }
 
     public int StepNumber { get; init; }
 
+    /// <summary>The line about to run.</summary>
     public int? CurrentLine { get; init; }
+
+    public int? ErrorLine { get; init; }
 
     public string? Explanation { get; init; }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Syntax;
 
@@ -116,7 +117,8 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         if (first.Length + second.Length > limits.MaxStringLength)
         {
             throw Fault(DiagnosticCodes.TextTooLong,
-                $"This text would be longer than {limits.MaxStringLength:N0} characters.", span);
+                string.Create(CultureInfo.InvariantCulture,
+                    $"This text would be longer than {limits.MaxStringLength:N0} characters."), span);
         }
 
         return new StringValue(first + second);

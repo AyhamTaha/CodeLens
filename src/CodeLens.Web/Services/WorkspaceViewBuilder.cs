@@ -1,0 +1,68 @@
+using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Execution;
+using CodeLens.Web.Models;
+
+namespace CodeLens.Web.Services;
+
+/// <summary>Turns engine data into what the panels draw. A pure function.</summary>
+public static class WorkspaceViewBuilder
+{
+    /// <param name="state">The state being shown, or null when no run has been prepared.</param>
+    public static WorkspaceView Build(ExecutionState? state, IReadOnlyList<Diagnostic> compileErrors, bool isRunning)
+    {
+        if (state is null)
+        {
+            return compileErrors.Count == 0
+                ? new WorkspaceView { Status = RunStatus.NotStarted }
+                : new WorkspaceView
+                {
+                    Status = RunStatus.HasErrors,
+                    ErrorLine = compileErrors[0].Span.Line,
+                    Diagnostics = compileErrors,
+                    Explanation = "The program was not run. Fix the problems listed above, then press Next step."
+                };
+        }
+
+        return new WorkspaceView
+        {
+            Status = StatusOf(state.Status, isRunning),
+            StepNumber = state.StepCount,
+            CurrentLine = state.Error is null ? state.NextLine : null,
+            ErrorLine = state.Error?.Span.Line,
+            Diagnostics = state.Error is null ? [] : [state.Error],
+            Explanation = StepExplainer.Explain(state),
+            Scopes = ScopesOf(state),
+            Output = state.OutputText
+        };
+    }
+
+    private static RunStatus StatusOf(ExecutionStatus status, bool isRunning) => status switch
+    {
+        ExecutionStatus.Completed => RunStatus.Completed,
+        ExecutionStatus.Faulted => RunStatus.RuntimeError,
+        _ when isRunning => RunStatus.Running,
+        ExecutionStatus.Ready => RunStatus.Ready,
+        _ => RunStatus.Paused
+    };
+
+    private static List<ScopeView> ScopesOf(ExecutionState state) => state.Scopes
+        .Select((scope, depth) => new ScopeView(
+            depth == 0 ? "Program" : $"Block {depth}",
+            scope.Variables.Select(variable => View(variable, state.Change)).ToList()))
+        .Where(scope => scope.Variables.Count > 0)
+        .ToList();
+
+    private static VariableView View(Variable variable, VariableChange? change) => new(
+        variable.Name,
+        variable.Type.ToString(),
+        variable.Value is null ? null : ValueFormatter.Format(variable.Value),
+        change?.Name == variable.Name ? Note(change) : null);
+
+    private static string Note(VariableChange change) => change switch
+    {
+        { IsDeclaration: true } => "new",
+        { OldValue: null } => "first value",
+        _ when change.OldValue.Equals(change.NewValue) => "assigned, same value",
+        _ => $"changed, was {ValueFormatter.Format(change.OldValue)}"
+    };
+}
