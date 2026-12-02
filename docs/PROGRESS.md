@@ -10,7 +10,8 @@
 | 4 Semantics and expressions | **Done** (2026-12-02) |
 | 5 Compiler, interpreter and history | **Done** (2026-12-02) |
 | 6 Connect the interface | **Done** (2026-12-02) |
-| 7–12 | Not started |
+| 7 Control flow | **Done** (2026-12-02) |
+| 8–12 | Not started |
 
 ## Milestone 1
 
@@ -143,6 +144,32 @@ discards the run; Reset returns to the start of the same program. Run speed is f
 
 Not done: `if`, loops, arrays and input; examples, guide, keyboard shortcuts.
 
-## Next: Milestone 7
+## Milestone 7
 
-`if`/`else`, `while`, `for`, `break`, `continue`, and the step limit on real loops.
+Delivered:
+- Compiler lowering for `if` / `else if` / `else`, `while`, `for`, `break`, `continue`
+  (`Compiler.ControlFlow.cs`), with scope instructions and jumps.
+- Interpreter: branches, loop control, block scopes; silent instructions run at the start of the
+  following step. `ExecutionState.Control` records what a step decided.
+- Interface: scopes named by block, explanations for conditions, `break` and `continue`, a new
+  sample program. Font ligatures turned off after the editor drew `<=` as one symbol.
+- Study notes: `docs/notes/M7-control-flow.md`.
+
+Verified:
+- First run before implementing: engine 33 failed, 394 passed; interface 14 failed, 40 passed.
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test`: 481 passed, 0 failed, 0 skipped (427 engine, 54 interface).
+- The worked trace of the design document passes as a test. One row changed: the loop variable
+  stays visible after the final false check and disappears on the next step.
+- `while (true) { }` and `for (;;) { }` stop at 5,000 steps (tests).
+- Built-in browser at 1366x900: the sample program stepped into the loop and run to the end
+  (17 steps, output `Total: 14`); Run and Pause on an endless loop.
+
+Not verified: reaching the step limit in the browser (about 50 minutes at the fixed Run speed),
+phone width with nested scopes, other browsers.
+
+Not done: arrays and input; speed control or "run to end".
+
+## Next: Milestone 8
+
+Arrays and the array panel.

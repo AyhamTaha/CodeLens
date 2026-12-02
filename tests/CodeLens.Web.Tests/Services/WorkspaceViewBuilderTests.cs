@@ -39,6 +39,35 @@ public sealed class WorkspaceViewBuilderTests
     }
 
     [Fact]
+    public void Build_NestedBlocks_NamesEachScopeAndHidesEmptyOnes()
+    {
+        var state = TestRuns.After("""
+            int a = 1;
+            for (int i = 0; i < 1; i++) {
+                if (true) {
+                    int b = 2;
+                }
+            }
+            """, 5);
+
+        var scopes = WorkspaceViewBuilder.Build(state, [], isRunning: false).Scopes;
+
+        Assert.Equal(["Program", "for loop", "if block"], scopes.Select(s => s.Name));
+        Assert.Equal(["a", "i", "b"], scopes.SelectMany(s => s.Variables).Select(v => v.Name));
+    }
+
+    [Theory]
+    [InlineData("if (false) { } else { int x = 1; }", 2, "else block")]
+    [InlineData("while (true) { int x = 1; }", 2, "while body")]
+    [InlineData("for (;;) { int x = 1; }", 2, "for body")]
+    public void Build_ScopeNames_DescribeTheBlock(string source, int steps, string name)
+    {
+        var scopes = WorkspaceViewBuilder.Build(TestRuns.After(source, steps), [], isRunning: false).Scopes;
+
+        Assert.Equal(name, Assert.Single(scopes).Name);
+    }
+
+    [Fact]
     public void Build_StringWithSpecialCharacters_IsEscaped()
     {
         var variable = Assert.Single(Variables("""string s = "a\n\"b\"\\";""", 1));

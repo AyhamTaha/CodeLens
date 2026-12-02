@@ -1,8 +1,8 @@
 # Interpreter and Execution Design
 
-> Milestones 3–5 are implemented: the whole front end, and compiling and running declarations,
-> assignments and output with history. Control flow, arrays and input are still design only
-> (marked *planned*); see [PROGRESS.md](PROGRESS.md).
+> Milestones 3–7 are implemented: the whole front end, and compiling and running variables,
+> output, `if`, loops, `break` and `continue` with history. Arrays and input are still design
+> only (marked *planned*); see [PROGRESS.md](PROGRESS.md).
 
 ## 1. Approaches considered
 
@@ -20,46 +20,67 @@
    code. O(n). Enforces a nesting limit to avoid stack overflow. Recovers at `;`, `}` or a new
    statement line so several errors can be reported. See [notes](notes/M3-lexer-and-parser.md).
 3. **Semantic analyzer**: scope stack of dictionaries; checks types before running. O(n) average.
-4. **Compiler**: lowers statements to a flat list; control flow will become jumps (*planned*).
-   O(n).
+4. **Compiler**: lowers statements to a flat list; blocks and loops become scope instructions
+   and jumps, filled in after their targets are known (backpatching). O(n).
 5. **Interpreter**: pure function `Step(program, state) → state`.
 
 ## 3. Instruction set
 
-| Instruction | Fields | State |
-|---|---|---|
-| `DeclareInstruction` | name, type, optional initializer | implemented |
-| `AssignInstruction` | name, value expression | implemented |
-| `OutputInstruction` | value, append newline | implemented |
-| `Branch` (condition, false target), `Jump`, `EnterScope`, `ExitScope` | | *planned*, M7 |
-| `AssignElement` | | *planned*, M8 |
-| `ReadInput` | | *planned*, M9 |
+| Instruction | Fields | Visible? | State |
+|---|---|---|---|
+| `DeclareInstruction` | name, type, optional initializer | yes | implemented |
+| `AssignInstruction` | name, value expression | yes | implemented |
+| `OutputInstruction` | value, append newline | yes | implemented |
+| `BranchInstruction` | kind, optional condition, false target | yes | implemented |
+| `LoopControlInstruction` | break or continue, scopes to close, target | yes | implemented |
+| `JumpInstruction` | target | silent | implemented |
+| `EnterScopeInstruction` | scope kind | silent | implemented |
+| `ExitScopeInstruction` | | silent | implemented |
+| `AssignElement` | | | *planned*, M8 |
+| `ReadInput` | | | *planned*, M9 |
 
 Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
-finished when the instruction pointer passes the end of the list.
+finished when no visible instruction remains.
 
 Expressions stay as trees and are evaluated recursively. They have no side effects, so the
 compiler lowers `x += e` to `x = x + e` and `x++` to `x = x + 1` (array elements: *planned*).
 A program using a feature that cannot run yet is rejected as a whole with `CL5001`.
 
-Example lowering (*planned*, M7):
+Example lowering:
 
 ```
-while (i < 3) {          0  Branch (i < 3) else → 5     [line 1, visible]
-    print(i);            1  EnterScope
-    i++;                 2  Output i                    [line 2, visible]
-}                        3  Assign i = i + 1            [line 3, visible]
-                         4  ExitScope ; Jump → 0
-                         5  (end of list)
+while (i < 3) {      0  Branch (i < 3) else → 6     [line 1]
+    print(i);        1  EnterScope (while body)      silent
+    i++;             2  Output i                     [line 2]
+}                    3  Assign i = i + 1             [line 3]
+                     4  ExitScope                    silent
+                     5  Jump → 0                     silent
+                     6  (end of list)
 ```
 
-(Shown compactly: `ExitScope` and `Jump` are two instructions in the implementation.)
+A `for` loop adds an outer scope for its header variables:
+
+```
+EnterScope (for loop) · initializer · Branch else → X · EnterScope (for body) · body ·
+ExitScope · update · Jump → Branch · X: ExitScope
+```
+
+`continue` closes the scopes inside the loop and jumps to the update (or to the condition of a
+`while`). `break` does the same and jumps to X, or past the loop.
 
 ## 4. What one "step" means
 
-One **Next Step** executes exactly one *visible* instruction (declaration, assignment, output,
-input or condition check) and then any silent instructions (scope and jump, *planned*) up to
-the next visible one. The highlighted line is the instruction **about to run**.
+One **Next Step** first carries out any *silent* instructions that are waiting and then exactly
+one *visible* instruction. The highlighted line is the visible instruction **about to run**; it
+is found by following jumps without executing anything.
+
+Silent work is deliberately done late. A variable declared on the last line of a block is still
+on screen after its step, and disappears when execution moves on. At the end of a program the
+remaining silent work is never needed, so the last blocks' variables stay visible.
+
+**Termination:** every cycle in a compiled program passes through a `Branch` (a `for` without a
+condition gets one that is always true). So a loop cannot repeat without taking a step, the
+silent run before a step always ends, and the step limit stops every endless loop.
 
 ## 5. State model
 
@@ -68,18 +89,19 @@ the next visible one. The highlighted line is the instruction **about to run**.
 | Field | Meaning |
 |---|---|
 | `Status` | `Ready`, `Paused`, `Completed`, `Faulted` (`WaitingForInput` *planned*) |
-| `InstructionPointer` | Next instruction; after a fault, the failing one |
+| `InstructionPointer` | Where the next step starts (possibly silent work); after a fault, the failing instruction |
 | `NextLine` | Line to highlight; null when completed |
 | `StepCount` | Steps taken; used by the step limit |
-| `Scopes` | Immutable stack of scopes (outermost first); each lists variables in declaration order and maps name → position |
+| `Scopes` | Immutable stack of scopes (outermost first); each has a kind, lists variables in declaration order and maps name → position |
 | `Output`, `OutputLength` | Immutable list of output chunks and their total length |
 | `ExecutedSpan` | Source of the last step, for explanations |
 | `Change` | What the last step wrote: name, old value, new value, whether it declared |
 | `Written` | Text the last step added to the output; null for other steps |
+| `Control` | For a condition, `break` or `continue`: its kind and the condition's value |
 | `Error` | Runtime diagnostic, if faulted |
 
 A variable declared without a value has a null value, shown as unassigned.
-*Planned:* consumed inputs, the last condition result, and the array index in `Change`.
+*Planned:* consumed inputs and the array index in `Change`.
 
 "Running" is not a state of the program; it is the UI repeatedly asking for the next step.
 
@@ -132,7 +154,7 @@ Program:
 5  print(total);
 ```
 
-Expected states (this becomes an integration test in Milestone 7):
+The states, checked by the test `Trace_ForLoop_MatchesTheDesignDocument`:
 
 | Step | Executed | Next line | total | i | Output |
 |---|---|---|---|---|---|
@@ -145,5 +167,5 @@ Expected states (this becomes an integration test in Milestone 7):
 | 6 | `2 <= 2` → true | 3 | 1 | 2 | |
 | 7 | `total += 2` | 2 (update) | 3 | 2 | |
 | 8 | `i++` | 2 (check) | 3 | 3 | |
-| 9 | `3 <= 2` → false | 5 | 3 | — | |
-| 10 | `print(total)` | — | 3 | — | `3` |
+| 9 | `3 <= 2` → false | 5 | 3 | 3 | |
+| 10 | loop scope closes, `print(total)` | — | 3 | — | `3` |

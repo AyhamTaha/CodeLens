@@ -35,6 +35,9 @@ public sealed record ExecutionState
     /// <summary>The text the last step added to the output, or null if it was not an output step.</summary>
     public string? Written { get; init; }
 
+    /// <summary>What the last step decided, or null if it was not a condition, break or continue.</summary>
+    public ControlOutcome? Control { get; init; }
+
     public Diagnostic? Error { get; init; }
 
     public string OutputText => string.Concat(Output);

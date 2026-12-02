@@ -3,10 +3,10 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 6. In the browser you can write a program made of declarations,
-assignments and output, run it or step through it forwards and backwards, and watch the current
-line, memory, output and an explanation of each step. `if`, loops, arrays and input are checked
-but cannot run yet. See [docs/PROGRESS.md](docs/PROGRESS.md).
+**Current state:** Milestone 7. In the browser you can write a program with variables, output,
+`if`, loops, `break` and `continue`, run it or step through it forwards and backwards, and watch
+the current line, memory by block, output and an explanation of each step. Arrays and input are
+checked but cannot run yet. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements
 

@@ -23,6 +23,28 @@ public sealed class StepExplainerTests
         Assert.Equal(expected, Explain(source, steps));
     }
 
+    [Theory]
+    [InlineData("if (true) {\n print(1);\n}", 1, "Line 1 checked the if condition: it is true, so its block runs. Line 2 runs next.")]
+    [InlineData("if (false) {\n print(1);\n}", 1, "Line 1 checked the if condition: it is false, so its block is skipped. The program has finished.")]
+    [InlineData("while (true) {\n print(1);\n}", 1, "Line 1 checked the while condition: it is true, so the loop body runs. Line 2 runs next.")]
+    [InlineData("while (false) { }", 1, "Line 1 checked the while condition: it is false, so the loop ends. The program has finished.")]
+    [InlineData("for (int i = 0; i < 1; i++) {\n print(i);\n}", 2, "Line 1 checked the for condition: it is true, so the loop body runs. Line 2 runs next.")]
+    [InlineData("for (int i = 0; i < 0; i++) { }", 2, "Line 1 checked the for condition: it is false, so the loop ends. The program has finished.")]
+    [InlineData("for (;;) {\n print(1);\n}", 1, "Line 1 started a round of a for loop that has no condition. Line 2 runs next.")]
+    [InlineData("while (true) {\n break;\n}", 2, "Line 2 used break to leave the loop. The program has finished.")]
+    [InlineData("for (;;) {\n continue;\n}", 2, "Line 2 used continue to skip the rest of this round. Line 1 runs next.")]
+    public void Explain_ControlFlow_SaysWhatWasDecided(string source, int steps, string expected)
+    {
+        Assert.Equal(expected, Explain(source, steps));
+    }
+
+    [Fact]
+    public void Explain_DeclarationAtTheEndOfABlock_NamesItsType()
+    {
+        Assert.Equal("Line 2 declared int a with the value 1. The program has finished.",
+            Explain("if (true) {\n int a = 1;\n}", 2));
+    }
+
     [Fact]
     public void Explain_LongOutput_IsShortened()
     {

@@ -83,6 +83,17 @@ public sealed class HomeTests : BunitContext
     }
 
     [Fact]
+    public async Task Next_IntoALoop_ShowsTheLoopVariable()
+    {
+        var page = await RenderWithAsync("for (int i = 0; i < 2; i++) {\n    write(i);\n}");
+
+        Click(page, "Next step", 2);
+
+        Assert.Contains("for loop", page.Find("caption").TextContent);
+        Assert.Equal("0", page.Find("tbody tr .value").TextContent);
+    }
+
+    [Fact]
     public async Task Next_WithATypeError_ListsTheProblem()
     {
         var page = await RenderWithAsync("int a = \"x\";");

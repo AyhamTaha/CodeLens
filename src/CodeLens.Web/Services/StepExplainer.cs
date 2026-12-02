@@ -31,6 +31,11 @@ public static class StepExplainer
 
     private static string Describe(ExecutionState state)
     {
+        if (state.Control is { } control)
+        {
+            return DescribeControl(control);
+        }
+
         if (state.Written is { } written)
         {
             return DescribeOutput(written);
@@ -56,6 +61,20 @@ public static class StepExplainer
             ? $"assigned {change.Name} the value it already had, {value}."
             : $"changed {change.Name} from {ValueFormatter.Format(change.OldValue, MaxQuotedLength)} to {value}.";
     }
+
+    private static string DescribeControl(ControlOutcome control) => (control.Kind, control.ConditionValue) switch
+    {
+        (ControlKind.If, true) => "checked the if condition: it is true, so its block runs.",
+        (ControlKind.If, false) => "checked the if condition: it is false, so its block is skipped.",
+        (ControlKind.While, true) => "checked the while condition: it is true, so the loop body runs.",
+        (ControlKind.While, false) => "checked the while condition: it is false, so the loop ends.",
+        (ControlKind.For, true) => "checked the for condition: it is true, so the loop body runs.",
+        (ControlKind.For, false) => "checked the for condition: it is false, so the loop ends.",
+        (ControlKind.For, null) => "started a round of a for loop that has no condition.",
+        (ControlKind.Break, _) => "used break to leave the loop.",
+        (ControlKind.Continue, _) => "used continue to skip the rest of this round.",
+        _ => throw new InvalidOperationException($"{control.Kind} cannot be described.")
+    };
 
     private static string DescribeOutput(string written)
     {

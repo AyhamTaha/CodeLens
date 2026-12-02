@@ -35,6 +35,8 @@ body {
     color: var(--text);
     font-family: var(--font-ui);
     line-height: 1.5;
+    /* Code fonts would otherwise draw <= or != as one symbol, which a beginner cannot type. */
+    font-variant-ligatures: none;
 }
 
 a { color: var(--accent); }

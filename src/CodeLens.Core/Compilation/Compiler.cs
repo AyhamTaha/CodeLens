@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Semantics;
@@ -7,13 +6,13 @@ using CodeLens.Core.Syntax;
 namespace CodeLens.Core.Compilation;
 
 /// <summary>
-/// Checks a program and lowers its syntax tree to instructions, O(n).
-/// Shorthand is rewritten here, so the interpreter has fewer cases: x += e and x++ become
-/// plain assignments.
+/// Checks a program and lowers its syntax tree to a flat instruction list, O(n).
+/// Blocks and loops become scope instructions and jumps. Shorthand is rewritten, so the
+/// interpreter has fewer cases: x += e and x++ become plain assignments.
 /// </summary>
-public sealed class Compiler
+public sealed partial class Compiler
 {
-    private readonly ImmutableArray<Instruction>.Builder _instructions = ImmutableArray.CreateBuilder<Instruction>();
+    private readonly List<Instruction> _instructions = [];
     private readonly DiagnosticBag _diagnostics = new();
 
     private Compiler()
@@ -35,7 +34,7 @@ public sealed class Compiler
         }
 
         var diagnostics = compiler._diagnostics.ToSortedList();
-        var program = diagnostics.Count == 0 ? new CompiledProgram(compiler._instructions.ToImmutable()) : null;
+        var program = diagnostics.Count == 0 ? new CompiledProgram([.. compiler._instructions]) : null;
         return new CompileResult(program, diagnostics);
     }
 
@@ -51,7 +50,7 @@ public sealed class Compiler
                 NotYet("Input", statement.Span);
                 break;
             case DeclarationStatement declaration:
-                _instructions.Add(new DeclareInstruction(declaration.Name, new TypeSymbol(declaration.Type.Element),
+                Emit(new DeclareInstruction(declaration.Name, new TypeSymbol(declaration.Type.Element),
                     (Expression?)declaration.Initializer, declaration.Span));
                 break;
             case AssignmentStatement { Target.Index: not null }:
@@ -64,16 +63,25 @@ public sealed class Compiler
             case IncrementStatement increment:
                 var one = new IntLiteralExpression(1, increment.Span);
                 var op = increment.IsDecrement ? BinaryOperator.Subtract : BinaryOperator.Add;
-                AddUpdate(increment.Target, op, one, increment.Span);
+                EmitUpdate(increment.Target, op, one, increment.Span);
                 break;
             case OutputStatement output:
-                _instructions.Add(new OutputInstruction(output.Value, output.AppendsNewLine, output.Span));
+                Emit(new OutputInstruction(output.Value, output.AppendsNewLine, output.Span));
                 break;
-            case IfStatement:
-                NotYet("'if'", statement.Span);
+            case IfStatement branch:
+                LowerIf(branch);
                 break;
-            case WhileStatement or ForStatement or BreakStatement or ContinueStatement:
-                NotYet("Loops", statement.Span);
+            case WhileStatement loop:
+                LowerWhile(loop);
+                break;
+            case ForStatement loop:
+                LowerFor(loop);
+                break;
+            case BreakStatement:
+                LowerLoopControl(ControlKind.Break, statement.Span);
+                break;
+            case ContinueStatement:
+                LowerLoopControl(ControlKind.Continue, statement.Span);
                 break;
             default:
                 throw new InvalidOperationException($"Unknown statement {statement.GetType().Name}.");
@@ -95,22 +103,29 @@ public sealed class Compiler
 
         if (op is { } compound)
         {
-            AddUpdate(assignment.Target, compound, value, assignment.Span);
+            EmitUpdate(assignment.Target, compound, value, assignment.Span);
         }
         else
         {
-            _instructions.Add(new AssignInstruction(assignment.Target.Name, value, assignment.Span));
+            Emit(new AssignInstruction(assignment.Target.Name, value, assignment.Span));
         }
     }
 
     /// <summary>Emits target = target op operand.</summary>
-    private void AddUpdate(AssignmentTarget target, BinaryOperator op, Expression operand, SourceSpan span)
+    private void EmitUpdate(AssignmentTarget target, BinaryOperator op, Expression operand, SourceSpan span)
     {
         var current = new NameExpression(target.Name, target.Span);
-        _instructions.Add(new AssignInstruction(target.Name, new BinaryExpression(op, current, operand, span), span));
+        Emit(new AssignInstruction(target.Name, new BinaryExpression(op, current, operand, span), span));
     }
 
-    // Temporary: removed as Milestones 7 to 9 add these features to the interpreter.
+    /// <returns>The index of the new instruction, so that a jump target can be filled in later.</returns>
+    private int Emit(Instruction instruction)
+    {
+        _instructions.Add(instruction);
+        return _instructions.Count - 1;
+    }
+
+    // Temporary: removed as Milestones 8 and 9 add these features to the interpreter.
     private void NotYet(string feature, SourceSpan span) =>
         _diagnostics.Report(DiagnosticCodes.NotExecutableYet,
             $"{feature} can be checked, but this version cannot run it yet.", span);

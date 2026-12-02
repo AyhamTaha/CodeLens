@@ -1,22 +1,34 @@
 using System.Globalization;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Execution;
 
 /// <summary>
-/// Executes one instruction at a time. <see cref="Step"/> is a pure function: it reads a state
-/// and returns a new one, without changing the old one or touching anything outside.
+/// Executes a compiled program one step at a time. <see cref="Step"/> is a pure function: it reads
+/// a state and returns a new one, without changing the old one or touching anything outside.
 /// </summary>
+/// <remarks>
+/// A step first carries out any silent instructions (open or close a scope, jump) and then exactly
+/// one visible instruction. Because silent work waits for the next step, a variable declared at
+/// the end of a block can still be seen before the block closes.
+/// </remarks>
 public sealed class Interpreter(ExecutionLimits limits)
 {
     private readonly ExpressionEvaluator _evaluator = new(limits);
 
-    public ExecutionState Start(CompiledProgram program) => program.Instructions.IsEmpty
-        ? new ExecutionState { Status = ExecutionStatus.Completed }
-        : new ExecutionState { Status = ExecutionStatus.Ready, NextLine = program.Instructions[0].Span.Line };
+    public ExecutionState Start(CompiledProgram program)
+    {
+        var line = NextVisibleLine(program, 0);
+        return new ExecutionState
+        {
+            Status = line is null ? ExecutionStatus.Completed : ExecutionStatus.Ready,
+            NextLine = line
+        };
+    }
 
-    /// <summary>Returns the state after the next instruction, or the same state if the run is over.</summary>
+    /// <summary>Returns the state after the next step, or the same state if the run is over.</summary>
     public ExecutionState Step(CompiledProgram program, ExecutionState state)
     {
         if (state.Status is ExecutionStatus.Completed or ExecutionStatus.Faulted)
@@ -24,64 +36,115 @@ public sealed class Interpreter(ExecutionLimits limits)
             return state;
         }
 
-        var instruction = program.Instructions[state.InstructionPointer];
+        var ready = RunSilentInstructions(program, state) with { Change = null, Written = null, Control = null };
+        var instruction = program.Instructions[ready.InstructionPointer];
 
-        if (state.StepCount >= limits.MaxSteps)
+        if (ready.StepCount >= limits.MaxSteps)
         {
-            return Fault(state, instruction, new Diagnostic(DiagnosticCodes.StepLimitReached,
+            var error = new Diagnostic(DiagnosticCodes.StepLimitReached,
                 string.Create(CultureInfo.InvariantCulture, $"The program was stopped after {limits.MaxSteps:N0} steps."),
-                instruction.Span,
-                "It may be repeating forever. Check that every loop can end."), state.StepCount);
+                instruction.Span, "It may be repeating forever. Check that every loop can end.");
+            return Fault(ready, instruction, error) with { StepCount = ready.StepCount };
         }
 
-        var next = instruction switch
+        return instruction switch
         {
-            DeclareInstruction declare => Declare(state, declare),
-            AssignInstruction assign => Assign(state, assign),
-            OutputInstruction output => Write(state, output),
+            DeclareInstruction declare => Declare(program, ready, declare),
+            AssignInstruction assign => Assign(program, ready, assign),
+            OutputInstruction output => Write(program, ready, output),
+            BranchInstruction branch => Branch(program, ready, branch),
+            LoopControlInstruction control => LeaveBlocks(program, ready, control),
             _ => throw new InvalidOperationException($"Unknown instruction {instruction.GetType().Name}.")
         };
-
-        return next.Status == ExecutionStatus.Faulted ? next : MoveOn(program, next, instruction);
     }
 
-    private static ExecutionState MoveOn(CompiledProgram program, ExecutionState state, Instruction executed)
+    /// <summary>
+    /// Ends when it reaches a visible instruction. It cannot cycle, because every loop in a
+    /// compiled program contains a Branch.
+    /// </summary>
+    private static ExecutionState RunSilentInstructions(CompiledProgram program, ExecutionState state)
     {
-        var pointer = state.InstructionPointer + 1;
-        var finished = pointer >= program.Instructions.Length;
+        var pointer = state.InstructionPointer;
+        var scopes = state.Scopes;
+
+        while (program.Instructions[pointer] is SilentInstruction silent)
+        {
+            switch (silent)
+            {
+                case EnterScopeInstruction enter:
+                    scopes = scopes.Add(Scope.Open(enter.Kind));
+                    pointer++;
+                    break;
+                case ExitScopeInstruction:
+                    scopes = scopes.RemoveAt(scopes.Count - 1);
+                    pointer++;
+                    break;
+                case JumpInstruction jump:
+                    pointer = jump.Target;
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unknown instruction {silent.GetType().Name}.");
+            }
+        }
+
+        return state with { InstructionPointer = pointer, Scopes = scopes };
+    }
+
+    /// <summary>The line of the first visible instruction reached from a position, or null at the end.</summary>
+    private static int? NextVisibleLine(CompiledProgram program, int pointer)
+    {
+        while (pointer < program.Instructions.Length)
+        {
+            switch (program.Instructions[pointer])
+            {
+                case JumpInstruction jump:
+                    pointer = jump.Target;
+                    break;
+                case SilentInstruction:
+                    pointer++;
+                    break;
+                case var visible:
+                    return visible.Span.Line;
+            }
+        }
+
+        return null;
+    }
+
+    private static ExecutionState MoveTo(CompiledProgram program, ExecutionState state, Instruction executed, int pointer)
+    {
+        var nextLine = NextVisibleLine(program, pointer);
 
         return state with
         {
-            Status = finished ? ExecutionStatus.Completed : ExecutionStatus.Paused,
+            Status = nextLine is null ? ExecutionStatus.Completed : ExecutionStatus.Paused,
             InstructionPointer = pointer,
-            NextLine = finished ? null : program.Instructions[pointer].Span.Line,
+            NextLine = nextLine,
             StepCount = state.StepCount + 1,
             ExecutedSpan = executed.Span
         };
     }
 
     /// <summary>Stops the run. Memory and output stay as they were before the failing instruction.</summary>
-    private static ExecutionState Fault(ExecutionState state, Instruction instruction, Diagnostic error, int steps) =>
+    private static ExecutionState Fault(ExecutionState state, Instruction instruction, Diagnostic error) =>
         state with
         {
             Status = ExecutionStatus.Faulted,
             NextLine = instruction.Span.Line,
-            StepCount = steps,
+            StepCount = state.StepCount + 1,
             ExecutedSpan = instruction.Span,
-            Change = null,
-            Written = null,
             Error = error
         };
 
-    private static ExecutionState Fault(ExecutionState state, Instruction instruction, Diagnostic error) =>
-        Fault(state, instruction, error, state.StepCount + 1);
+    private EvaluationResult Evaluate(ExecutionState state, Expression expression) =>
+        _evaluator.Evaluate(expression, name => state.Find(name)?.Value);
 
-    private ExecutionState Declare(ExecutionState state, DeclareInstruction instruction)
+    private ExecutionState Declare(CompiledProgram program, ExecutionState state, DeclareInstruction instruction)
     {
         Value? value = null;
         if (instruction.Initializer is not null)
         {
-            var result = _evaluator.Evaluate(instruction.Initializer, name => state.Find(name)?.Value);
+            var result = Evaluate(state, instruction.Initializer);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -92,18 +155,18 @@ public sealed class Interpreter(ExecutionLimits limits)
 
         var innermost = state.Scopes.Count - 1;
         var scope = state.Scopes[innermost].Declare(new Variable(instruction.Name, instruction.Type, value));
-
-        return state with
+        var declared = state with
         {
             Scopes = state.Scopes.SetItem(innermost, scope),
-            Change = new VariableChange(instruction.Name, null, value, IsDeclaration: true),
-            Written = null
+            Change = new VariableChange(instruction.Name, null, value, IsDeclaration: true)
         };
+
+        return MoveTo(program, declared, instruction, state.InstructionPointer + 1);
     }
 
-    private ExecutionState Assign(ExecutionState state, AssignInstruction instruction)
+    private ExecutionState Assign(CompiledProgram program, ExecutionState state, AssignInstruction instruction)
     {
-        var result = _evaluator.Evaluate(instruction.Value, name => state.Find(name)?.Value);
+        var result = Evaluate(state, instruction.Value);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
@@ -118,20 +181,21 @@ public sealed class Interpreter(ExecutionLimits limits)
             }
 
             var value = result.Value!.WidenTo(variable.Type.Scalar);
-            return state with
+            var assigned = state with
             {
                 Scopes = state.Scopes.SetItem(i, state.Scopes[i].Update(variable with { Value = value })),
-                Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false),
-                Written = null
+                Change = new VariableChange(instruction.Name, variable.Value, value, IsDeclaration: false)
             };
+
+            return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
         }
 
         throw new InvalidOperationException($"'{instruction.Name}' was assigned but never declared.");
     }
 
-    private ExecutionState Write(ExecutionState state, OutputInstruction instruction)
+    private ExecutionState Write(CompiledProgram program, ExecutionState state, OutputInstruction instruction)
     {
-        var result = _evaluator.Evaluate(instruction.Value, name => state.Find(name)?.Value);
+        var result = Evaluate(state, instruction.Value);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
@@ -146,12 +210,44 @@ public sealed class Interpreter(ExecutionLimits limits)
                 instruction.Span));
         }
 
-        return state with
+        var written = state with
         {
             Output = state.Output.Add(text),
             OutputLength = state.OutputLength + text.Length,
-            Change = null,
             Written = text
         };
+
+        return MoveTo(program, written, instruction, state.InstructionPointer + 1);
+    }
+
+    private ExecutionState Branch(CompiledProgram program, ExecutionState state, BranchInstruction instruction)
+    {
+        bool? value = null;
+        if (instruction.Condition is not null)
+        {
+            var result = Evaluate(state, instruction.Condition);
+            if (result.Error is not null)
+            {
+                return Fault(state, instruction, result.Error);
+            }
+
+            value = ((BoolValue)result.Value!).Truth;
+        }
+
+        var decided = state with { Control = new ControlOutcome(instruction.Kind, value) };
+        var target = value == false ? instruction.FalseTarget : state.InstructionPointer + 1;
+        return MoveTo(program, decided, instruction, target);
+    }
+
+    private static ExecutionState LeaveBlocks(CompiledProgram program, ExecutionState state,
+        LoopControlInstruction instruction)
+    {
+        var left = state with
+        {
+            Scopes = state.Scopes.RemoveRange(state.Scopes.Count - instruction.ScopesToExit, instruction.ScopesToExit),
+            Control = new ControlOutcome(instruction.Kind, null)
+        };
+
+        return MoveTo(program, left, instruction, instruction.Target);
     }
 }

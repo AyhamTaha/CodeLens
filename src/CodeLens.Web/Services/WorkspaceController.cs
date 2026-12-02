@@ -14,12 +14,16 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 {
     private const string SampleProgram = """
         // Press "Next step" to run one line at a time.
-        int price = 40;
-        int count = 3;
-        double total;
-        total = price * count;
-        total += 2.5;
-        print("Total: " + total);
+        int total = 0;
+        for (int i = 1; i <= 3; i++) {
+            int square = i * i;
+            total += square;
+        }
+        if (total > 10) {
+            print("Total: " + total);
+        } else {
+            print("Small total");
+        }
         """;
 
     private DebugSession? _session;

@@ -72,6 +72,7 @@ talks to `DebugSession`.
 | Error | `#ff7b72` | `#b3261e` |
 | Success | `#7ec98f` | `#1e7a3c` |
 
+- Font ligatures are off, so `<=` is shown as typed.
 - Type: system UI stack for text; `Cascadia Code, Consolas, monospace` for code and values.
   No web font downloads.
 - Spacing scale: 4, 8, 12, 16, 24, 32. Radius: 6px controls, 10px panels.

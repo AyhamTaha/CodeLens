@@ -19,6 +19,33 @@ public sealed class CompilerTests
         Assert.Equal([1, 2, 3], result.Program.Instructions.Select(i => i.Span.Line));
     }
 
+    [Fact]
+    public void Compile_WhileLoop_LowersToBranchAndJump()
+    {
+        var program = Compiler.Compile("int i = 0;\nwhile (i < 3) {\n    i++;\n}").Program!;
+
+        Assert.Collection(program.Instructions,
+            i => Assert.IsType<DeclareInstruction>(i),
+            i => Assert.Equal(6, Assert.IsType<BranchInstruction>(i).FalseTarget),
+            i => Assert.IsType<EnterScopeInstruction>(i),
+            i => Assert.IsType<AssignInstruction>(i),
+            i => Assert.IsType<ExitScopeInstruction>(i),
+            i => Assert.Equal(1, Assert.IsType<JumpInstruction>(i).Target));
+    }
+
+    [Fact]
+    public void Compile_BreakAndContinueInAForLoop_TargetTheExitAndTheUpdate()
+    {
+        var program = Compiler.Compile("for (int i = 0; i < 3; i++) { if (true) { break; } continue; }").Program!;
+
+        var update = program.Instructions.ToList().FindLastIndex(i => i is AssignInstruction);
+        var exits = program.Instructions.OfType<LoopControlInstruction>().ToArray();
+
+        Assert.Equal((2, program.Instructions.Length - 1), (exits[0].ScopesToExit, exits[0].Target));
+        Assert.Equal((1, update), (exits[1].ScopesToExit, exits[1].Target));
+        Assert.IsType<ExitScopeInstruction>(program.Instructions[^1]);
+    }
+
     [Theory]
     [InlineData("x += 3;", BinaryOperator.Add)]
     [InlineData("x -= 3;", BinaryOperator.Subtract)]
@@ -49,9 +76,8 @@ public sealed class CompilerTests
     }
 
     [Theory]
-    [InlineData("if (true) { }")]
-    [InlineData("while (false) { }")]
-    [InlineData("for (;;) { break; }")]
+    [InlineData("if (true) { int[] a = new int[2]; }")]
+    [InlineData("while (false) { int n = readInt(); }")]
     [InlineData("int[] a = new int[2];")]
     [InlineData("int n = readInt();")]
     [InlineData("int n; n = readInt();")]

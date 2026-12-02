@@ -46,11 +46,22 @@ public static class WorkspaceViewBuilder
     };
 
     private static List<ScopeView> ScopesOf(ExecutionState state) => state.Scopes
-        .Select((scope, depth) => new ScopeView(
-            depth == 0 ? "Program" : $"Block {depth}",
-            scope.Variables.Select(variable => View(variable, state.Change)).ToList()))
         .Where(scope => scope.Variables.Count > 0)
+        .Select(scope => new ScopeView(
+            NameOf(scope.Kind),
+            scope.Variables.Select(variable => View(variable, state.Change)).ToList()))
         .ToList();
+
+    private static string NameOf(ScopeKind kind) => kind switch
+    {
+        ScopeKind.Program => "Program",
+        ScopeKind.IfBlock => "if block",
+        ScopeKind.ElseBlock => "else block",
+        ScopeKind.WhileBody => "while body",
+        ScopeKind.ForLoop => "for loop",
+        ScopeKind.ForBody => "for body",
+        _ => throw new InvalidOperationException($"{kind} has no name.")
+    };
 
     private static VariableView View(Variable variable, VariableChange? change) => new(
         variable.Name,
