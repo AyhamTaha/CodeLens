@@ -16,7 +16,7 @@ public sealed partial class SemanticAnalyzer
         DoubleLiteralExpression => TypeSymbol.Double,
         BoolLiteralExpression => TypeSymbol.Bool,
         StringLiteralExpression => TypeSymbol.String,
-        InputSource input => new TypeSymbol(input.Type),
+        InputSource input => TypeOfInput(input),
         NameExpression name => TypeOfName(name),
         IndexExpression index => TypeOfElement(index.ArrayName, index.Index, index.Span),
         LengthExpression length => TypeOfLength(length),
@@ -27,16 +27,54 @@ public sealed partial class SemanticAnalyzer
 
     private TypeSymbol? Lookup(string name, SourceSpan span)
     {
-        var type = _scopes.Find(name);
-        if (type is null && _reportedUnknownNames.Add(name))
+        // The span of an indexed target is longer than the name; point at the name only.
+        var nameSpan = new SourceSpan(span.Line, span.Column, name.Length, span.Offset);
+        var symbol = _scopes.Find(name);
+
+        if (symbol is null)
         {
-            // The span of an indexed target is longer than the name; point at the name only.
-            Report(DiagnosticCodes.UndeclaredName, $"'{name}' is not declared.",
-                new SourceSpan(span.Line, span.Column, name.Length, span.Offset),
-                AdviceForUnknownName(name));
+            ReportUnknown(name, nameSpan);
+            return null;
         }
 
-        return type;
+        if (symbol.Type is null)
+        {
+            Report(DiagnosticCodes.ScannerMisuse,
+                symbol.IsScanner ? $"'{name}' is a Scanner, not a value." : $"'{name}' cannot be used.", nameSpan,
+                symbol.IsScanner ? $"Read from it, for example: int n = {name}.nextInt();" : "Use your own variable.");
+        }
+
+        return symbol.Type;
+    }
+
+    private void ReportUnknown(string name, SourceSpan span)
+    {
+        if (_reportedUnknownNames.Add(name))
+        {
+            Report(DiagnosticCodes.UndeclaredName, $"'{name}' is not declared.", span, AdviceForUnknownName(name));
+        }
+    }
+
+    private TypeSymbol? TypeOfInput(InputSource input)
+    {
+        var symbol = _scopes.Find(input.Scanner);
+        if (symbol is null)
+        {
+            ReportUnknown(input.Scanner, input.ScannerSpan);
+        }
+        else if (!symbol.IsScanner)
+        {
+            Report(DiagnosticCodes.ScannerMisuse, $"'{input.Scanner}' is not a Scanner.", input.ScannerSpan,
+                "Create one first: Scanner input = new Scanner(System.in);");
+        }
+
+        return input.Method switch
+        {
+            ScannerMethod.NextInt => TypeSymbol.Int,
+            ScannerMethod.NextDouble => TypeSymbol.Double,
+            ScannerMethod.NextBoolean => TypeSymbol.Bool,
+            _ => TypeSymbol.String
+        };
     }
 
     private string AdviceForUnknownName(string name)
@@ -65,7 +103,7 @@ public sealed partial class SemanticAnalyzer
         }
 
         Report(DiagnosticCodes.ArrayMisuse, $"The array '{name.Name}' cannot be used as a single value.",
-            name.Span, $"Use {name.Name}[0] or {name.Name}.Length.");
+            name.Span, $"Use {name.Name}[0] or {name.Name}.length.");
         return null;
     }
 
@@ -101,8 +139,10 @@ public sealed partial class SemanticAnalyzer
         }
 
         Report(DiagnosticCodes.NotAnArray,
-            $"Only arrays have .Length, and '{length.ArrayName}' is {type.WithArticle()}.", length.Span,
-            type == TypeSymbol.String ? "Text has no length in CodeLens." : "Only an array, such as int[], has .Length.");
+            $"Only arrays have .length, and '{length.ArrayName}' is {type.WithArticle()}.", length.Span,
+            type == TypeSymbol.String
+                ? "In Java text uses length(), which comes in a later stage."
+                : "Only an array, such as int[], has .length.");
         return null;
     }
 
@@ -136,7 +176,7 @@ public sealed partial class SemanticAnalyzer
         return left is { } l && right is { } r ? ResultOfBinary(binary.Operator, l, r, binary.Span) : null;
     }
 
-    /// <summary>The operator table of the language specification, section 6.</summary>
+    /// <summary>Which types each operator takes, as in Java for the types of the subset.</summary>
     private TypeSymbol? ResultOfBinary(BinaryOperator op, TypeSymbol left, TypeSymbol right, SourceSpan span)
     {
         var bothNumeric = left.IsNumeric && right.IsNumeric;
@@ -147,7 +187,7 @@ public sealed partial class SemanticAnalyzer
             BinaryOperator.Or or BinaryOperator.And =>
                 left == TypeSymbol.Bool && right == TypeSymbol.Bool ? TypeSymbol.Bool : null,
             BinaryOperator.Equal or BinaryOperator.NotEqual =>
-                left == right || bothNumeric ? TypeSymbol.Bool : null,
+                (left == TypeSymbol.Bool && right == TypeSymbol.Bool) || bothNumeric ? TypeSymbol.Bool : null,
             BinaryOperator.Less or BinaryOperator.LessOrEqual or
                 BinaryOperator.Greater or BinaryOperator.GreaterOrEqual =>
                 bothNumeric ? TypeSymbol.Bool : null,
@@ -157,9 +197,16 @@ public sealed partial class SemanticAnalyzer
 
         if (result is null)
         {
+            var comparesText = op is BinaryOperator.Equal or BinaryOperator.NotEqual &&
+                left == TypeSymbol.String && right == TypeSymbol.String;
             Report(DiagnosticCodes.InvalidOperands,
-                $"'{Symbol(op)}' cannot combine {left.WithArticle()} and {right.WithArticle()}.", span,
-                AdviceForOperands(op));
+                comparesText
+                    ? $"'{Symbol(op)}' between two Strings is not supported yet."
+                    : $"'{Symbol(op)}' cannot combine {left.WithArticle()} and {right.WithArticle()}.",
+                span,
+                comparesText
+                    ? "In Java it asks whether both are the same object, not the same text. Comparing text comes later."
+                    : AdviceForOperands(op));
         }
 
         return result;

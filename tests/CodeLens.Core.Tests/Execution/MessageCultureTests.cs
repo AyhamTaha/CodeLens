@@ -15,7 +15,7 @@ public sealed class MessageCultureTests
             var limits = ExecutionLimits.Default with { MaxOutputLength = 1000 };
 
             var state = TestPrograms.Debug(
-                $"string s = \"{new string('a', 600)}\";\nwrite(s);\nwrite(s);", limits).RunToEnd();
+                $"String s = \"{new String('a', 600)}\";\nSystem.out.print(s);\nSystem.out.print(s);", limits).RunToEnd();
 
             Assert.Contains("1,000", state.Error!.Message);
         }

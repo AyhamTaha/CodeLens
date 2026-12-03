@@ -1,5 +1,8 @@
 # Likely questions, with answers
 
+> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
+> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
+
 ## Design
 
 **Why write an interpreter instead of running real C#?**

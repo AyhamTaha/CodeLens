@@ -27,17 +27,17 @@ public sealed class ProgramTraceTests
             rate = 3;
             total -= 4;
             total++;
-            print("total: " + total * rate);
+            System.out.println("total: " + total * rate);
             """);
 
         Assert.Equal("""
             Ready next=1 [] out=""
             Paused next=2 [int total=10] out=""
             Paused next=3 [int total=10, double rate=?] out=""
-            Paused next=4 [int total=10, double rate=3] out=""
-            Paused next=5 [int total=6, double rate=3] out=""
-            Paused next=6 [int total=7, double rate=3] out=""
-            Completed next=- [int total=7, double rate=3] out="total: 21\n"
+            Paused next=4 [int total=10, double rate=3.0] out=""
+            Paused next=5 [int total=6, double rate=3.0] out=""
+            Paused next=6 [int total=7, double rate=3.0] out=""
+            Completed next=- [int total=7, double rate=3.0] out="total: 21.0\n"
             """.ReplaceLineEndings("\n"), trace);
     }
 
@@ -45,16 +45,16 @@ public sealed class ProgramTraceTests
     public void Trace_TypesAndOutput()
     {
         var state = TestPrograms.Debug("""
-            string name = "Sam";
-            bool adult = 20 >= 18;
+            String name = "Sam";
+            boolean adult = 20 >= 18;
             double half = 5;
             half /= 2;
             int whole = 5 / 2;
-            write(name + " ");
-            write(adult);
-            print("");
+            System.out.print(name + " ");
+            System.out.print(adult);
+            System.out.println("");
             name += 1;
-            print(name + " " + half + " " + whole);
+            System.out.println(name + " " + half + " " + whole);
             """).RunToEnd();
 
         Assert.Equal(ExecutionStatus.Completed, state.Status);

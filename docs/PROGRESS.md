@@ -330,3 +330,37 @@ demo has been run by a test, not yet rehearsed by the presenter.
 ## Open
 
 - The exact input formats are not written in the language specification.
+
+## Move to Java (approved 2026-12-03)
+
+Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier version is on `main`.
+
+| Stage | State |
+|---|---|
+| J1 Java core | **Done** (2026-12-03) |
+| J2 More basics | next |
+| J3 to J7 | not started |
+
+### J1: Java core
+
+Delivered:
+- Java program shape, `int`, `double`, `boolean`, `String`, `final`, `System.out`, `Scanner`,
+  `if`, `while`, `do`-`while`, `for`, `break`, `continue`, one-dimensional arrays.
+- Java behaviour: wrapping `int`, `double` printing, definite assignment, unreachable statements,
+  exception names, `Scanner` reading from the typed line.
+- Interface, examples (13), exercises (5), guide and editor colouring in Java. The Input panel
+  shows what is still on the typed line.
+- `JdkComparisonTests`; study notes in [notes/J1-java-core.md](notes/J1-java-core.md).
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 896 passed, 0 failed, 2 skipped
+  (713 engine, 169 interface, 14 browser). The 2 skipped are the JDK comparison.
+- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed.
+
+- A check in the built-in browser found that the Input panel showed the text `View.LeftOnLine`
+  instead of its value. A test was added, failed, and passed after the fix.
+
+Not verified: other browsers, real touch devices, screen readers. The topic list is assumed, not
+taken from the course syllabus. Academic documents other than the traces and demo script still
+describe the earlier version.

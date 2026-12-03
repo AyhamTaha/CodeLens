@@ -1,5 +1,6 @@
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Execution;
 
@@ -23,14 +24,22 @@ public sealed class ArrayTests
         var state = Run("""
             int[] i = new int[3];
             double[] d = new double[2];
-            bool[] b = new bool[1];
-            string[] s = new string[2];
+            boolean[] b = new boolean[1];
+            String[] s = new String[2];
             """);
 
         Assert.Equal(
-            "Completed next=- [int[] i={ 0, 0, 0 }, double[] d={ 0, 0 }, bool[] b={ false }, string[] s={ ,  }] out=\"\"",
+            "Completed next=- [int[] i={ 0, 0, 0 }, double[] d={ 0.0, 0.0 }, boolean[] b={ false }, String[] s={ null, null }] out=\"\"",
             state.Describe());
         Assert.IsType<DoubleValue>(Array(state, "d").Elements[0]);
+    }
+
+    [Fact]
+    public void Run_ArrayOfLengthZero_IsAllowed()
+    {
+        var state = Run("int[] a = new int[0];\nSystem.out.println(a.length);");
+
+        Assert.Equal("0\n", state.OutputText);
     }
 
     [Fact]
@@ -56,24 +65,23 @@ public sealed class ArrayTests
     }
 
     [Theory]
-    [InlineData("int n = 2; int[] a = new int[n + 1]; print(a.Length);", "3\n")]
-    [InlineData("int[] a = new int[100]; print(a.Length);", "100\n")]
-    [InlineData("int[] a = new int[2]; a[1] = 5; a[0] = a[1] + 1; print(a[0] + a[1]);", "11\n")]
-    [InlineData("int[] a = { 10 }; a[0] += 5; a[0] -= 1; a[0] *= 2; a[0] /= 4; a[0] %= 4; print(a[0]);", "3\n")]
-    [InlineData("int[] a = { 1, 1 }; a[0]++; a[1]--; write(a[0]); write(a[1]);", "20")]
-    [InlineData("double[] d = new double[1]; d[0] = 3; print(d[0] / 2);", "1.5\n")]
-    [InlineData("string[] s = { \"a\" }; s[0] += 1; print(s[0]);", "a1\n")]
-    [InlineData("int[] a = { 1, 0 }; a[a[1]] += 5; print(a[0]);", "6\n")]
-    [InlineData("int[] a = { 3, 1, 2 }; int s = 0; for (int i = 0; i < a.Length; i++) { s += a[i]; } print(s);", "6\n")]
-    [InlineData("int[] a = { 3, 1, 2 }; for (int i = 0; i < a.Length; i++) { for (int j = 0; j + 1 < a.Length - i; j++) { if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; } } } write(a[0]); write(a[1]); write(a[2]);", "123")]
-    [InlineData("for (int i = 0; i < 2; i++) { int[] a = new int[1]; a[0]++; write(a[0]); }", "11")]
+    [InlineData("int n = 2; int[] a = new int[n + 1]; System.out.println(a.length);", "3\n")]
+    [InlineData("int[] a = new int[100]; System.out.println(a.length);", "100\n")]
+    [InlineData("int[] a = new int[2]; a[1] = 5; a[0] = a[1] + 1; System.out.println(a[0] + a[1]);", "11\n")]
+    [InlineData("int[] a = { 10 }; a[0] += 5; a[0] -= 1; a[0] *= 2; a[0] /= 4; a[0] %= 4; System.out.println(a[0]);", "3\n")]
+    [InlineData("int[] a = { 1, 1 }; a[0]++; a[1]--; System.out.print(a[0]); System.out.print(a[1]);", "20")]
+    [InlineData("double[] d = new double[1]; d[0] = 3; System.out.println(d[0] / 2);", "1.5\n")]
+    [InlineData("String[] s = { \"a\" }; s[0] += 1; System.out.println(s[0]);", "a1\n")]
+    [InlineData("int[] a = { 1, 0 }; a[a[1]] += 5; System.out.println(a[0]);", "6\n")]
+    [InlineData("int[] a = { 3, 1, 2 }; int s = 0; for (int i = 0; i < a.length; i++) { s += a[i]; } System.out.println(s);", "6\n")]
+    [InlineData("int[] a = { 3, 1, 2 }; for (int i = 0; i < a.length; i++) { for (int j = 0; j + 1 < a.length - i; j++) { if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; } } } System.out.print(a[0]); System.out.print(a[1]); System.out.print(a[2]);", "123")]
+    [InlineData("for (int i = 0; i < 2; i++) { int[] a = new int[1]; a[0]++; System.out.print(a[0]); }", "11")]
     public void Run_ArrayProgram_ProducesExpectedOutput(string source, string expected)
     {
         Assert.Equal(expected, Output(source));
     }
 
     [Theory]
-    [InlineData("int[] a = new int[0];", "0")]
     [InlineData("int n = -3; int[] a = new int[n];", "-3")]
     [InlineData("int[] a = new int[101];", "101")]
     public void Run_BadLength_FailsWithTheLength(string source, string length)
@@ -100,13 +108,13 @@ public sealed class ArrayTests
     [InlineData("a[-1] = 1;", -1)]
     [InlineData("a[3] += 1;", 3)]
     [InlineData("a[5]++;", 5)]
-    [InlineData("print(a[3]);", 3)]
+    [InlineData("System.out.println(a[3]);", 3)]
     public void Run_IndexOutsideTheArray_FailsAndKeepsTheArray(string statement, int index)
     {
         var state = Run($"int[] a = {{ 1, 2, 3 }};\n{statement}");
 
         Assert.Equal(DiagnosticCodes.IndexOutOfRange, state.Error!.Code);
-        Assert.Equal($"Index {index} is outside the array 'a' of length 3.", state.Error.Message);
+        Assert.Equal($"ArrayIndexOutOfBoundsException: Index {index} is outside the array 'a' of length 3.", state.Error.Message);
         Assert.Equal("Valid indexes are 0 to 2.", state.Error.Suggestion);
         Assert.Equal(2, state.NextLine);
         Assert.Equal("{ 1, 2, 3 }", Array(state, "a").ToText());
@@ -119,9 +127,9 @@ public sealed class ArrayTests
     [InlineData("int[] a = new int[2]; int v; a[0] = v;")]
     [InlineData("int n; int[] a = new int[n];")]
     [InlineData("int v; int[] a = { 1, v };")]
-    public void Run_UnassignedValueInAnArrayStatement_Fails(string source)
+    public void Compile_UnassignedValueInAnArrayStatement_IsReported(string source)
     {
-        Assert.Equal(DiagnosticCodes.UnassignedVariable, Run(source).Error!.Code);
+        Assert.Equal(DiagnosticCodes.NotInitialized, Assert.Single(Wrapped.Compile(source).Diagnostics).Code);
     }
 
     [Fact]
@@ -141,12 +149,12 @@ public sealed class ArrayTests
 
     [Theory]
     [InlineData("int s = a[2] + a[0] + a[2];", "a2 a0")]
-    [InlineData("bool b = false && a[1] > 0;", "")]
-    [InlineData("int n = a.Length;", "")]
+    [InlineData("boolean b = false && a[1] > 0;", "")]
+    [InlineData("int n = a.length;", "")]
     [InlineData("a[1] = 7;", "")]
     [InlineData("a[1] += 7;", "a1")]
     [InlineData("a[a[0]] = a[2];", "a0 a2")]
-    [InlineData("print(a[1]);", "a1")]
+    [InlineData("System.out.println(a[1]);", "a1")]
     [InlineData("if (a[0] > a[1]) { }", "a0 a1")]
     [InlineData("int[] copy = { a[2] };", "a2")]
     public void Step_Statement_RecordsTheElementsItRead(string statement, string reads)
@@ -162,7 +170,7 @@ public sealed class ArrayTests
     [Fact]
     public void Step_AfterAStepThatRead_ForgetsTheReads()
     {
-        var session = TestPrograms.Debug("int[] a = { 1 };\nprint(a[0]);\nprint(1);");
+        var session = TestPrograms.Debug("int[] a = { 1 };\nSystem.out.println(a[0]);\nSystem.out.println(1);");
         session.StepForward();
         session.StepForward();
 

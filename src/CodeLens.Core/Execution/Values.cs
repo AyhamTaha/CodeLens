@@ -13,18 +13,32 @@ public abstract record Value
     /// <summary>The text that print would show.</summary>
     public abstract string ToText();
 
-    /// <summary>What new array elements start as.</summary>
+    /// <summary>What new array elements start as, as in Java.</summary>
     public static Value DefaultOf(ScalarType type) => type switch
     {
         ScalarType.Int => new IntValue(0),
         ScalarType.Double => new DoubleValue(0),
         ScalarType.Bool => new BoolValue(false),
-        _ => new StringValue(string.Empty)
+        _ => NullValue.Instance
     };
 
-    /// <summary>Applies the only implicit conversion: int to double.</summary>
-    public Value WidenTo(ScalarType target) =>
-        this is IntValue number && target == ScalarType.Double ? new DoubleValue(number.Number) : this;
+    /// <summary>
+    /// The value as stored in a variable of the target type: an int widens to double. A double
+    /// reaches an int only through a compound assignment such as +=, which casts as Java does.
+    /// </summary>
+    public Value ConvertTo(ScalarType target) => (this, target) switch
+    {
+        (IntValue number, ScalarType.Double) => new DoubleValue(number.Number),
+        (DoubleValue number, ScalarType.Int) => new IntValue(ToIntAsJava(number.Number)),
+        _ => this
+    };
+
+    /// <summary>Java's (int) of a double: the fraction is dropped, the extremes are the limits, NaN is 0.</summary>
+    private static int ToIntAsJava(double number) =>
+        double.IsNaN(number) ? 0
+        : number >= int.MaxValue ? int.MaxValue
+        : number <= int.MinValue ? int.MinValue
+        : (int)number;
 }
 
 public sealed record IntValue(int Number) : Value
@@ -38,7 +52,7 @@ public sealed record DoubleValue(double Number) : Value
 {
     public override TypeSymbol Type => TypeSymbol.Double;
 
-    public override string ToText() => Number.ToString(CultureInfo.InvariantCulture);
+    public override string ToText() => JavaDouble.ToText(Number);
 }
 
 public sealed record BoolValue(bool Truth) : Value
@@ -53,6 +67,20 @@ public sealed record StringValue(string Text) : Value
     public override TypeSymbol Type => TypeSymbol.String;
 
     public override string ToText() => Text;
+}
+
+/// <summary>What the elements of a new String array hold in Java.</summary>
+public sealed record NullValue : Value
+{
+    private NullValue()
+    {
+    }
+
+    public static NullValue Instance { get; } = new();
+
+    public override TypeSymbol Type => TypeSymbol.String;
+
+    public override string ToText() => "null";
 }
 
 public sealed record ArrayValue(ScalarType ElementType, ImmutableList<Value> Elements) : Value

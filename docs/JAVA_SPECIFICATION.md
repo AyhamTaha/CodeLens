@@ -1,8 +1,8 @@
-# CodeLens Java subset (draft, waiting for approval)
+# CodeLens Java subset
 
-> **Nothing in this document is implemented yet.** The running application still uses
-> [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md). When approved, this document replaces it
-> stage by stage.
+> **Approved on 2026-12-03. Stage 1 (section 2) is implemented.** Stages 2 and 3 are not yet.
+> This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
+> the earlier teaching language and is kept for history.
 
 CodeLens runs **a subset of Java** for a first programming course. The rule: a program CodeLens
 accepts behaves as it does in Java 21, except for the limits and the differences listed in
@@ -91,11 +91,17 @@ arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characte
 
 | CodeLens | Java |
 |---|---|
-| stops at the limits above; arrays have 0 to 100 elements | limited by memory |
-| bodies need braces | single statements are allowed |
-| an input call must be the whole right-hand side | may appear inside any expression |
+| stops at the limits above; arrays have 0 to 100 elements; a typed line has at most 1,000 characters | limited by memory |
+| bodies need braces; a block or `;` on its own is rejected | allowed |
+| an input call must be the whole right-hand side, so `input.nextLine();` and `input.close();` on their own are rejected | allowed |
+| one Scanner, created from `System.in` | any number, from many sources |
+| `nextInt` and `nextDouble` reject digit grouping such as `1,000` | accepted, depending on the computer's region |
+| one variable per declaration | `int a, b;` is allowed |
+| a `final` variable needs its value where it is declared | may be given later |
+| a decimal number needs digits on both sides of the dot; a whole number cannot start with `0` | `.5` and `5.` are allowed; a leading `0` means octal |
 | stages 1 and 2 reject `==` and `!=` between strings, and array assignment | compare or copy references |
-| a variable cannot be named like a CodeLens-reserved type (`Scanner`, `String`, `Math`, `System`) | some are allowed |
+| a variable cannot be named `Scanner`, `String`, `Math` or `System` | some are allowed |
+| exception messages are worded for beginners, after Java's exception name | Java's own text and stack trace |
 
 ## 9. Not planned
 
@@ -105,6 +111,12 @@ two-dimensional arrays (can be added if the course needs them), files and thread
 
 ## 10. How we will check it
 
-A set of whole programs with fixed input, written by the project. A developer test compiles and
-runs them with the installed JDK and compares the output with CodeLens. This runs only those
-fixed files, never text typed into CodeLens, and it is skipped unless switched on.
+`JdkComparisonTests` holds whole programs with fixed input, written by the project: every
+example, exercise and guide sample, and programs for the cases in section 5. It runs each with the
+installed JDK and with CodeLens and compares the output, and checks that Java also refuses the
+programs CodeLens refuses for a Java rule. It runs only those fixed programs, never text typed into
+CodeLens, and is skipped unless switched on:
+
+```powershell
+$env:CODELENS_JDK_TESTS = "1"; dotnet test tests/CodeLens.Web.Tests; Remove-Item Env:CODELENS_JDK_TESTS
+```

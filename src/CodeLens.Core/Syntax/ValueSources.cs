@@ -8,8 +8,9 @@ namespace CodeLens.Core.Syntax;
 /// </summary>
 public abstract record ValueSource(SourceSpan Span) : SyntaxNode(Span);
 
-/// <summary>A call such as readInt(). The program may pause here waiting for the user.</summary>
-public sealed record InputSource(ScalarType Type, SourceSpan Span) : ValueSource(Span);
+/// <summary>A Scanner call such as input.nextInt(). The program may pause here waiting for the user.</summary>
+public sealed record InputSource(ScannerMethod Method, string Scanner, SourceSpan ScannerSpan, SourceSpan Span)
+    : ValueSource(Span);
 
 public sealed record NewArraySource(ScalarType ElementType, Expression Length, SourceSpan Span) : ValueSource(Span);
 

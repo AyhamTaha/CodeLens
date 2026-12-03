@@ -1,5 +1,8 @@
 # Final code review and security review (Milestone 12)
 
+> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
+> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
+
 ## Scope and method
 
 The engine and interface source was read through, and the engine was probed with hostile

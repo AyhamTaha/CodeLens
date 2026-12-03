@@ -1,4 +1,5 @@
 using System.Globalization;
+using CodeLens.Core.Semantics;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Tests.Parsing;
@@ -16,7 +17,9 @@ internal static class AstPrinter
             : $"(decl {Type(s.Type)} {s.Name} {Value(s.Initializer)})",
         AssignmentStatement s => $"({Assignment(s.Operator)} {Target(s.Target)} {Value(s.Value)})",
         IncrementStatement s => $"({(s.IsDecrement ? "--" : "++")} {Target(s.Target)})",
-        OutputStatement s => $"({(s.AppendsNewLine ? "print" : "write")} {Value(s.Value)})",
+        OutputStatement s => $"({(s.AppendsNewLine ? "print" : "write")} {(s.Value is null ? "_" : Value(s.Value))})",
+        ScannerStatement s => $"(scanner {s.Name})",
+        DoWhileStatement s => $"(do {Statement(s.Body)} {Value(s.Condition)})",
         IfStatement s => s.Else is null
             ? $"(if {Value(s.Condition)} {Statement(s.Then)})"
             : $"(if {Value(s.Condition)} {Statement(s.Then)} {Statement(s.Else)})",
@@ -31,8 +34,7 @@ internal static class AstPrinter
 
     private static string Optional(Statement? statement) => statement is null ? "_" : Statement(statement);
 
-    private static string Type(TypeSyntax type) =>
-        type.Element.ToString().ToLowerInvariant() + (type.IsArray ? "[]" : string.Empty);
+    private static string Type(TypeSyntax type) => new TypeSymbol(type.Element, type.IsArray).ToString();
 
     private static string Target(AssignmentTarget target) =>
         target.Index is null ? target.Name : $"(index {target.Name} {Value(target.Index)})";
@@ -48,8 +50,15 @@ internal static class AstPrinter
         BinaryExpression e => $"({Binary(e.Operator)} {Value(e.Left)} {Value(e.Right)})",
         IndexExpression e => $"(index {e.ArrayName} {Value(e.Index)})",
         LengthExpression e => $"(length {e.ArrayName})",
-        InputSource s => $"(read {s.Type.ToString().ToLowerInvariant()})",
-        NewArraySource s => $"(new {s.ElementType.ToString().ToLowerInvariant()} {Value(s.Length)})",
+        InputSource s => "(read " + s.Method switch
+        {
+            ScannerMethod.NextInt => "int",
+            ScannerMethod.NextDouble => "double",
+            ScannerMethod.NextBoolean => "boolean",
+            ScannerMethod.Next => "word",
+            _ => "String"
+        } + ")",
+        NewArraySource s => $"(new {new TypeSymbol(s.ElementType)} {Value(s.Length)})",
         ArrayListSource s => "(list " + string.Join(' ', s.Elements.Select(Value)) + ")",
         _ => throw new InvalidOperationException(value.GetType().Name)
     };

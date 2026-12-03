@@ -5,6 +5,7 @@ public enum ControlKind
     If,
     While,
     For,
+    DoWhile,
     Break,
     Continue
 }

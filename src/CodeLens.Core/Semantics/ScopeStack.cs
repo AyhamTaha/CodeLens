@@ -6,7 +6,7 @@ namespace CodeLens.Core.Semantics;
 /// </summary>
 internal sealed class ScopeStack
 {
-    private readonly List<Dictionary<string, TypeSymbol>> _scopes = [new(StringComparer.Ordinal)];
+    private readonly List<Dictionary<string, Symbol>> _scopes = [new(StringComparer.Ordinal)];
 
     private readonly HashSet<string> _ended = new(StringComparer.Ordinal);
 
@@ -23,20 +23,20 @@ internal sealed class ScopeStack
     /// <summary>True if some block that is now closed declared the name.</summary>
     public bool WasDeclaredInEndedBlock(string name) => _ended.Contains(name);
 
-    public TypeSymbol? Find(string name)
+    public Symbol? Find(string name)
     {
         for (var i = _scopes.Count - 1; i >= 0; i--)
         {
-            if (_scopes[i].TryGetValue(name, out var type))
+            if (_scopes[i].TryGetValue(name, out var symbol))
             {
-                return type;
+                return symbol;
             }
         }
 
         return null;
     }
 
-    /// <summary>Returns false when the name is already visible; CodeLens does not allow shadowing.</summary>
-    public bool TryDeclare(string name, TypeSymbol type) =>
-        Find(name) is null && _scopes[^1].TryAdd(name, type);
+    /// <summary>Returns false when the name is already visible; like Java, a local name cannot be hidden.</summary>
+    public bool TryDeclare(string name, Symbol symbol) =>
+        Find(name) is null && _scopes[^1].TryAdd(name, symbol);
 }

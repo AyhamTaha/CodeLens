@@ -9,30 +9,34 @@ public sealed partial class Parser
 {
     private int _expressionNesting;
 
-    private static bool IsInputKeyword(TokenKind kind) => kind is
-        TokenKind.ReadIntKeyword or TokenKind.ReadDoubleKeyword or
-        TokenKind.ReadBoolKeyword or TokenKind.ReadStringKeyword;
+    private static readonly Dictionary<string, ScannerMethod> ScannerMethods = new(StringComparer.Ordinal)
+    {
+        ["nextInt"] = ScannerMethod.NextInt,
+        ["nextDouble"] = ScannerMethod.NextDouble,
+        ["nextBoolean"] = ScannerMethod.NextBoolean,
+        ["next"] = ScannerMethod.Next,
+        ["nextLine"] = ScannerMethod.NextLine
+    };
 
     private static bool IsBinaryOperator(TokenKind kind) =>
         kind is >= TokenKind.Plus and <= TokenKind.PipePipe && kind != TokenKind.Bang;
 
+    /// <summary>True at "name.nextInt(" and its relatives.</summary>
+    private bool AtScannerCall() =>
+        Current.Kind == TokenKind.Identifier && Next.Kind == TokenKind.Dot &&
+        ScannerMethods.ContainsKey(Ahead(2).Text) && Ahead(3).Kind == TokenKind.LeftParen;
+
     private SyntaxErrorException MisplacedInput() =>
         Fail(DiagnosticCodes.MisplacedInput, "Input must be the whole right-hand side of '='.",
-            suggestion: "Read into a variable first, for example: int n = readInt();");
+            suggestion: "Read into a variable first, for example: int n = input.nextInt();");
 
-    private ValueSource ParseInputOrExpression() =>
-        IsInputKeyword(Current.Kind) ? ParseInput() : ParseExpression();
+    private ValueSource ParseInputOrExpression() => AtScannerCall() ? ParseInput() : ParseExpression();
 
     private InputSource ParseInput()
     {
-        var keyword = Advance();
-        var type = keyword.Kind switch
-        {
-            TokenKind.ReadIntKeyword => ScalarType.Int,
-            TokenKind.ReadDoubleKeyword => ScalarType.Double,
-            TokenKind.ReadBoolKeyword => ScalarType.Bool,
-            _ => ScalarType.String
-        };
+        var scanner = Advance();
+        Advance(); // the dot
+        var method = ScannerMethods[Advance().Text];
 
         Expect(TokenKind.LeftParen, "(");
         var close = Expect(TokenKind.RightParen, ")");
@@ -42,7 +46,7 @@ public sealed partial class Parser
             throw MisplacedInput();
         }
 
-        return new InputSource(type, keyword.Span.Through(close.Span));
+        return new InputSource(method, scanner.Text, scanner.Span, scanner.Span.Through(close.Span));
     }
 
     // One method per precedence level, lowest first.
@@ -176,12 +180,11 @@ public sealed partial class Parser
                 throw Fail(DiagnosticCodes.NotSupported, "Arrays can only be created where they are declared.",
                     suggestion: "For example: int[] a = new int[5];");
 
-            default:
-                if (IsInputKeyword(token.Kind))
-                {
-                    throw MisplacedInput();
-                }
+            case TokenKind.PlusPlus or TokenKind.MinusMinus:
+                throw Fail(DiagnosticCodes.NotSupported, $"'{token.Text}' cannot be used inside an expression.",
+                    suggestion: "Put it on its own line.");
 
+            default:
                 throw Fail(DiagnosticCodes.ExpectedExpression, "Expected a value here.",
                     suggestion: AdviceForMissingValue());
         }
@@ -199,10 +202,10 @@ public sealed partial class Parser
     {
         var open = Advance();
         if (Current.Kind is TokenKind.IntKeyword or TokenKind.DoubleKeyword or
-            TokenKind.BoolKeyword or TokenKind.StringKeyword)
+            TokenKind.BooleanKeyword or TokenKind.StringKeyword)
         {
-            throw Fail(DiagnosticCodes.NotSupported, "Casts are not supported in CodeLens.",
-                suggestion: "There are no casts. An int can be stored in a double directly.");
+            throw Fail(DiagnosticCodes.NotSupported, "Casts are not supported yet.",
+                suggestion: "Casts come in a later stage. An int can be stored in a double directly.");
         }
 
         var inner = ParseExpression();
@@ -217,9 +220,26 @@ public sealed partial class Parser
 
     private Expression ParseNameExpression()
     {
+        if (AtScannerCall())
+        {
+            throw MisplacedInput();
+        }
+
         if (Next.Kind == TokenKind.LeftParen)
         {
-            throw FunctionsNotSupported(Current);
+            throw MethodsNotSupported(Current);
+        }
+
+        if (Current.Text == "null")
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "'null' is not supported yet.",
+                suggestion: "Use empty text \"\" instead.");
+        }
+
+        if (Current.Text is "Math" or "System" or "Integer")
+        {
+            throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used in a value yet.",
+                suggestion: Current.Text == "Math" ? "Math methods come in a later stage." : "Remove it.");
         }
 
         var name = Advance();
@@ -234,23 +254,25 @@ public sealed partial class Parser
         }
         else if (Match(TokenKind.Dot))
         {
-            if (Current is not { Kind: TokenKind.Identifier, Text: "Length" })
+            if (Current is not { Kind: TokenKind.Identifier, Text: "length" })
             {
-                throw Fail(DiagnosticCodes.NotSupported, "Only '.Length' is supported after a name.",
+                throw Fail(DiagnosticCodes.NotSupported, "Only '.length' of an array is supported after a name.",
                     suggestion: Current.Text switch
                     {
                         var member when member.Equals("length", StringComparison.OrdinalIgnoreCase) =>
-                            "Write Length with a capital L.",
-                        "ToString" => $"To turn a value into text, join it to text: \"\" + {name.Text}",
-                        _ => "Names have no methods. Only arrays have .Length."
+                            "Write length in small letters.",
+                        "equals" or "charAt" or "substring" => "String methods come in a later stage.",
+                        var member when member.Equals("toString", StringComparison.OrdinalIgnoreCase) =>
+                            $"To turn a value into text, join it to text: \"\" + {name.Text}",
+                        _ => "Only arrays have .length for now."
                     });
             }
 
             result = new LengthExpression(name.Text, name.Span.Through(Advance().Span));
             if (Current.Kind == TokenKind.LeftParen)
             {
-                throw Fail(DiagnosticCodes.NotSupported, "'.Length' is not a function.",
-                    suggestion: $"Write {name.Text}.Length without parentheses.");
+                throw Fail(DiagnosticCodes.NotSupported, "The length of an array is not a method.",
+                    suggestion: $"Write {name.Text}.length without parentheses.");
             }
         }
         else

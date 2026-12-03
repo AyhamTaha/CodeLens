@@ -1,5 +1,8 @@
 # CodeLens: project explanation
 
+> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
+> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
+
 ## 1. The problem
 
 A beginner reads a program as text, but a computer runs it as a sequence of changes to memory.

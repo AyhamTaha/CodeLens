@@ -39,7 +39,7 @@
         <ArrayPanel Arrays="View.Arrays" />
     </div>
     <OutputConsole Output="@View.Output" Announce="!Controller.CanPause" />
-    <InputPanel Request="View.Input" History="View.InputHistory" OnSubmit="Controller.SubmitInputAsync" />
+    <InputPanel Request="View.Input" History="View.InputHistory" LeftOnLine="@View.LeftOnLine" OnSubmit="Controller.SubmitInputAsync" />
 </div>
 
 @code {

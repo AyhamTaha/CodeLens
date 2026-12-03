@@ -7,10 +7,10 @@ public sealed class DebugSessionTests
 {
     private const string Program = """
         int x = 1;
-        print("a");
+        System.out.println("a");
         x = 5;
-        string s = "new";
-        print(x);
+        String s = "new";
+        System.out.println(x);
         """;
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class DebugSessionTests
         session.RunToEnd();
 
         session.StepBack();
-        Assert.Equal("Paused next=5 [int x=5, string s=new] out=\"a\\n\"", session.Current.Describe());
+        Assert.Equal("Paused next=5 [int x=5, String s=new] out=\"a\\n\"", session.Current.Describe());
         session.StepBack();
         Assert.Equal("Paused next=4 [int x=5] out=\"a\\n\"", session.Current.Describe());
         session.StepBack();
@@ -89,7 +89,7 @@ public sealed class DebugSessionTests
     [Fact]
     public void StepBack_FromARuntimeError_RemovesTheError()
     {
-        var session = TestPrograms.Debug("int d = 0;\nprint(1 / d);");
+        var session = TestPrograms.Debug("int d = 0;\nSystem.out.println(1 / d);");
         session.RunToEnd();
         Assert.Equal(ExecutionStatus.Faulted, session.Current.Status);
         Assert.False(session.CanStepForward);
@@ -105,7 +105,7 @@ public sealed class DebugSessionTests
     [Fact]
     public void StepForward_AfterTheEnd_DoesNotGrowTheHistory()
     {
-        var session = TestPrograms.Debug("print(1);");
+        var session = TestPrograms.Debug("System.out.println(1);");
         session.RunToEnd();
         var length = session.HistoryLength;
 

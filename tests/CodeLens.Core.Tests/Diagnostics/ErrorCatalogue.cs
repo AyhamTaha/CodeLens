@@ -2,6 +2,7 @@ using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Diagnostics;
 
@@ -14,7 +15,7 @@ internal sealed record CatalogueEntry(string Name, string Source, string Code, s
     /// <summary>The problems a student would see: all from checking, or the one that stops the run.</summary>
     public IReadOnlyList<Diagnostic> Produce()
     {
-        var compiled = Compiler.Compile(Source);
+        var compiled = Wrapped.Compile(Source);
         if (compiled.Program is null)
         {
             return compiled.Diagnostics;
@@ -29,10 +30,11 @@ internal sealed record CatalogueEntry(string Name, string Source, string Code, s
         if (Input is not null)
         {
             session.SubmitInput(Input);
-            return session.Current.Pending?.Rejection is { } rejection ? [rejection] : [];
         }
 
-        return session.Current.Error is { } error ? [error] : [];
+        // A line that is not accepted leaves the program waiting; a wrong one stops it.
+        var problem = session.Current.Pending?.Rejection ?? session.Current.Error;
+        return problem is null ? [] : [problem];
     }
 }
 
@@ -47,110 +49,113 @@ internal static class ErrorCatalogue
         // Reading characters
         new("Power operator", "int x = 2 ^ 2;", "CL1001", "no power operator"),
         new("Pascal-style assignment", "x := 1;", "CL1001", "Use = to assign"),
-        new("Missing closing quote", "print(\"a);", "CL1002", "Add \""),
-        new("Unknown escape", "print(\"a\\q\");", "CL1003", "\\n"),
+        new("Missing closing quote", "System.out.println(\"a);", "CL1002", "Add \""),
+        new("Unknown escape", "System.out.println(\"a\\q\");", "CL1003", "\\n"),
         new("Unclosed comment", "/* open", "CL1004", "*/"),
-        new("Huge number", "print(99999999999999999999);", "CL1005", "smaller number"),
-        new("Very long name", $"int {new string('a', 65)} = 1;", "CL1006", "shorter name"),
-        new("Single quotes", "print('a');", "CL1007", "double quotes"),
+        new("Huge number", "System.out.println(99999999999999999999);", "CL1005", "smaller number"),
+        new("Very long name", $"int {new String('a', 65)} = 1;", "CL1006", "shorter name"),
+        new("Single quotes", "System.out.println('a');", "CL1007", "double quotes"),
         new("Program too long", "//" + new string('x', 10_000), "CL1008", "Shorten"),
-        new("Text literal too long", $"print(\"{new string('x', 1001)}\");", "CL1009", "shorter"),
+        new("Text literal too long", $"System.out.println(\"{new String('x', 1001)}\");", "CL1009", "shorter"),
 
         // Grammar
-        new("Missing semicolon", "int x = 5\nprint(x);", "CL2001", "End the statement with ;"),
+        new("No class around the code", "class Main { }", "CL2011", "public static void main"),
+        new("Missing semicolon", "int x = 5\nSystem.out.println(x);", "CL2001", "End the statement with ;"),
         new("Condition without parentheses", "int x = 5;\nif x > 0 { }", "CL2001", "parentheses"),
-        new("The word and", "bool a = true;\nif (a and a) { }", "CL2001", "&&"),
-        new("The word or", "bool a = true;\nif (a or a) { }", "CL2001", "||"),
-        new("The word not", "bool a = true;\nif (not a) { }", "CL2001", "Write ! for not"),
+        new("The word and", "boolean a = true;\nif (a and a) { }", "CL2001", "&&"),
+        new("The word or", "boolean a = true;\nif (a or a) { }", "CL2001", "||"),
+        new("The word not", "boolean a = true;\nif (not a) { }", "CL2001", "Write ! for not"),
         new("= in a condition", "int x = 1;\nif (x = 1) { }", "CL2001", "=="),
         new("Missing )", "if (true {\n}", "CL2001", "matching )"),
-        new("Missing }", "while (true) {\nprint(1);", "CL2001", "matching }"),
+        new("Missing }", "while (true) {\nSystem.out.println(1);", "CL2001", "closing }"),
         new("Square brackets for a list", "int[] a = [1, 2];", "CL2002", "{ 1, 2 }"),
         new("=+ instead of +=", "int x = 1;\nx =+ 1;", "CL2002", "+="),
         new("=> instead of >=", "int x = 1;\nx => 3;", "CL2002", ">="),
-        new("Missing value", "print(1 + );", "CL2002", "variable name"),
-        new("Extra }", "}", "CL2003", "no {"),
+        new("Missing value", "System.out.println(1 + );", "CL2002", "variable name"),
+        new("A } too many", "}", "CL2011", "too many"),
         new("Double semicolon", "int x = 5;;", "CL2003", "extra ;"),
         new("else on its own", "else { }", "CL2003", "after the }"),
-        new("Body without braces", "if (true)\n    print(1);", "CL2004", "between { and }"),
+        new("Body without braces", "if (true)\n    System.out.println(1);", "CL2004", "between { and }"),
         new("Semicolon after a condition", "if (true); { }", "CL2004", "Remove the ;"),
         new("The word then", "if (1 == 1) then { }", "CL2004", "no 'then'"),
         new("else with a condition", "if (true) { } else (false) { }", "CL2004", "else if"),
-        new("Input inside a calculation", "int s = readInt() + 1;", "CL2005", "Read into a variable"),
-        new("var", "var x = 1;", "CL2006", "int, double, bool or string"),
-        new("Capital String", "String s = \"a\";", "CL2006", "Write string"),
-        new("boolean", "boolean b = true;", "CL2006", "Write bool"),
+        new("Input inside a calculation", "int s = input.nextInt() + 1;", "CL2005", "Read into a variable"),
+        new("var", "var x = 1;", "CL2006", "int, double, boolean or String"),
+        new("Small-letter string", "string s = \"a\";", "CL2006", "Write String"),
+        new("bool", "bool b = true;", "CL2006", "Write boolean"),
         new("float", "float f = 1.5;", "CL2006", "Use double"),
-        new("foreach", "foreach (int x in a) { }", "CL2006", "for loop"),
-        new("Defining a function", "def f()", "CL2006", "no functions"),
-        new("Capital Print", "Print(1);", "CL2006", "Did you mean print"),
-        new("println", "println(1);", "CL2006", "print(value)"),
-        new("Capital ReadInt", "int n = ReadInt();", "CL2006", "Did you mean readInt"),
-        new("ReadLine", "int n = ReadLine();", "CL2006", "readInt()"),
+        new("For-each loop", "int[] a = { 1 };\nfor (int x : a) { }", "CL1001", "Count with an index"),
+        new("Defining a function", "def f()", "CL2006", "in main"),
+        new("Capital If", "If (true) { }", "CL2006", "Did you mean if"),
+        new("println", "println(1);", "CL2006", "System.out.println(value)"),
+        new("Reading without a Scanner", "int n = nextInt();", "CL2006", "input.nextInt()"),
         new("elif", "int x = 0;\nif (x > 0) { } elif (x < 0) { }", "CL2006", "else if"),
-        new("Calling an unknown function", "sqrt(4);", "CL2006", "no functions"),
-        new("Console.WriteLine", "Console.WriteLine(1);", "CL2006", "print(value)"),
-        new("System.out.println", "System.out.println(1);", "CL2006", "print(value)"),
-        new("Length with parentheses", "int[] a = { 1 };\nprint(a.Length());", "CL2006", "without parentheses"),
-        new("ToString", "int x = 1;\nprint(x.ToString());", "CL2006", "\"\" + x"),
+        new("Calling an unknown function", "sqrt(4);", "CL2006", "in main"),
+        new("Console.WriteLine", "Console.WriteLine(1);", "CL2006", "System.out.println(value)"),
+        new("printf", "System.out.printf(\"%d\", 1);", "CL2006", "System.out.println"),
+        new("Length with parentheses", "int[] a = { 1 };\nSystem.out.println(a.length());", "CL2006", "without parentheses"),
+        new("ToString", "int x = 1;\nSystem.out.println(x.ToString());", "CL2006", "\"\" + x"),
         new("Commas in a for header", "for (int i = 0, i < 3, i++) { }", "CL2006", "separated by ;"),
-        new("Cast", "int x = (int) 2.5;", "CL2006", "no casts"),
-        new("Block on its own", "{ print(1); }", "CL2006", "Blocks belong"),
+        new("Cast", "int x = (int) 2.5;", "CL2006", "Casts come"),
+        new("Block on its own", "{ System.out.println(1); }", "CL2006", "Blocks belong"),
         new("Two-dimensional array", "int[][] g;", "CL2006", "one pair of brackets"),
         new("Brackets after the name", "int a[] = new int[1];", "CL2006", "int[] a"),
-        new("++ before the name", "int x = 1;\n++x;", "CL2006", "x++;"),
         new("++ inside an expression", "int x = 1;\nint y = x++;", "CL2006", "own line"),
-        new("Empty array list", "int[] a = { };", "CL2006", "{ 1, 2 }"),
+        new("new together with a list", "int[] a = new int[] { 1 };", "CL2006", "{ ... }"),
         new("A value on its own", "int x = 1;\nx;", "CL2007", "Assign"),
         new("Reserved word as a name", "int if = 1;", "CL2008", "different name"),
-        new("Number too large for int", "print(3000000000);", "CL2009", "smaller number"),
-        new("Nested too deeply", $"print({new string('(', 70)}1{new string(')', 70)});", "CL2010", "Split"),
+        new("Number too large for int", "System.out.println(3000000000);", "CL2009", "smaller number"),
+        new("Nested too deeply", $"System.out.println({new String('(', 70)}1{new String(')', 70)});", "CL2010", "Split"),
 
         // Names and types
         new("Misspelled name", "int total = 0;\ntotl += 1;", "CL3001", "Did you mean 'total'"),
-        new("Used after its block", "if (true) {\n    int y = 1;\n}\nprint(y);", "CL3001", "inside a block"),
-        new("Capital True", "bool b = True;", "CL3001", "small letters"),
-        new("Never declared", "print(hello);", "CL3001", "Declare it"),
+        new("Used after its block", "if (true) {\n    int y = 1;\n}\nSystem.out.println(y);", "CL3001", "inside a block"),
+        new("Capital True", "boolean b = True;", "CL3001", "small letters"),
+        new("Never declared", "System.out.println(hello);", "CL3001", "Declare it"),
         new("Declared twice", "int x = 1;\nint x = 2;", "CL3002", "without writing the type"),
         new("Quoted number", "int x = \"5\";", "CL3003", "Remove the quotes"),
-        new("Number into text", "string s = 5;", "CL3003", "\"\" + "),
+        new("Number into text", "String s = 5;", "CL3003", "\"\" + "),
         new("Decimal into int", "int x = 2.5;", "CL3003", "double variable"),
-        new("Number into bool", "bool b = 1;", "CL3003", "true, false"),
-        new("bool into int", "int x = true;", "CL3003", "bool variable"),
+        new("Number into boolean", "boolean b = 1;", "CL3003", "true, false"),
+        new("boolean into int", "int x = true;", "CL3003", "boolean variable"),
         new("List into a single value", "int x = { 1 };", "CL3003", "int[]"),
-        new("&& with numbers", "bool b = 1 && 2;", "CL3004", "true or false"),
-        new("Ordering text", "bool b = \"a\" < \"b\";", "CL3004", "Only numbers"),
-        new("Comparing different types", "bool b = 1 == \"1\";", "CL3004", "same type"),
-        new("Arithmetic on bool", "int x = true * 2;", "CL3004", "joins text"),
-        new("Minus on bool", "print(-true);", "CL3004", "Only numbers"),
-        new("! on a number", "print(!1);", "CL3004", "true or false"),
-        new("++ on bool", "bool b = true;\nb++;", "CL3004", "int or double"),
+        new("&& with numbers", "boolean b = 1 && 2;", "CL3004", "true or false"),
+        new("Ordering text", "boolean b = \"a\" < \"b\";", "CL3004", "Only numbers"),
+        new("Comparing different types", "boolean b = 1 == \"1\";", "CL3004", "same type"),
+        new("Arithmetic on boolean", "int x = true * 2;", "CL3004", "joins text"),
+        new("Minus on boolean", "System.out.println(-true);", "CL3004", "Only numbers"),
+        new("! on a number", "System.out.println(!1);", "CL3004", "true or false"),
+        new("++ on boolean", "boolean b = true;\nb++;", "CL3004", "int or double"),
         new("Number as a condition", "int x = 1;\nif (x) { }", "CL3005", "x > 0"),
-        new("Text as a condition", "string s = \"a\";\nif (s) { }", "CL3005", "s == \"yes\""),
+        new("Text as a condition", "String s = \"a\";\nif (s) { }", "CL3005", "must be true or false"),
         new("break outside a loop", "break;", "CL3006", "inside the braces"),
-        new("Printing a whole array", "int[] a = { 1 };\nprint(a);", "CL3007", "a[0]"),
+        new("Printing a whole array", "int[] a = { 1 };\nSystem.out.println(a);", "CL3007", "a[0]"),
         new("Array not created", "int[] a;", "CL3007", "new int[5]"),
-        new("Index on a single value", "int x = 1;\nprint(x[0]);", "CL3008", "Remove the brackets"),
-        new("Length of text", "string s = \"a\";\nprint(s.Length);", "CL3008", "no length"),
+        new("Index on a single value", "int x = 1;\nSystem.out.println(x[0]);", "CL3008", "Remove the brackets"),
+        new("Length of text", "String s = \"a\";\nSystem.out.println(s.length);", "CL3008", "length()"),
+
+        new("Changing a final variable", "final int max = 10;\nmax = 11;", "CL3009", "final"),
+        new("Value never given", "int x;\nSystem.out.println(x);", "CL3010", "on every path"),
+        new("Code after an endless loop", "while (true) { }\nSystem.out.println(1);", "CL3011", "loop"),
+        new("Scanner without the import",
+            "public class Main { public static void main(String[] args) { Scanner in = new Scanner(System.in); } }",
+            "CL3012", "import java.util.Scanner;"),
 
         // While running
-        new("Value never given", "int x;\nprint(x);", "CL4001", "Assign a value"),
-        new("Division by zero", "print(1 / 0);", "CL4002", "not zero"),
-        new("int overflow", "int x = 2147483647;\nx++;", "CL4003", "Use a double"),
-        new("double overflow", "double d = 1.0;\nwhile (true) {\n    d *= 1000000000000.0;\n}", "CL4003",
-            "keeps multiplying"),
-        new("Index outside the array", "int[] a = { 1, 2 };\nprint(a[2]);", "CL4004", "Valid indexes are 0 to 1"),
-        new("Index outside a one-element array", "int[] a = { 1 };\nprint(a[1]);", "CL4004", "The only valid index is 0"),
-        new("Text grows too long", "string s = \"0123456789\";\nwhile (true) {\n    s += s;\n}", "CL4005",
+        new("Division by zero", "int zero = 0;\nSystem.out.println(1 / zero);", "CL4002", "not zero"),
+        new("Index outside the array", "int[] a = { 1, 2 };\nSystem.out.println(a[2]);", "CL4004", "Valid indexes are 0 to 1"),
+        new("Index outside a one-element array", "int[] a = { 1 };\nSystem.out.println(a[1]);", "CL4004", "The only valid index is 0"),
+        new("Text grows too long", "String s = \"0123456789\";\nwhile (true) {\n    s += s;\n}", "CL4005",
             "keeps adding"),
         new("Endless loop", "while (true) { }", "CL4006", "loop"),
         new("Too much output",
-            "string s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {\n    s += s;\n}\nwhile (true) {\n    print(s);\n}",
+            "String s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {\n    s += s;\n}\nwhile (true) {\n    System.out.println(s);\n}",
             "CL4007", "prints more often"),
-        new("Array of no elements", "int[] a = new int[0];", "CL4008", "1 to 100"),
-        new("Input of the wrong kind", "int n = readInt();", "CL4009", "whole number", "ten"),
+        new("Array with a negative length", "int n = -1;\nint[] a = new int[n];", "CL4008", "0 to 100"),
+        new("Input of the wrong kind", "int n = input.nextInt();", "CL4009", "Reset", "ten"),
         new("Too much text stored",
-            "string s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {\n    s += s;\n}\nwhile (true) {\n    string copy = s;\n}",
-            "CL4010", "remembered")
+            "String s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {\n    s += s;\n}\nwhile (true) {\n    String copy = s;\n}",
+            "CL4010", "remembered"),
+        new("Empty line for a number", "int n = input.nextInt();", "CL4011", "send it", "")
     ];
 }

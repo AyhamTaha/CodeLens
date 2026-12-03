@@ -17,23 +17,24 @@ public sealed class Lexer(string source, ExecutionLimits limits)
     {
         ["int"] = TokenKind.IntKeyword,
         ["double"] = TokenKind.DoubleKeyword,
-        ["bool"] = TokenKind.BoolKeyword,
-        ["string"] = TokenKind.StringKeyword,
+        ["boolean"] = TokenKind.BooleanKeyword,
+        ["String"] = TokenKind.StringKeyword,
         ["if"] = TokenKind.IfKeyword,
         ["else"] = TokenKind.ElseKeyword,
         ["for"] = TokenKind.ForKeyword,
         ["while"] = TokenKind.WhileKeyword,
+        ["do"] = TokenKind.DoKeyword,
         ["break"] = TokenKind.BreakKeyword,
         ["continue"] = TokenKind.ContinueKeyword,
         ["true"] = TokenKind.TrueKeyword,
         ["false"] = TokenKind.FalseKeyword,
         ["new"] = TokenKind.NewKeyword,
-        ["print"] = TokenKind.PrintKeyword,
-        ["write"] = TokenKind.WriteKeyword,
-        ["readInt"] = TokenKind.ReadIntKeyword,
-        ["readDouble"] = TokenKind.ReadDoubleKeyword,
-        ["readBool"] = TokenKind.ReadBoolKeyword,
-        ["readString"] = TokenKind.ReadStringKeyword
+        ["final"] = TokenKind.FinalKeyword,
+        ["public"] = TokenKind.PublicKeyword,
+        ["static"] = TokenKind.StaticKeyword,
+        ["class"] = TokenKind.ClassKeyword,
+        ["void"] = TokenKind.VoidKeyword,
+        ["import"] = TokenKind.ImportKeyword
     };
 
     private readonly List<Token> _tokens = [];
@@ -245,7 +246,14 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         }
 
         var text = source[start.._position];
-        if (startsWithDot || endsWithDot)
+
+        // In Java a leading 0 makes a whole number octal: 010 is eight. Refused rather than misread.
+        if (!isDouble && !startsWithDot && !endsWithDot && !hasLetters && text.Length > 1 && text[0] == '0')
+        {
+            AddBad(start, DiagnosticCodes.InvalidNumber, $"'{Excerpt.Of(text)}' starts with 0.",
+                "Remove the leading 0. In Java it would mean a number written in base 8.");
+        }
+        else if (startsWithDot || endsWithDot)
         {
             AddBad(start, DiagnosticCodes.InvalidNumber, $"'{Excerpt.Of(text)}' is not a valid number.",
                 "Write digits on both sides of the dot, for example 0.5 or 3.0.");
@@ -305,6 +313,7 @@ public sealed class Lexer(string source, ExecutionLimits limits)
                 'n' => '\n',
                 't' => '\t',
                 '"' => '"',
+                '\'' => '\'',
                 '\\' => '\\',
                 _ => null
             };
@@ -358,7 +367,7 @@ public sealed class Lexer(string source, ExecutionLimits limits)
             _position++;
         }
 
-        AddBad(start, DiagnosticCodes.CharacterLiteral, "Single characters are not supported.",
+        AddBad(start, DiagnosticCodes.CharacterLiteral, "Single characters (char) are not supported yet.",
             "Use double quotes to write text.");
     }
 
@@ -414,9 +423,10 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         {
             "&" => "Use && for 'and'.",
             "|" => "Use || for 'or'.",
-            "?" => "The ?: operator is not supported. Use if and else.",
+            "?" => "The ?: operator is not supported yet. Use if and else.",
             "^" => "There is no power operator. Multiply instead, for example x * x.",
             ":" when Current == '=' => "Use = to assign.",
+            ":" => "A for-each loop is not supported yet. Count with an index: for (int i = 0; i < a.length; i++).",
             _ => "Remove this character."
         };
         AddBad(start, DiagnosticCodes.UnexpectedCharacter, $"'{text}' cannot be used here.", suggestion);

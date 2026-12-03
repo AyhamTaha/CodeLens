@@ -2,86 +2,114 @@ using System.Collections.Immutable;
 
 namespace CodeLens.Web.Library;
 
-/// <summary>The language guide. It summarizes docs/LANGUAGE_SPECIFICATION.md for students.</summary>
+/// <summary>The guide for students. It summarizes docs/JAVA_SPECIFICATION.md.</summary>
 public static class GuideContent
 {
     public static ImmutableArray<GuideSection> Sections { get; } =
     [
+        new("program", "The shape of a program",
+            [
+                "Statements are written inside main, which is inside a class. The program starts at the first " +
+                "line of main.",
+                "Every statement ends with ;. Braces { } group lines. Capital letters matter.",
+                "// starts a comment to the end of the line. /* ... */ is a comment that can span lines."
+            ],
+            JavaTemplate.Program("""
+            // Java runs these lines from top to bottom.
+            System.out.println("Hello");
+            """), []),
+
         new("variables", "Variables and types",
             [
-                "The types are int (whole numbers), double (numbers with decimals), bool (true or false) and string (text).",
-                "Declare a variable with its type. It can be given a value now or later; reading it before that is an error.",
+                "The types are int (whole numbers), double (numbers with decimals), boolean (true or false) " +
+                "and String (text).",
+                "Declare a variable with its type. It must have a value on every path before it is read.",
                 "An int can be stored in a double. There are no other automatic conversions.",
+                "final makes a variable that cannot be changed.",
                 "Types are checked before the program runs."
             ],
-            """
+            JavaTemplate.Program("""
             int count;
             count = 3;
             double price = 2.5;
-            bool open = true;
-            string label = "Total: ";
-            print(label + count * price);
-            print(open);
-            """, []),
+            boolean open = true;
+            final String LABEL = "Total: ";
+            System.out.println(LABEL + count * price);
+            System.out.println(open);
+            """), []),
 
         new("operators", "Operators",
             [
-                "Arithmetic: + - * / %. Dividing two int values drops the fraction. Dividing by zero is an error.",
+                "Arithmetic: + - * / %. Dividing two int values drops the fraction. Dividing an int by zero " +
+                "throws an exception.",
+                "An int that grows past its largest value wraps around to the smallest.",
                 "Comparison: == != < <= > >=. Logic: && (and), || (or), ! (not).",
-                "+ joins text when either side is a string.",
-                "Shorthand: += -= *= /= %= ++ --. ++ and -- are whole statements, not parts of an expression."
+                "+ joins text when either side is a String.",
+                "Shorthand: += -= *= /= %= ++ --. For now ++ and -- are whole statements, not parts of an " +
+                "expression."
             ],
-            """
+            JavaTemplate.Program("""
             int a = 7;
             a += 3;
             a--;
-            print(a / 2);
-            print(a % 2 == 1 && a > 5);
-            """, []),
+            System.out.println(a / 2);
+            System.out.println(a % 2 == 1 && a > 5);
+            """), []),
 
         new("output", "Output",
-            ["print(value) writes a value and ends the line.", "write(value) writes without ending the line."],
-            """
-            write("1, ");
-            write("2, ");
-            print(3);
-            """, []),
-
-        new("input", "Input",
             [
-                "readInt(), readDouble(), readBool() and readString() wait for a value from the Input panel.",
-                "A reading call must be the whole right-hand side: int n = readInt(); is allowed, readInt() + 1 is not.",
-                "int: digits with an optional sign. double: the same with an optional dot for decimals. bool: true or false.",
-                "string: exactly what you type, including spaces. It may be empty.",
-                "Text of the wrong kind is refused and you are asked again."
+                "System.out.println(value); writes a value and ends the line. System.out.println(); only ends " +
+                "the line.",
+                "System.out.print(value); writes without ending the line."
             ],
-            """
-            int width = readInt();
-            double height = readDouble();
-            print(width * height);
-            """, ["4", "2.5"]),
+            JavaTemplate.Program("""
+            System.out.print("1, ");
+            System.out.print("2, ");
+            System.out.println(3);
+            """), []),
+
+        new("input", "Input with Scanner",
+            [
+                "Write import java.util.Scanner; above the class and create one: Scanner input = new " +
+                "Scanner(System.in);",
+                "input.nextInt(), input.nextDouble(), input.nextBoolean() and input.next() take the next word. " +
+                "input.nextLine() takes the rest of the line.",
+                "A reading call must be the whole right-hand side: int n = input.nextInt(); is allowed, " +
+                "input.nextInt() + 1 is not.",
+                "As in Java, a word of the wrong kind stops the program with InputMismatchException."
+            ],
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int width = input.nextInt();
+            double height = input.nextDouble();
+            System.out.println(width * height);
+            """), ["4 2.5"]),
 
         new("decisions", "if and else",
-            ["The condition must be a bool.", "Braces are required around every body."],
-            """
+            [
+                "The condition must be true or false.",
+                "CodeLens requires braces around every body."
+            ],
+            JavaTemplate.Program("""
             int n = -4;
             if (n > 0) {
-                print("positive");
+                System.out.println("positive");
             } else if (n < 0) {
-                print("negative");
+                System.out.println("negative");
             } else {
-                print("zero");
+                System.out.println("zero");
             }
-            """, []),
+            """), []),
 
         new("loops", "Loops",
             [
-                "while repeats as long as its condition is true.",
+                "while checks its condition, then runs its body, and repeats.",
+                "do { } while (condition); runs the body first, so it runs at least once.",
                 "for has a start, a condition and an update in its first line.",
                 "break leaves the loop. continue goes on to the next round.",
                 "A variable declared inside a block exists only inside that block."
             ],
-            """
+            JavaTemplate.Program("""
             for (int i = 0; i < 10; i++) {
                 if (i == 2) {
                     continue;
@@ -89,35 +117,37 @@ public static class GuideContent
                 if (i == 4) {
                     break;
                 }
-                print(i);
+                System.out.println(i);
             }
             int left = 2;
-            while (left > 0) {
+            do {
                 left--;
-            }
-            """, []),
+            } while (left > 0);
+            """), []),
 
         new("arrays", "Arrays",
             [
                 "An array has one dimension and a fixed length, and is created where it is declared.",
-                "new int[3] starts with zeros (0.0, false or empty text for the other types).",
-                "Elements are numbered from 0 to Length - 1. Any other index is an error.",
-                "A whole array cannot be printed, compared or assigned to another variable."
+                "new int[3] starts with zeros (0.0, false or null for the other types).",
+                "Elements are numbered from 0 to length - 1. Any other index throws " +
+                "ArrayIndexOutOfBoundsException.",
+                "A whole array cannot yet be printed, compared or assigned to another variable."
             ],
-            """
+            JavaTemplate.Program("""
             int[] a = new int[3];
-            string[] days = { "Mon", "Tue" };
+            String[] days = { "Mon", "Tue" };
             a[0] = 5;
             a[1] += a[0];
-            print(a[1] + a.Length);
-            print(days[1]);
-            """, []),
+            System.out.println(a[1] + a.length);
+            System.out.println(days[1]);
+            """), []),
 
-        new("not-supported", "Not part of the language",
+        new("not-supported", "Not supported yet",
             [
-                "CodeLens runs a small teaching language with C#-like syntax. It is not C#.",
-                "There are no functions, classes, objects, char, decimal, var, casts, ?:, switch, do, foreach, " +
-                "multi-dimensional arrays, string methods, exceptions or Console.WriteLine.",
+                "CodeLens runs the beginning of Java, not the whole language. It reads your program itself; it " +
+                "does not use a Java compiler.",
+                "Not yet: char, casts, ?:, switch, Math, String methods, comparing text, your own methods, " +
+                "objects, ArrayList, long, float, var, printf, two-dimensional arrays and exception handling.",
                 "Programs cannot reach files, the network or other programs."
             ],
             null, [])

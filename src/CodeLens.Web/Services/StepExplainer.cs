@@ -42,6 +42,11 @@ public static class StepExplainer
             return DescribeControl(control);
         }
 
+        if (state.CreatedScanner is { } scanner)
+        {
+            return $"created the Scanner {scanner}. It reads the lines you type in the Input panel.";
+        }
+
         if (state.Written is { } written)
         {
             return DescribeOutput(written);
@@ -49,17 +54,36 @@ public static class StepExplainer
 
         var change = state.Change ?? throw new InvalidOperationException("The step has nothing to describe.");
         var description = DescribeChange(state, change);
-        return state.Received is null ? description : $"read the input and {description}";
+        return state.Received is { } read ? $"{DescribeReading(state, read)} and {description}" : description;
+    }
+
+    /// <summary>Says where the text came from, and what the Scanner left behind.</summary>
+    private static string DescribeReading(ExecutionState state, InputRecord read)
+    {
+        var taken = ValueFormatter.Quote(read.Text, MaxQuotedLength);
+        var source = (read.FromEarlierLine, read.Text.Length) switch
+        {
+            (true, 0) => "took the empty rest of the line already typed, without waiting,",
+            (true, _) => $"took {taken} from the line already typed, without waiting,",
+            (false, 0) => "read your empty line",
+            _ => $"read {taken} from your line"
+        };
+
+        // Spaces alone are not worth a mention here; the Input panel always shows what is left.
+        return string.IsNullOrWhiteSpace(state.InputBuffer)
+            ? source
+            : $"{source} (still on the line: {ValueFormatter.Quote(state.InputBuffer, MaxQuotedLength)})";
     }
 
     private static string DescribeRequest(PendingInput pending, int line)
     {
-        var wanted = pending.Type switch
+        var wanted = pending.Method switch
         {
-            ScalarType.Int => "a whole number",
-            ScalarType.Double => "a number",
-            ScalarType.Bool => "true or false",
-            _ => "some text"
+            ScannerMethod.NextInt => "a whole number",
+            ScannerMethod.NextDouble => "a number",
+            ScannerMethod.NextBoolean => "true or false",
+            ScannerMethod.Next => "a word",
+            _ => "a line of text"
         };
         var target = WorkspaceViewBuilder.TargetOf(pending.Variable, pending.Index);
         var ask = $"Type {wanted} for {target} in the Input panel, then press Send.";
@@ -108,6 +132,8 @@ public static class StepExplainer
         (ControlKind.For, true) => "checked the for condition: it is true, so the loop body runs.",
         (ControlKind.For, false) => "checked the for condition: it is false, so the loop ends.",
         (ControlKind.For, null) => "started a round of a for loop that has no condition.",
+        (ControlKind.DoWhile, true) => "checked the do-while condition: it is true, so the body runs again.",
+        (ControlKind.DoWhile, false) => "checked the do-while condition: it is false, so the loop ends.",
         (ControlKind.Break, _) => "used break to leave the loop.",
         (ControlKind.Continue, _) => "used continue to skip the rest of this round.",
         _ => throw new InvalidOperationException($"{control.Kind} cannot be described.")

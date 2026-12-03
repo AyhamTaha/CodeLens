@@ -13,6 +13,7 @@ public sealed partial class SemanticAnalyzer
     private readonly ScopeStack _scopes = new();
     private readonly HashSet<string> _reportedUnknownNames = new(StringComparer.Ordinal);
     private int _loopDepth;
+    private bool _hasScanner;
 
     private SemanticAnalyzer()
     {
@@ -21,12 +22,16 @@ public sealed partial class SemanticAnalyzer
     public static IReadOnlyList<Diagnostic> Analyze(ProgramSyntax program)
     {
         var analyzer = new SemanticAnalyzer();
+        analyzer._scopes.TryDeclare("args", new Symbol(null));
         foreach (var statement in program.Statements)
         {
             analyzer.CheckStatement(statement);
         }
 
-        return analyzer._diagnostics.ToSortedList();
+        var diagnostics = analyzer._diagnostics.ToSortedList();
+
+        // Whether a value is always assigned only makes sense for a program whose names and types are right.
+        return diagnostics.Count > 0 ? diagnostics : FlowAnalyzer.Analyze(program);
     }
 
     private void CheckStatement(Statement statement)
@@ -43,7 +48,18 @@ public sealed partial class SemanticAnalyzer
                 CheckIncrement(increment);
                 break;
             case OutputStatement output:
-                TypeOf(output.Value);
+                if (output.Value is not null)
+                {
+                    TypeOf(output.Value);
+                }
+
+                break;
+            case ScannerStatement scanner:
+                CheckScanner(scanner);
+                break;
+            case DoWhileStatement loop:
+                CheckLoopBody(loop.Body);
+                CheckCondition(loop.Condition);
                 break;
             case BlockStatement block:
                 CheckBlock(block);
@@ -94,10 +110,27 @@ public sealed partial class SemanticAnalyzer
             RequireAssignable(type, TypeOf(declaration.Initializer), declaration.Initializer.Span);
         }
 
-        if (!_scopes.TryDeclare(declaration.Name, type))
+        Declare(declaration.Name, new Symbol(type, declaration.IsFinal), declaration.NameSpan);
+    }
+
+    private void CheckScanner(ScannerStatement scanner)
+    {
+        if (_hasScanner)
         {
-            Report(DiagnosticCodes.AlreadyDeclared, $"'{declaration.Name}' is already declared.",
-                declaration.NameSpan, "Choose another name, or assign without writing the type.");
+            Report(DiagnosticCodes.ScannerMisuse, "A program needs only one Scanner.", scanner.NameSpan,
+                "Remove this line and keep using the first Scanner.");
+        }
+
+        _hasScanner = true;
+        Declare(scanner.Name, new Symbol(null, IsScanner: true), scanner.NameSpan);
+    }
+
+    private void Declare(string name, Symbol symbol, SourceSpan span)
+    {
+        if (!_scopes.TryDeclare(name, symbol))
+        {
+            Report(DiagnosticCodes.AlreadyDeclared, $"'{name}' is already declared.", span,
+                "Choose another name, or assign without writing the type.");
         }
     }
 
@@ -156,10 +189,13 @@ public sealed partial class SemanticAnalyzer
             return;
         }
 
-        // x += y means x = x + y, so the result must fit back into x.
+        // In Java x += y casts the result back to the type of x, so int += double is allowed.
         var op = ToBinaryOperator(assignment.Operator);
-        var result = ResultOfBinary(op, targetType, valueType, assignment.Span);
-        RequireAssignable(targetType, result, assignment.Value.Span);
+        if (ResultOfBinary(op, targetType, valueType, assignment.Span) is { } result &&
+            !(targetType.IsNumeric && result.IsNumeric))
+        {
+            RequireAssignable(targetType, result, assignment.Value.Span);
+        }
     }
 
     private static BinaryOperator ToBinaryOperator(AssignmentOperator op) => op switch
@@ -185,6 +221,13 @@ public sealed partial class SemanticAnalyzer
     /// <summary>The type that can be stored in the left side of an assignment.</summary>
     private TypeSymbol? TypeOfTarget(AssignmentTarget target)
     {
+        if (target.Index is null && _scopes.Find(target.Name) is { IsFinal: true })
+        {
+            Report(DiagnosticCodes.FinalAssigned, $"'{target.Name}' is final, so it cannot be changed.",
+                target.Span, "Remove final if the value has to change.");
+            return null;
+        }
+
         if (target.Index is not null)
         {
             return TypeOfElement(target.Name, target.Index, target.Span);
@@ -253,7 +296,9 @@ public sealed partial class SemanticAnalyzer
         {
             Report(DiagnosticCodes.ConditionNotBool,
                 $"A condition must be true or false, but this is {type.WithArticle()}.", condition.Span,
-                type == TypeSymbol.String ? "Compare it, for example: s == \"yes\"" : "Compare it, for example: x > 0");
+                type == TypeSymbol.String
+                    ? "A condition must be true or false. Comparing text comes in a later stage."
+                    : "Compare it, for example: x > 0");
         }
     }
 
@@ -262,7 +307,7 @@ public sealed partial class SemanticAnalyzer
         if (_loopDepth == 0)
         {
             Report(DiagnosticCodes.LoopControlOutsideLoop, $"'{keyword}' can only be used inside a loop.",
-                statement.Span, "Put it inside the braces of a for or while loop.");
+                statement.Span, "Put it inside the braces of a for, while or do loop.");
         }
     }
 
@@ -296,18 +341,19 @@ public sealed partial class SemanticAnalyzer
         if (source == TypeSymbol.String)
         {
             return target == TypeSymbol.Bool
-                ? "Remove the quotes: a bool is written true or false."
-                : $"Remove the quotes to write a number, or read one with {(target == TypeSymbol.Int ? "readInt" : "readDouble")}().";
+                ? "Remove the quotes: a boolean is written true or false."
+                : "Remove the quotes to write a number, or read one with " +
+                    $"{(target == TypeSymbol.Int ? "nextInt" : "nextDouble")}().";
         }
 
         if (target == TypeSymbol.Bool)
         {
-            return "A bool holds true, false or a comparison such as x > 0.";
+            return "A boolean holds true, false or a comparison such as x > 0.";
         }
 
         return source == TypeSymbol.Bool
-            ? "Use a bool variable to hold true or false."
-            : "Use a double variable; CodeLens has no casts.";
+            ? "Use a boolean variable to hold true or false."
+            : "Java will not drop the fraction by itself. Use a double variable.";
     }
 
     private static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];

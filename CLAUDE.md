@@ -4,8 +4,8 @@ University Concepts of Programming project: a step-by-step educational code visu
 The user is a CS student who must be able to explain the implementation.
 
 ## Read first
-`docs/PROGRESS.md` (current state), `docs/ARCHITECTURE.md`, `docs/LANGUAGE_SPECIFICATION.md`,
-`docs/INTERPRETER_DESIGN.md`.
+`docs/PROGRESS.md` (current state), `docs/ARCHITECTURE.md`, `docs/JAVA_SPECIFICATION.md`,
+`docs/JAVA_PLAN.md`, `docs/INTERPRETER_DESIGN.md`.
 
 ## Commands
 - Build: `dotnet build CodeLens.slnx`
@@ -34,7 +34,7 @@ The user is a CS student who must be able to explain the implementation.
 - Interfaces only where they provide a real seam. No speculative abstractions.
 
 ## Workflow
-- Work one milestone at a time (`docs/PROJECT_PLAN.md`).
+- Work one stage at a time (`docs/JAVA_PLAN.md`).
 - Engine behaviour: test first.
 - After each feature: build, test, review diff, update docs and `docs/PROGRESS.md`.
 - Commit after stable milestones with meaningful messages.

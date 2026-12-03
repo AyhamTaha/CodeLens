@@ -43,7 +43,8 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             Reads = [],
             Written = null,
             Control = null,
-            Received = null
+            Received = null,
+            CreatedScanner = null
         };
         var instruction = program.Instructions[ready.InstructionPointer];
 
@@ -62,16 +63,24 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             DeclareArrayInstruction array => DeclareArray(program, ready, array, reads),
             AssignInstruction assign => Assign(program, ready, assign, reads),
             AssignElementInstruction element => AssignElement(program, ready, element, reads),
-            ReadInputInstruction read => RequestInput(ready, read, reads),
+            ReadInputInstruction read => RequestInput(program, ready, read, reads),
+            CreateScannerInstruction scanner => MoveTo(program, ready with { CreatedScanner = scanner.Name }, scanner,
+                ready.InstructionPointer + 1),
             OutputInstruction output => Write(program, ready, output, reads),
             BranchInstruction branch => Branch(program, ready, branch, reads),
             LoopControlInstruction control => LeaveBlocks(program, ready, control),
             _ => throw new InvalidOperationException($"Unknown instruction {instruction.GetType().Name}.")
         };
 
-        return next.Error is null
-            ? CountStoredText(ready, next with { Reads = [.. reads.Distinct()] }, instruction)
-            : next;
+        if (next.Error is not null)
+        {
+            return next;
+        }
+
+        next = next with { Reads = [.. reads.Distinct()] };
+
+        // A reading step counts its own stored text, because it can also be finished by ProvideInput.
+        return instruction is ReadInputInstruction ? next : CountStoredText(ready, next, instruction);
     }
 
     /// <summary>
@@ -167,7 +176,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
                 return Fault(state, instruction, result.Error);
             }
 
-            value = result.Value!.WidenTo(instruction.Type.Scalar);
+            value = result.Value!.ConvertTo(instruction.Type.Scalar);
         }
 
         var declared = AddVariable(state, new Variable(instruction.Name, instruction.Type, value));
@@ -204,7 +213,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     private static ExecutionState StoreVariable(ExecutionState state, string name, Value value)
     {
         var variable = state.Find(name)!;
-        var widened = value.WidenTo(variable.Type.Scalar);
+        var widened = value.ConvertTo(variable.Type.Scalar);
 
         return Store(state, variable with { Value = widened }) with
         {
@@ -228,13 +237,19 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     private ExecutionState Write(CompiledProgram program, ExecutionState state, OutputInstruction instruction,
         List<ElementRead> reads)
     {
-        var result = Evaluate(state, instruction.Value, reads);
-        if (result.Error is not null)
+        var shown = string.Empty;
+        if (instruction.Value is not null)
         {
-            return Fault(state, instruction, result.Error);
+            var result = Evaluate(state, instruction.Value, reads);
+            if (result.Error is not null)
+            {
+                return Fault(state, instruction, result.Error);
+            }
+
+            shown = result.Value!.ToText();
         }
 
-        var text = result.Value!.ToText() + (instruction.AppendsNewLine ? "\n" : string.Empty);
+        var text = shown + (instruction.AppendsNewLine ? "\n" : string.Empty);
         if (state.OutputLength + text.Length > limits.MaxOutputLength)
         {
             return Fault(state, instruction, new Diagnostic(DiagnosticCodes.TooMuchOutput,

@@ -53,6 +53,15 @@ public sealed record ExecutionState
     /// <summary>The input the last step stored, or null if it did not read.</summary>
     public InputRecord? Received { get; init; }
 
+    /// <summary>
+    /// What the Scanner has not yet taken from the last typed line, or null when that line is used up.
+    /// An empty text means only its end of line is left, which nextLine() would read.
+    /// </summary>
+    public string? InputBuffer { get; init; }
+
+    /// <summary>The name of the Scanner the last step created, or null.</summary>
+    public string? CreatedScanner { get; init; }
+
     public Diagnostic? Error { get; init; }
 
     public string OutputText => string.Concat(Output);

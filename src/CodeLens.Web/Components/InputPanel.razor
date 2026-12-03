@@ -13,18 +13,34 @@
                 <input id="program-input" class="text-input" autocomplete="off" spellcheck="false"
                        maxlength="@Limits.MaxStringLength" @ref="_input" @bind="_value"
                        aria-invalid="@(Request.Error is null ? "false" : "true")"
-                       aria-describedby="@(Request.Error is null ? null : "program-input-error")" />
+                       aria-describedby="@(Request.Error is null ? "program-input-reading" : "program-input-reading program-input-error")" />
                 <button type="submit" class="button button-primary">Send</button>
             </div>
+            <p id="program-input-reading" class="muted">@Request.Reading</p>
             @if (Request.Error is not null)
             {
                 <p id="program-input-error" class="error-text" role="alert">@Request.Error @Request.Suggestion</p>
             }
         </form>
     }
-    else if (History.Count == 0)
+    else if (History.Count == 0 && LeftOnLine is null)
     {
         <p class="empty">When the program asks for input, you will type it here.</p>
+    }
+
+    @if (LeftOnLine is not null)
+    {
+        <p class="left-on-line">
+            Still on the typed line: <code class="typed">@LeftOnLine</code>
+            @if (LeftOnLine == "\"\"")
+            {
+                <span class="muted">Only the end of the line is left. A nextLine() now would take it and get empty text.</span>
+            }
+            else
+            {
+                <span class="muted">The next read takes from this before asking you again.</span>
+            }
+        </p>
     }
 
     @if (History.Count > 0)
@@ -33,7 +49,7 @@
         <ol class="input-history" tabindex="0" aria-label="Values read so far">
             @foreach (var entry in History)
             {
-                <li><span class="muted">Line @entry.Line:</span> <code>@entry.Target</code> read <code class="typed">@entry.Text</code></li>
+                <li><span class="muted">Line @entry.Line:</span> <code>@entry.Target</code> read <code class="typed">@entry.Text</code>@(entry.FromEarlierLine ? " (already typed)" : null)</li>
             }
         </ol>
     }
@@ -49,6 +65,8 @@
     [Parameter] public InputRequest? Request { get; set; }
 
     [Parameter] public IReadOnlyList<InputEntryView> History { get; set; } = [];
+
+    [Parameter] public string? LeftOnLine { get; set; }
 
     [Parameter] public EventCallback<string> OnSubmit { get; set; }
 

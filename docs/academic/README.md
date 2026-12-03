@@ -1,5 +1,8 @@
 # Academic pack
 
+> CodeLens is moving to Java. The execution traces and the demo script are current; the other
+> documents here still describe the earlier version and are rewritten in stage J7.
+
 | Document | Use it for |
 |---|---|
 | [PROJECT_EXPLANATION.md](PROJECT_EXPLANATION.md) | what CodeLens is and how every part works |

@@ -2,6 +2,7 @@ using System.Globalization;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Semantics;
+using CodeLens.Core.Syntax;
 using CodeLens.Web.Models;
 
 namespace CodeLens.Web.Services;
@@ -37,9 +38,10 @@ public static class WorkspaceViewBuilder
             Arrays = ArraysOf(state),
             Input = RequestOf(state),
             InputHistory = state.Inputs
-                .Select(input => new InputEntryView(
-                    input.Line, TargetOf(input.Variable, input.Index), ValueFormatter.Quote(input.Text)))
+                .Select(input => new InputEntryView(input.Line, TargetOf(input.Variable, input.Index),
+                    ValueFormatter.Quote(input.Text), input.FromEarlierLine))
                 .ToList(),
+            LeftOnLine = state.InputBuffer is { } left ? ValueFormatter.Quote(left) : null,
             Output = state.OutputText
         };
     }
@@ -57,10 +59,28 @@ public static class WorkspaceViewBuilder
     private static InputRequest? RequestOf(ExecutionState state) => state.Pending is { } pending
         ? new InputRequest(
             TargetOf(pending.Variable, pending.Index),
-            new TypeSymbol(pending.Type).ToString(),
+            new TypeSymbol(TypeRead(pending.Method)).ToString(),
+            ReadingOf(pending.Method),
             pending.Rejection?.Message,
             pending.Rejection?.Suggestion)
         : null;
+
+    private static ScalarType TypeRead(ScannerMethod method) => method switch
+    {
+        ScannerMethod.NextInt => ScalarType.Int,
+        ScannerMethod.NextDouble => ScalarType.Double,
+        ScannerMethod.NextBoolean => ScalarType.Bool,
+        _ => ScalarType.String
+    };
+
+    private static string ReadingOf(ScannerMethod method) => method switch
+    {
+        ScannerMethod.NextInt => "nextInt() takes the next word of the line as a whole number.",
+        ScannerMethod.NextDouble => "nextDouble() takes the next word of the line as a number.",
+        ScannerMethod.NextBoolean => "nextBoolean() takes the next word of the line: true or false.",
+        ScannerMethod.Next => "next() takes the next word of the line, up to a space.",
+        _ => "nextLine() takes the whole rest of the line, spaces included."
+    };
 
     /// <summary>How the place an input goes is written in code.</summary>
     public static string TargetOf(string variable, int? index) =>
@@ -75,10 +95,11 @@ public static class WorkspaceViewBuilder
 
     private static string NameOf(ScopeKind kind) => kind switch
     {
-        ScopeKind.Program => "Program",
+        ScopeKind.Program => "main",
         ScopeKind.IfBlock => "if block",
         ScopeKind.ElseBlock => "else block",
         ScopeKind.WhileBody => "while body",
+        ScopeKind.DoBody => "do body",
         ScopeKind.ForLoop => "for loop",
         ScopeKind.ForBody => "for body",
         _ => throw new InvalidOperationException($"{kind} has no name.")

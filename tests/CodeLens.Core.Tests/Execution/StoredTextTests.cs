@@ -12,15 +12,15 @@ public sealed class StoredTextTests
     private static ExecutionLimits Limit(int length) => new() { MaxStoredTextLength = length };
 
     [Theory]
-    [InlineData("string a = \"abc\";", 3)]
-    [InlineData("string a = \"abc\";\nstring b = a;", 6)]
-    [InlineData("string a = \"ab\";\na = \"cde\";", 5)]
-    [InlineData("string a = \"ab\";\na += \"c\";", 5)]
-    [InlineData("string[] a = { \"ab\", \"cde\" };", 5)]
-    [InlineData("string[] a = new string[100];", 0)]
-    [InlineData("string[] a = new string[3];\na[1] = \"abcd\";", 4)]
-    [InlineData("int n = 123456;\ndouble d = 1.5;\nbool b = true;\nint[] a = { 1, 2 };", 0)]
-    [InlineData("print(\"abc\" + \"def\");", 0)]
+    [InlineData("String a = \"abc\";", 3)]
+    [InlineData("String a = \"abc\";\nString b = a;", 6)]
+    [InlineData("String a = \"ab\";\na = \"cde\";", 5)]
+    [InlineData("String a = \"ab\";\na += \"c\";", 5)]
+    [InlineData("String[] a = { \"ab\", \"cde\" };", 5)]
+    [InlineData("String[] a = new String[100];", 0)]
+    [InlineData("String[] a = new String[3];\na[1] = \"abcd\";", 4)]
+    [InlineData("int n = 123456;\ndouble d = 1.5;\nboolean b = true;\nint[] a = { 1, 2 };", 0)]
+    [InlineData("System.out.println(\"abc\" + \"def\");", 0)]
     public void Run_CountsTheTextItStores(string source, int expected)
     {
         var state = TestPrograms.Debug(source).RunToEnd();
@@ -32,16 +32,16 @@ public sealed class StoredTextTests
     [Fact]
     public void Step_ExactlyAtTheLimit_Completes()
     {
-        var state = TestPrograms.Debug("string a = \"abc\";\nstring b = \"de\";", Limit(5)).RunToEnd();
+        var state = TestPrograms.Debug("String a = \"abc\";\nString b = \"de\";", Limit(5)).RunToEnd();
 
         Assert.Equal(ExecutionStatus.Completed, state.Status);
     }
 
     [Theory]
-    [InlineData("string a = \"abc\";\nstring b = \"def\";")]
-    [InlineData("string a = \"abc\";\na = \"def\";")]
-    [InlineData("string a = \"abc\";\nstring[] b = { \"d\", \"ef\" };")]
-    [InlineData("string[] a = { \"abc\" };\na[0] = \"def\";")]
+    [InlineData("String a = \"abc\";\nString b = \"def\";")]
+    [InlineData("String a = \"abc\";\na = \"def\";")]
+    [InlineData("String a = \"abc\";\nString[] b = { \"d\", \"ef\" };")]
+    [InlineData("String[] a = { \"abc\" };\na[0] = \"def\";")]
     public void Step_OverTheLimit_FaultsWithoutStoringAnything(string source)
     {
         var session = TestPrograms.Debug(source, Limit(5));
@@ -63,8 +63,9 @@ public sealed class StoredTextTests
     [Fact]
     public void SubmitInput_Text_IsCounted()
     {
-        var session = TestPrograms.Debug("string s = readString();");
-        session.StepForward();
+        var session = TestPrograms.Debug("String s = input.nextLine();");
+        session.StepForward(); // creates the Scanner
+        session.StepForward(); // asks for input
 
         session.SubmitInput("hello");
 
@@ -74,8 +75,9 @@ public sealed class StoredTextTests
     [Fact]
     public void SubmitInput_OverTheLimit_FaultsWithoutStoringAnything()
     {
-        var session = TestPrograms.Debug("string s = readString();", Limit(4));
-        session.StepForward();
+        var session = TestPrograms.Debug("String s = input.nextLine();", Limit(4));
+        session.StepForward(); // creates the Scanner
+        session.StepForward(); // asks for input
 
         session.SubmitInput("hello");
 
@@ -89,7 +91,7 @@ public sealed class StoredTextTests
     [Fact]
     public void StepBack_AfterStoringText_RestoresTheTotal()
     {
-        var session = TestPrograms.Debug("string a = \"abc\";\nstring b = \"de\";");
+        var session = TestPrograms.Debug("String a = \"abc\";\nString b = \"de\";");
         session.RunToEnd();
 
         session.StepBack();
@@ -102,12 +104,12 @@ public sealed class StoredTextTests
     public void Run_CopyingLongTextInALoop_StopsBeforeTheHistoryGrowsLarge()
     {
         const string source = """
-            string s = "0123456789";
+            String s = "0123456789";
             for (int i = 0; i < 6; i++) {
                 s += s;
             }
             while (true) {
-                string[] a = { s + "a", s + "b", s + "c", s + "d", s + "e" };
+                String[] a = { s + "a", s + "b", s + "c", s + "d", s + "e" };
             }
             """;
 

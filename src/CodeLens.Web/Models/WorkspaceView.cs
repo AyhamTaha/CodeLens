@@ -29,5 +29,11 @@ public sealed record WorkspaceView
 
     public IReadOnlyList<InputEntryView> InputHistory { get; init; } = [];
 
+    /// <summary>
+    /// What the Scanner has not yet taken from the last typed line, quoted, or null if no line is
+    /// being read. Empty quotes mean that only the end of the line is left.
+    /// </summary>
+    public string? LeftOnLine { get; init; }
+
     public IReadOnlyList<Diagnostic> Diagnostics { get; init; } = [];
 }

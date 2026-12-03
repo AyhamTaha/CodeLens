@@ -27,3 +27,7 @@ h3 { font-size: 0.85rem; font-weight: 600; margin: var(--space-3) 0 var(--space-
 }
 
 .typed { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.left-on-line { margin: 0; }
+
+.left-on-line .muted { display: block; }

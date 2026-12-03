@@ -6,56 +6,46 @@ namespace CodeLens.Core.Parsing;
 
 public sealed partial class Parser
 {
-    private const string UseOwnTypes = "Declare variables with int, double, bool or string.";
-    private const string NoWrapper = "Write the statements directly; no class or method is needed.";
-    private const string NoFunctions = "There are no functions. Write the statements directly.";
-    private const string NoExceptions = "There are no exceptions. Check values with if before using them.";
+    private const string UseSubsetTypes = "Declare variables with int, double, boolean or String.";
+    private const string LaterMethods = "Your own methods come in a later stage. Write the statements in main.";
+    private const string NoExceptions = "There are no exceptions yet. Check values with if before using them.";
 
-    /// <summary>Words from other languages, and what to do in CodeLens instead.</summary>
+    /// <summary>Words that start something outside the subset, and what to do instead.</summary>
     private static readonly Dictionary<string, string> UnsupportedWords = new(StringComparer.Ordinal)
     {
-        ["var"] = UseOwnTypes,
-        ["let"] = UseOwnTypes,
-        ["const"] = UseOwnTypes,
-        ["char"] = "Use string for text.",
+        ["var"] = UseSubsetTypes,
+        ["let"] = UseSubsetTypes,
+        ["const"] = "Write final before the type, for example: final int N = 10;",
+        ["char"] = "char comes in a later stage. Use String for now.",
         ["float"] = "Use double for numbers with decimals.",
-        ["decimal"] = "Use double for numbers with decimals.",
         ["long"] = "Use int, or double for larger numbers.",
-        ["switch"] = "Use if, else if and else.",
-        ["case"] = "Use if, else if and else.",
-        ["do"] = "Use a while loop.",
-        ["foreach"] = "Use a for loop with an index: for (int i = 0; i < a.Length; i++).",
-        ["return"] = "A program simply runs to its last line. Use break to leave a loop.",
-        ["class"] = NoWrapper,
-        ["struct"] = NoWrapper,
-        ["void"] = NoWrapper,
-        ["static"] = NoWrapper,
-        ["public"] = NoWrapper,
-        ["private"] = NoWrapper,
-        ["using"] = NoWrapper,
-        ["namespace"] = NoWrapper,
-        ["def"] = NoFunctions,
-        ["function"] = NoFunctions,
+        ["short"] = "Use int.",
+        ["byte"] = "Use int.",
+        ["switch"] = "switch comes in a later stage. Use if, else if and else.",
+        ["case"] = "switch comes in a later stage. Use if, else if and else.",
+        ["return"] = "main simply runs to its last line. Use break to leave a loop.",
+        ["private"] = LaterMethods,
+        ["protected"] = LaterMethods,
+        ["def"] = LaterMethods,
+        ["function"] = LaterMethods,
         ["try"] = NoExceptions,
         ["throw"] = NoExceptions
     };
 
-    /// <summary>Type names as other languages, or a capital letter, would write them.</summary>
+    /// <summary>Type names as other languages, or the wrong capital letter, would write them.</summary>
     private static readonly Dictionary<string, string> MistypedTypes = new(StringComparer.Ordinal)
     {
+        ["string"] = "String",
+        ["str"] = "String",
+        ["bool"] = "boolean",
+        ["Boolean"] = "boolean",
         ["Int"] = "int",
         ["Integer"] = "int",
         ["integer"] = "int",
-        ["Double"] = "double",
-        ["Bool"] = "bool",
-        ["Boolean"] = "bool",
-        ["boolean"] = "bool",
-        ["String"] = "string",
-        ["str"] = "string"
+        ["Double"] = "double"
     };
 
-    private static readonly string[] Builtins =
-        ["print", "write", "readInt", "readDouble", "readBool", "readString", "if", "while", "for"];
+    private static readonly string[] KnownWords = ["if", "while", "for"];
 
     private int _blockDepth;
 
@@ -63,35 +53,43 @@ public sealed partial class Parser
     {
         switch (Current.Kind)
         {
-            case TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BoolKeyword or TokenKind.StringKeyword:
+            case TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or
+                 TokenKind.StringKeyword:
                 return EndWithSemicolon(ParseDeclaration());
-            case TokenKind.PrintKeyword or TokenKind.WriteKeyword:
-                return EndWithSemicolon(ParseOutput());
+            case TokenKind.FinalKeyword:
+                return EndWithSemicolon(ParseFinalDeclaration());
             case TokenKind.IfKeyword:
                 return ParseIf();
             case TokenKind.WhileKeyword:
                 return ParseWhile();
+            case TokenKind.DoKeyword:
+                return ParseDoWhile();
             case TokenKind.ForKeyword:
                 return ParseFor();
             case TokenKind.BreakKeyword:
                 return EndWithSemicolon(new BreakStatement(Advance().Span));
             case TokenKind.ContinueKeyword:
                 return EndWithSemicolon(new ContinueStatement(Advance().Span));
-            case TokenKind.Identifier when Current.Text == "do" && Next.Kind == TokenKind.LeftBrace:
-                SkipDoLoop();
-                return null;
+            case TokenKind.Identifier when Current.Text == "System" && Next.Kind == TokenKind.Dot:
+                return EndWithSemicolon(ParseOutput());
+            case TokenKind.Identifier when Current.Text == "Scanner" && Next.Kind == TokenKind.Identifier:
+                return EndWithSemicolon(ParseScanner());
             case TokenKind.Identifier:
                 RejectUnsupportedStart();
                 return EndWithSemicolon(ParseSimple());
-            case TokenKind.ReadIntKeyword or TokenKind.ReadDoubleKeyword or
-                 TokenKind.ReadBoolKeyword or TokenKind.ReadStringKeyword:
-                throw MisplacedInput();
             case TokenKind.PlusPlus or TokenKind.MinusMinus:
-                throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' must come after the name.",
-                    suggestion: $"Write x{Current.Text}; instead.");
+                return EndWithSemicolon(ParseSimple());
+            case TokenKind.PublicKeyword or TokenKind.StaticKeyword or TokenKind.VoidKeyword:
+                throw Fail(DiagnosticCodes.NotSupported, "Methods inside main are not possible.",
+                    suggestion: LaterMethods);
+            case TokenKind.ClassKeyword or TokenKind.ImportKeyword:
+                throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used inside main.",
+                    suggestion: Current.Kind == TokenKind.ImportKeyword
+                        ? "Imports go above the class."
+                        : "Your own classes are not supported.");
             case TokenKind.LeftBrace:
                 throw Fail(DiagnosticCodes.NotSupported, "A block on its own is not supported.",
-                    suggestion: "Blocks belong to if, else, while or for.");
+                    suggestion: "Blocks belong to if, else, while, do or for.");
             case TokenKind.ElseKeyword:
                 throw Fail(DiagnosticCodes.UnexpectedToken, "'else' has no matching 'if'.",
                     suggestion: "Put else directly after the } of an if.");
@@ -103,7 +101,7 @@ public sealed partial class Parser
                     {
                         TokenKind.RightBrace => "There is no { for this } to close.",
                         TokenKind.Semicolon => "Remove the extra ;.",
-                        _ => "A statement starts with a type, a name, or a word such as if, for or print."
+                        _ => "A statement starts with a type, a name, or a word such as if, for or System."
                     });
         }
     }
@@ -118,76 +116,78 @@ public sealed partial class Parser
     {
         var word = Current.Text;
         if (UnsupportedWords.TryGetValue(word, out var instead) &&
-            Next.Kind is TokenKind.Identifier or TokenKind.LeftParen or TokenKind.LeftBrace)
+            Next.Kind is TokenKind.Identifier or TokenKind.LeftParen or TokenKind.LeftBrace or
+                TokenKind.IntKeyword or TokenKind.StringKeyword)
         {
             throw Fail(DiagnosticCodes.NotSupported, $"'{word}' is not supported in CodeLens.",
                 suggestion: instead);
         }
 
-        // "String s" or "boolean[] b": two words, or a word and [], that can only be a declaration.
+        // "string s" or "bool[] b": two words, or a word and [], that can only be a declaration.
         if (MistypedTypes.TryGetValue(word, out var type) &&
             (Next.Kind == TokenKind.Identifier ||
              (Next.Kind == TokenKind.LeftBracket && Ahead(2).Kind == TokenKind.RightBracket)))
         {
             throw Fail(DiagnosticCodes.NotSupported, $"'{word}' is not a type in CodeLens.",
-                suggestion: $"Write {type}, in small letters.");
+                suggestion: $"Write {type}.");
         }
 
-        if (word is "Console" or "System" && Next.Kind == TokenKind.Dot)
+        if (word == "Console" && Next.Kind == TokenKind.Dot)
         {
-            throw Fail(DiagnosticCodes.NotSupported, $"'{word}' is not supported in CodeLens.",
-                suggestion: "Use print(value); to write, and name = readString(); to read.");
+            throw Fail(DiagnosticCodes.NotSupported, "'Console' is C#, not Java.",
+                suggestion: "Use System.out.println(value); to write.");
         }
 
         if (Next.Kind == TokenKind.LeftParen)
         {
-            throw FunctionsNotSupported(Current);
+            throw MethodsNotSupported(Current);
         }
     }
 
     /// <summary>Explains a call, guessing what the student was reaching for from its name.</summary>
-    private SyntaxErrorException FunctionsNotSupported(Token name)
+    private SyntaxErrorException MethodsNotSupported(Token name)
     {
         var text = name.Text;
         if (text is "elif" or "elsif" or "elseif")
         {
-            return Fail(DiagnosticCodes.NotSupported, $"'{text}' is not supported in CodeLens.",
+            return Fail(DiagnosticCodes.NotSupported, $"'{text}' is not a Java word.",
                 suggestion: "Write else if, with a space.");
         }
 
         var suggestion = text switch
         {
-            "println" or "printf" or "puts" or "echo" or "WriteLine" => "Use print(value); to write a line.",
-            "ReadLine" or "readLine" or "input" or "scanf" => "Read into a variable, for example: int n = readInt();",
-            _ => Builtins.FirstOrDefault(known => known.Equals(text, StringComparison.OrdinalIgnoreCase)) is { } meant
+            "println" or "print" or "printf" or "write" or "echo" or "puts" =>
+                "Write System.out.println(value); in full.",
+            "nextInt" or "nextDouble" or "nextLine" or "readInt" or "input" or "scanf" =>
+                "Read through a Scanner, for example: int n = input.nextInt();",
+            _ => KnownWords.FirstOrDefault(known => known.Equals(text, StringComparison.OrdinalIgnoreCase)) is { } meant
                 ? $"Did you mean {meant}? Capital letters matter."
-                : NoFunctions
+                : LaterMethods
         };
 
-        return Fail(DiagnosticCodes.NotSupported, "Functions are not supported in CodeLens.", suggestion: suggestion);
+        return Fail(DiagnosticCodes.NotSupported, $"Calling '{Excerpt.Of(text)}' is not supported.",
+            suggestion: suggestion);
     }
 
-    /// <summary>Reports do-while once and skips all of it, so its "while" is not reported again.</summary>
-    private void SkipDoLoop()
+    private DeclarationStatement ParseFinalDeclaration()
     {
-        _diagnostics.Report(DiagnosticCodes.NotSupported, "'do' loops are not supported in CodeLens.",
-            Current.Span, UnsupportedWords["do"]);
-        Advance();
-
-        var depth = 0;
-        do
+        var keyword = Advance();
+        if (Current.Kind is not (TokenKind.IntKeyword or TokenKind.DoubleKeyword or
+            TokenKind.BooleanKeyword or TokenKind.StringKeyword))
         {
-            var kind = Advance().Kind;
-            depth += kind == TokenKind.LeftBrace ? 1 : kind == TokenKind.RightBrace ? -1 : 0;
+            throw Fail(DiagnosticCodes.ExpectedToken, "Expected a type after 'final'.",
+                suggestion: "For example: final int N = 10;");
         }
-        while (depth > 0 && Current.Kind != TokenKind.EndOfFile);
 
-        if (Current.Kind == TokenKind.WhileKeyword)
+        var declaration = ParseDeclaration();
+        if (declaration.Initializer is null)
         {
-            while (Current.Kind != TokenKind.EndOfFile && Advance().Kind != TokenKind.Semicolon)
-            {
-            }
+            throw Fail(DiagnosticCodes.NotSupported, "A final variable needs its value where it is declared.",
+                declaration.NameSpan, $"For example: final {declaration.Type.Element.ToString().ToLowerInvariant()} " +
+                    $"{declaration.Name} = ...;");
         }
+
+        return declaration with { IsFinal = true, Span = keyword.Span.Through(declaration.Span) };
     }
 
     private DeclarationStatement ParseDeclaration()
@@ -197,12 +197,12 @@ public sealed partial class Parser
 
         if (Current.Kind == TokenKind.LeftParen)
         {
-            throw FunctionsNotSupported(name);
+            throw MethodsNotSupported(name);
         }
 
         if (Current.Kind == TokenKind.LeftBracket)
         {
-            throw Fail(DiagnosticCodes.NotSupported, "The brackets go after the type, not after the name.",
+            throw Fail(DiagnosticCodes.NotSupported, "Put the brackets after the type.",
                 suggestion: "For example: int[] a = new int[5];");
         }
 
@@ -215,6 +215,40 @@ public sealed partial class Parser
         }
 
         return new DeclarationStatement(type, name.Text, name.Span, initializer, type.Span.Through(Previous.Span));
+    }
+
+    /// <summary>Scanner name = new Scanner(System.in)</summary>
+    private ScannerStatement ParseScanner()
+    {
+        var keyword = Advance();
+        var name = ExpectName();
+
+        if (!_importsScanner)
+        {
+            _diagnostics.Report(DiagnosticCodes.ScannerMisuse, "Scanner has not been imported.", keyword.Span,
+                "Add this line above the class: import java.util.Scanner;");
+        }
+
+        const string Example = "Write it exactly like this: Scanner input = new Scanner(System.in);";
+        Expect(TokenKind.Equals, "=", Example);
+        Expect(TokenKind.NewKeyword, "new", Example);
+        ExpectWord("Scanner", Example);
+        Expect(TokenKind.LeftParen, "(", Example);
+        ExpectWord("System", Example);
+        Expect(TokenKind.Dot, ".", Example);
+        ExpectWord("in", Example);
+        var close = Expect(TokenKind.RightParen, ")", Example);
+        return new ScannerStatement(name.Text, name.Span, keyword.Span.Through(close.Span));
+    }
+
+    private Token ExpectWord(string word, string? suggestion = null)
+    {
+        if (Current.Kind is TokenKind.Identifier or TokenKind.StringKeyword && Current.Text == word)
+        {
+            return Advance();
+        }
+
+        throw Fail(DiagnosticCodes.ExpectedToken, $"Expected '{word}' here.", suggestion: suggestion);
     }
 
     private TypeSyntax ParseType()
@@ -241,18 +275,27 @@ public sealed partial class Parser
     {
         TokenKind.IntKeyword => ScalarType.Int,
         TokenKind.DoubleKeyword => ScalarType.Double,
-        TokenKind.BoolKeyword => ScalarType.Bool,
+        TokenKind.BooleanKeyword => ScalarType.Bool,
         _ => ScalarType.String
+    };
+
+    /// <summary>Java's other reserved words, and the class names the subset relies on.</summary>
+    private static readonly HashSet<string> ReservedWords = new(StringComparer.Ordinal)
+    {
+        "abstract", "assert", "byte", "case", "catch", "char", "const", "default", "enum", "extends", "finally",
+        "float", "goto", "implements", "instanceof", "interface", "long", "native", "null", "package", "private",
+        "protected", "return", "short", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws",
+        "transient", "try", "volatile", "Math", "Scanner", "System"
     };
 
     private Token ExpectName()
     {
-        if (Current.Kind == TokenKind.Identifier)
+        if (Current.Kind == TokenKind.Identifier && !ReservedWords.Contains(Current.Text))
         {
             return Advance();
         }
 
-        if (Current.Kind is >= TokenKind.IntKeyword and <= TokenKind.ReadStringKeyword)
+        if (Current.Kind == TokenKind.Identifier || Current.Kind is >= TokenKind.IntKeyword and <= TokenKind.ImportKeyword)
         {
             throw Fail(DiagnosticCodes.ReservedName,
                 $"'{Current.Text}' is a reserved word and cannot be used as a name.",
@@ -276,14 +319,20 @@ public sealed partial class Parser
     {
         var keyword = Advance();
         if (Current.Kind is not (TokenKind.IntKeyword or TokenKind.DoubleKeyword or
-            TokenKind.BoolKeyword or TokenKind.StringKeyword))
+            TokenKind.BooleanKeyword or TokenKind.StringKeyword))
         {
-            throw Fail(DiagnosticCodes.ExpectedToken, "Expected int, double, bool or string after 'new'.",
+            throw Fail(DiagnosticCodes.ExpectedToken, "Expected int, double, boolean or String after 'new'.",
                 suggestion: "For example: new int[5]");
         }
 
         var element = ToScalarType(Advance().Kind);
         Expect(TokenKind.LeftBracket, "[");
+        if (Current.Kind == TokenKind.RightBracket)
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "Give the length inside the brackets.",
+                suggestion: "To list the elements, write only { ... }, for example: int[] a = { 1, 2 };");
+        }
+
         var length = ParseExpression();
         var close = Expect(TokenKind.RightBracket, "]");
         return new NewArraySource(element, length, keyword.Span.Through(close.Span));
@@ -292,18 +341,17 @@ public sealed partial class Parser
     private ArrayListSource ParseArrayList()
     {
         var open = Advance();
-        if (Current.Kind == TokenKind.RightBrace)
-        {
-            throw Fail(DiagnosticCodes.NotSupported, "An array needs at least one element.",
-                suggestion: "For example: int[] a = { 1, 2 };");
-        }
-
         var elements = new List<Expression>();
-        do
+        while (Current.Kind != TokenKind.RightBrace)
         {
             elements.Add(ParseExpression());
+
+            // Java allows a comma after the last element.
+            if (!Match(TokenKind.Comma))
+            {
+                break;
+            }
         }
-        while (Match(TokenKind.Comma));
 
         var close = Expect(TokenKind.RightBrace, "}");
         return new ArrayListSource(elements, open.Span.Through(close.Span));
@@ -312,6 +360,15 @@ public sealed partial class Parser
     /// <summary>An assignment or ++/--, without the ';' so that for headers can use it too.</summary>
     private Statement ParseSimple()
     {
+        if (Current.Kind is TokenKind.PlusPlus or TokenKind.MinusMinus)
+        {
+            // On a line of its own, ++x does the same as x++.
+            var before = Advance();
+            var counted = ParseTarget();
+            return new IncrementStatement(counted, before.Kind == TokenKind.MinusMinus,
+                before.Span.Through(counted.Span));
+        }
+
         var target = ParseTarget();
 
         if (Current.Kind is TokenKind.PlusPlus or TokenKind.MinusMinus)
@@ -345,6 +402,11 @@ public sealed partial class Parser
     private AssignmentTarget ParseTarget()
     {
         var name = ExpectName();
+        if (Current.Kind == TokenKind.Dot)
+        {
+            throw MemberNotSupported(name);
+        }
+
         if (!Match(TokenKind.LeftBracket))
         {
             return new AssignmentTarget(name.Text, null, name.Span);
@@ -355,13 +417,41 @@ public sealed partial class Parser
         return new AssignmentTarget(name.Text, index, name.Span.Through(close.Span));
     }
 
+    /// <summary>A line such as input.nextLine(); or list.add(x); that only calls something.</summary>
+    private SyntaxErrorException MemberNotSupported(Token name)
+    {
+        var member = Next.Text;
+        var suggestion = member switch
+        {
+            _ when member.StartsWith("next", StringComparison.Ordinal) =>
+                $"Store what is read, for example: String skipped = {name.Text}.{member}();",
+            "close" => "Remove this line. CodeLens has nothing to close.",
+            _ => "Objects have no methods you can call here yet."
+        };
+
+        return Fail(DiagnosticCodes.NotSupported, $"A call to '{Excerpt.Of(member)}' on its own is not supported.",
+            Next.Span, suggestion);
+    }
+
     private OutputStatement ParseOutput()
     {
+        const string Example = "To write, use System.out.println(value); or System.out.print(value);";
         var keyword = Advance();
+        Expect(TokenKind.Dot, ".", Example);
+        ExpectWord("out", Example);
+        Expect(TokenKind.Dot, ".", Example);
+
+        if (Current.Text is not ("println" or "print"))
+        {
+            throw Fail(DiagnosticCodes.NotSupported, $"'System.out.{Excerpt.Of(Current.Text)}' is not supported.",
+                suggestion: Example);
+        }
+
+        var appendsNewLine = Advance().Text == "println";
         Expect(TokenKind.LeftParen, "(");
-        var value = ParseExpression();
+        var value = appendsNewLine && Current.Kind == TokenKind.RightParen ? null : ParseExpression();
         var close = Expect(TokenKind.RightParen, ")");
-        return new OutputStatement(value, keyword.Kind == TokenKind.PrintKeyword, keyword.Span.Through(close.Span));
+        return new OutputStatement(value, appendsNewLine, keyword.Span.Through(close.Span));
     }
 
     private Expression ParseCondition()
@@ -459,6 +549,16 @@ public sealed partial class Parser
         return new WhileStatement(condition, body, keyword.Span.Through(body.Span));
     }
 
+    private DoWhileStatement ParseDoWhile()
+    {
+        var keyword = Advance();
+        var body = ParseBlock();
+        Expect(TokenKind.WhileKeyword, "while", "A do loop ends with while (condition);");
+        var condition = ParseCondition();
+        var semicolon = Expect(TokenKind.Semicolon, ";", "Put ; after the while (...) of a do loop.");
+        return new DoWhileStatement(body, condition, keyword.Span.Through(semicolon.Span));
+    }
+
     private ForStatement ParseFor()
     {
         var keyword = Advance();
@@ -467,7 +567,7 @@ public sealed partial class Parser
         Statement? initializer = Current.Kind switch
         {
             TokenKind.Semicolon => null,
-            TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BoolKeyword or TokenKind.StringKeyword =>
+            TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or TokenKind.StringKeyword =>
                 ParseDeclaration(),
             _ => ParseSimple()
         };

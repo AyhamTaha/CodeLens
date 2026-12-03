@@ -1,4 +1,4 @@
-# Plan for the move to Java (draft, waiting for approval)
+# Plan for the move to Java
 
 Deadline: less than two weeks from 2026-12-03. The days below are working days, counted from
 approval. Each stage ends with all tests passing and a commit, so there is always a version that
@@ -6,7 +6,7 @@ can be presented. The current version stays at commit `f93df9f`; the work happen
 
 | Stage | Days | Delivers |
 |---|---|---|
-| J1 Java core | 1 to 4 | [specification](JAVA_SPECIFICATION.md) section 2: new lexer and parser rules, Java type and value behaviour, definite assignment, `Scanner`, examples, messages, tests |
+| J1 Java core (**done** 2026-12-03) | 1 to 4 | [specification](JAVA_SPECIFICATION.md) section 2: new lexer and parser rules, Java type and value behaviour, definite assignment, `Scanner`, examples, messages, tests |
 | J2 More basics | 5 and 6 | section 3 |
 | J3 Deeper explanation | 7 | each step shows how the expression was worked out: `i < 5` then `2 < 5` then `true` |
 | J4 Methods and memory drawing | 8 to 10 | section 4: call stack, recursion, stack and heap picture |

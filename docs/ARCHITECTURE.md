@@ -32,6 +32,7 @@ source text
   → Lexer            tokens + diagnostics
   → Parser           syntax tree (AST) + diagnostics
   → SemanticAnalyzer names, scopes, types
+  → FlowAnalyzer     every variable assigned before use, every statement reachable
   → Compiler         flat instruction list
   → Interpreter      Step(state) → new state
   → DebugSession     history + cursor (Next / Previous / Reset)
@@ -46,7 +47,7 @@ source text
 | `Lexing` | Characters → tokens | `Lexer`, `Token`, `TokenKind` |
 | `Syntax` | AST records | `Expression`, `Statement` |
 | `Parsing` | Tokens → AST | `Parser` |
-| `Semantics` | Scope and type checking | `SemanticAnalyzer`, `TypeSymbol` |
+| `Semantics` | Scope and type checking; Java's initialization and reachability rules | `SemanticAnalyzer`, `FlowAnalyzer`, `TypeSymbol` |
 | `Compilation` | AST → instructions | `Compiler`, `Instruction` |
 | `Execution` | State machine | `Interpreter`, `ExecutionState`, `ExpressionEvaluator`, `ExecutionLimits` |
 | `Debugging` | History and navigation | `DebugSession` |
@@ -79,8 +80,10 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
 
 - The only thing that "executes" student code is our interpreter over our own instruction set.
   No Roslyn scripting, reflection, `eval`, processes, files or network.
-- The language has no construct that can name a .NET type or member.
-- Resource limits ([LANGUAGE_SPECIFICATION.md §9](LANGUAGE_SPECIFICATION.md)) bound time and memory:
+- The accepted Java subset has no construct that can name a .NET type or member. Java text is
+  read by our own parser; no Java compiler or virtual machine is involved. The developer test that
+  compares with a JDK compiles only programs written in this repository.
+- Resource limits ([JAVA_SPECIFICATION.md §7](JAVA_SPECIFICATION.md)) bound time and memory:
   steps, the size of each value, output, and the text stored over a whole run, because the
   history keeps every state ([review, F4](academic/REVIEW.md)).
 - Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`

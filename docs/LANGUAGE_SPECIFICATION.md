@@ -1,5 +1,8 @@
 # CodeLens Language Specification (draft v0.1)
 
+> **Replaced by [JAVA_SPECIFICATION.md](JAVA_SPECIFICATION.md) on 2026-12-03.** This describes the
+> earlier teaching language, kept for history. The limits in section 9 still apply.
+
 > **Status: syntax is parsed (M3), and names and types are checked (M4). The engine runs declarations, assignments, output, `if`, loops, `break` and `continue` (M7), arrays (M8) and input (M9).** See [PROGRESS.md](PROGRESS.md) for what is implemented. This spec is the contract the lexer, parser and engine are tested against.
 
 The CodeLens language is a **small educational language with C#-like syntax**. It is **not C#**.

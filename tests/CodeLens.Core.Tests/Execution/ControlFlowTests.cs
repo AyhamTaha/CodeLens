@@ -1,21 +1,22 @@
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Execution;
 
 public sealed class ControlFlowTests
 {
-    private static ExecutionState Run(string source, ExecutionLimits? limits = null) =>
+    private static ExecutionState Run(String source, ExecutionLimits? limits = null) =>
         TestPrograms.Debug(source, limits).RunToEnd();
 
-    private static string Output(string source)
+    private static String Output(String source)
     {
         var state = Run(source);
         Assert.Null(state.Error);
         return state.OutputText;
     }
 
-    private static List<string> Trace(string source)
+    private static List<string> Trace(String source)
     {
         var session = TestPrograms.Debug(source);
         var lines = new List<string> { session.Current.Describe() };
@@ -36,7 +37,7 @@ public sealed class ControlFlowTests
             for (int i = 1; i <= 2; i++) {
                 total += i;
             }
-            print(total);
+            System.out.println(total);
             """);
 
         Assert.Equal("""
@@ -58,37 +59,37 @@ public sealed class ControlFlowTests
     [InlineData(5, "big\nend\n")]
     [InlineData(0, "zero\nend\n")]
     [InlineData(-2, "negative\nend\n")]
-    public void Run_IfElseChain_TakesOneBranch(int x, string expected)
+    public void Run_IfElseChain_TakesOneBranch(int x, String expected)
     {
         var output = Output($$"""
             int x = {{x}};
-            if (x > 0) { print("big"); }
-            else if (x == 0) { print("zero"); }
-            else { print("negative"); }
-            print("end");
+            if (x > 0) { System.out.println("big"); }
+            else if (x == 0) { System.out.println("zero"); }
+            else { System.out.println("negative"); }
+            System.out.println("end");
             """);
 
         Assert.Equal(expected, output);
     }
 
     [Theory]
-    [InlineData("if (false) { print(1); } print(2);", "2\n")]
-    [InlineData("if (true) { } print(2);", "2\n")]
-    [InlineData("if (false) { print(1); }", "")]
-    [InlineData("int i = 0; while (i < 3) { write(i); i++; }", "012")]
-    [InlineData("while (false) { write(1); } write(2);", "2")]
-    [InlineData("for (int i = 3; i > 0; i--) { write(i); }", "321")]
-    [InlineData("int i = 0; for (; i < 2;) { write(i); i++; }", "01")]
-    [InlineData("int i = 0; for (i = 5; ; i++) { if (i == 7) { break; } write(i); }", "56")]
-    [InlineData("for (int i = 0; i < 4; i++) { if (i == 1) { continue; } write(i); }", "023")]
-    [InlineData("int i = 0; while (i < 4) { i++; if (i == 2) { continue; } write(i); }", "134")]
-    [InlineData("int i = 0; while (true) { if (i == 2) { break; } i++; } write(i);", "2")]
-    [InlineData("for (int i = 0; i < 2; i++) { for (int j = 0; j < 3; j++) { if (j == 1) { break; } write(i); write(j); } }", "0010")]
-    [InlineData("for (int i = 0; i < 2; i++) { int j = 0; while (j < 3) { j++; if (j == 2) { continue; } write(j); } }", "1313")]
-    [InlineData("for (int i = 0; i < 2; i++) { write(i); } for (int i = 5; i < 7; i++) { write(i); }", "0156")]
-    [InlineData("if (true) { int a = 1; write(a); } if (true) { int a = 2; write(a); }", "12")]
-    [InlineData("int sum = 0; if (true) { while (sum < 10) { sum += 4; } } write(sum);", "12")]
-    public void Run_ControlFlow_ProducesExpectedOutput(string source, string expected)
+    [InlineData("if (false) { System.out.println(1); } System.out.println(2);", "2\n")]
+    [InlineData("if (true) { } System.out.println(2);", "2\n")]
+    [InlineData("if (false) { System.out.println(1); }", "")]
+    [InlineData("int i = 0; while (i < 3) { System.out.print(i); i++; }", "012")]
+    [InlineData("boolean no = false; while (no) { System.out.print(1); } System.out.print(2);", "2")]
+    [InlineData("for (int i = 3; i > 0; i--) { System.out.print(i); }", "321")]
+    [InlineData("int i = 0; for (; i < 2;) { System.out.print(i); i++; }", "01")]
+    [InlineData("int i = 0; for (i = 5; ; i++) { if (i == 7) { break; } System.out.print(i); }", "56")]
+    [InlineData("for (int i = 0; i < 4; i++) { if (i == 1) { continue; } System.out.print(i); }", "023")]
+    [InlineData("int i = 0; while (i < 4) { i++; if (i == 2) { continue; } System.out.print(i); }", "134")]
+    [InlineData("int i = 0; while (true) { if (i == 2) { break; } i++; } System.out.print(i);", "2")]
+    [InlineData("for (int i = 0; i < 2; i++) { for (int j = 0; j < 3; j++) { if (j == 1) { break; } System.out.print(i); System.out.print(j); } }", "0010")]
+    [InlineData("for (int i = 0; i < 2; i++) { int j = 0; while (j < 3) { j++; if (j == 2) { continue; } System.out.print(j); } }", "1313")]
+    [InlineData("for (int i = 0; i < 2; i++) { System.out.print(i); } for (int i = 5; i < 7; i++) { System.out.print(i); }", "0156")]
+    [InlineData("if (true) { int a = 1; System.out.print(a); } if (true) { int a = 2; System.out.print(a); }", "12")]
+    [InlineData("int sum = 0; if (true) { while (sum < 10) { sum += 4; } } System.out.print(sum);", "12")]
+    public void Run_ControlFlow_ProducesExpectedOutput(String source, String expected)
     {
         Assert.Equal(expected, Output(source));
     }
@@ -100,7 +101,7 @@ public sealed class ControlFlowTests
             if (true) {
                 int a = 1;
             }
-            print(2);
+            System.out.println(2);
             """);
 
         Assert.Equal("Paused next=4 [int a=1] out=\"\"", trace[2]);
@@ -118,19 +119,17 @@ public sealed class ControlFlowTests
     }
 
     [Fact]
-    public void Step_VariableInALoopBody_StartsUnassignedEveryRound()
+    public void Compile_VariableAssignedOnOnlyOnePathInALoopBody_IsReported()
     {
-        var state = Run("""
+        var result = Wrapped.Compile("""
             for (int i = 0; i < 2; i++) {
                 int x;
                 if (i == 0) { x = 7; }
-                print(x);
+                System.out.println(x);
             }
             """);
 
-        Assert.Equal("7\n", state.OutputText);
-        Assert.Equal(DiagnosticCodes.UnassignedVariable, state.Error!.Code);
-        Assert.Equal(4, state.NextLine);
+        Assert.Equal(DiagnosticCodes.NotInitialized, Assert.Single(result.Diagnostics).Code);
     }
 
     [Fact]
@@ -162,8 +161,9 @@ public sealed class ControlFlowTests
     public void Step_Conditions_RecordTheirOutcome()
     {
         var session = TestPrograms.Debug("""
-            if (false) { }
-            while (false) { }
+            boolean no = false;
+            if (no) { }
+            while (no) { }
             for (;;) {
                 break;
             }
@@ -178,6 +178,7 @@ public sealed class ControlFlowTests
 
         Assert.Equal(
         [
+            null, // boolean no = false
             new(ControlKind.If, false),
             new(ControlKind.While, false),
             new(ControlKind.For, null),
@@ -195,7 +196,7 @@ public sealed class ControlFlowTests
     [InlineData("for (;;) { }")]
     [InlineData("for (;;) { continue; }")]
     [InlineData("int i = 0; while (i < 1) { }")]
-    public void Run_InfiniteLoop_StopsAtTheStepLimit(string source)
+    public void Run_InfiniteLoop_StopsAtTheStepLimit(String source)
     {
         var session = TestPrograms.Debug(source);
 
@@ -227,7 +228,7 @@ public sealed class ControlFlowTests
                 if (twice == 2) { continue; }
                 total += twice;
             }
-            print(total);
+            System.out.println(total);
             """);
         var forward = new List<string> { session.Current.Describe() };
         while (session.CanStepForward)

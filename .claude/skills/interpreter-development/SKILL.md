@@ -3,7 +3,7 @@ name: interpreter-development
 description: Rules for changing the CodeLens lexer, parser, semantic analyzer, compiler, interpreter or execution history.
 ---
 
-1. `docs/LANGUAGE_SPECIFICATION.md` is the contract. Do not add syntax without approval.
+1. `docs/JAVA_SPECIFICATION.md` is the contract. Do not add syntax without approval.
 2. Pipeline stages stay separate: Lexing → Parsing → Semantics → Compilation → Execution.
 3. Every token and node carries a `SourceSpan`.
 4. `Step(program, state)` is pure: no mutation of the input state, no clock, randomness or I/O.

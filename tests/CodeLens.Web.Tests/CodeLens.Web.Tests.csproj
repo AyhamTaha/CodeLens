@@ -21,4 +21,10 @@
     <ProjectReference Include="..\..\src\CodeLens.Web\CodeLens.Web.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The same helpers the engine tests use to put statements inside a Java class. -->
+    <Compile Include="..\CodeLens.Core.Tests\Java\JavaSource.cs" Link="Java\JavaSource.cs" />
+    <Compile Include="..\CodeLens.Core.Tests\Java\Wrapped.cs" Link="Java\Wrapped.cs" />
+  </ItemGroup>
+
 </Project>

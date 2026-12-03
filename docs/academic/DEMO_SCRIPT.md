@@ -14,8 +14,8 @@ terminal ready with the project folder, in case you are asked to run the tests.
 
 ## 0. Opening (30 seconds)
 
-Say: "CodeLens shows what a program does, one step at a time. It is written in C#, and it
-interprets its own small language inside the browser. No server runs the student's code."
+Say: "CodeLens shows what a Java program does, one step at a time. It is written in C#, and it
+interprets a first-course subset of Java inside the browser. No server runs the student's code."
 
 ## 1. Stepping through a search (2 minutes)
 
@@ -39,18 +39,21 @@ Explain: the failing step changes nothing, and the mistake is data, not a crash.
 
 1. Choose **Ask and answer** and press **Run**.
 2. Type `Sam`, press Enter.
-3. For the age type `abc`, press Enter: it is refused with advice.
+3. For the age press Enter on the empty box: Java keeps waiting.
 4. Type `19`: the output ends "Sam will be 20 next year."
 
-Explain: waiting is a state; nothing is blocked while the program waits.
+Explain: waiting is a state; nothing is blocked while the program waits. As in Java, a word that
+is not a number would stop the program with InputMismatchException.
 
 ## 4. A mistake found before running (1 minute)
 
 Replace the code with:
 
-```
+```java
+public class Main { public static void main(String[] args) {
 int total = 0;
 totl += 1;
+} }
 ```
 
 Press **Next step**: "Did you mean 'total'?"
@@ -59,11 +62,13 @@ Explain: lexer, parser and semantic analyzer run first; the suggestion uses edit
 
 ## 5. Limits (45 seconds)
 
-```
-string s = "ab";
+```java
+public class Main { public static void main(String[] args) {
+String s = "ab";
 while (true) {
     s += s;
 }
+} }
 ```
 
 Press **Run**: it stops because the text would be longer than 1,000 characters.
@@ -72,8 +77,10 @@ Explain: every resource a program can grow has a limit that is checked first.
 
 ## 6. Text stays text (45 seconds)
 
-```
-print("<img src=x onerror=alert(1)>");
+```java
+public class Main { public static void main(String[] args) {
+System.out.println("<img src=x onerror=alert(1)>");
+} }
 ```
 
 Press **Next step** twice. The output shows the characters; no image and no script appear.
@@ -83,8 +90,8 @@ forbids inline scripts as a second line of defence.
 
 ## Closing (30 seconds)
 
-Show the **Language guide**, then say what it cannot do: no functions, no classes, a teaching
-subset only.
+Show the **Language guide**, then say what it cannot do yet: no methods of your own, no objects;
+it is a subset of Java, not a Java compiler.
 
 ## If something goes wrong
 

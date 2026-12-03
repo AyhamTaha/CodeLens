@@ -10,5 +10,6 @@ public enum ScopeKind
 
     /// <summary>The variables declared in a for header. The body has its own scope inside it.</summary>
     ForLoop,
-    ForBody
+    ForBody,
+    DoBody
 }

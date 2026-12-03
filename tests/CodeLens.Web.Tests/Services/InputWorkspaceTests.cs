@@ -1,6 +1,7 @@
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 using CodeLens.Web.Models;
 using CodeLens.Web.Services;
 
@@ -9,12 +10,12 @@ namespace CodeLens.Web.Tests.Services;
 /// <summary>Input, from the controller to the words and values shown.</summary>
 public sealed class InputWorkspaceTests
 {
-    private const string Program = "int n = readInt();\nprint(n * 2);";
+    private const string Program = "int n = input.nextInt();\nSystem.out.println(n * 2);";
 
     private static WorkspaceController Create(string source = Program)
     {
         var controller = new WorkspaceController(ExecutionLimits.Default);
-        controller.Edit(source);
+        controller.Edit(Wrapped.Source(source));
         return controller;
     }
 
@@ -34,7 +35,7 @@ public sealed class InputWorkspaceTests
 
     private static ExecutionState Answered(string source, params string[] inputs)
     {
-        var session = new DebugSession(Compiler.Compile(source).Program!, ExecutionLimits.Default);
+        var session = new DebugSession(Wrapped.Compile(source).Program!, ExecutionLimits.Default);
         foreach (var input in inputs)
         {
             while (session.CanStepForward)
@@ -56,7 +57,7 @@ public sealed class InputWorkspaceTests
         var view = controller.View;
         Assert.Equal(RunStatus.WaitingForInput, view.Status);
         Assert.Equal(1, view.CurrentLine);
-        Assert.Equal(new InputRequest("n", "int"), view.Input);
+        Assert.Equal(new InputRequest("n", "int", "nextInt() takes the next word of the line as a whole number."), view.Input);
         Assert.True(controller.CanSubmitInput);
         Assert.False(controller.CanStepForward);
         Assert.False(controller.CanRun);
@@ -83,13 +84,56 @@ public sealed class InputWorkspaceTests
     {
         var controller = Waiting();
 
-        await controller.SubmitInputAsync("many");
+        await controller.SubmitInputAsync("");
 
         var request = controller.View.Input!;
-        Assert.Equal("\"many\" is not a whole number.", request.Error);
+        Assert.Equal("The line is empty, so Java keeps waiting.", request.Error);
         Assert.NotNull(request.Suggestion);
         Assert.Contains("still waiting", controller.View.Explanation);
         Assert.Empty(controller.View.Diagnostics);
+    }
+
+    [Fact]
+    public async Task Submit_WordOfTheWrongKind_StopsTheProgramAsJavaDoes()
+    {
+        var controller = Waiting();
+
+        await controller.SubmitInputAsync("many");
+
+        Assert.Equal(RunStatus.RuntimeError, controller.View.Status);
+        Assert.StartsWith("InputMismatchException", Assert.Single(controller.View.Diagnostics).Message);
+        Assert.Null(controller.View.Input);
+    }
+
+    [Fact]
+    public async Task Submit_MoreThanIsRead_ShowsWhatIsLeftAndUsesItLater()
+    {
+        var controller = Waiting("int a = input.nextInt();\nint b = input.nextInt();");
+
+        await controller.SubmitInputAsync("3 4");
+        Assert.Equal("\" 4\"", controller.View.LeftOnLine);
+
+        controller.Next();
+
+        Assert.Equal(RunStatus.Completed, controller.View.Status);
+        Assert.True(controller.View.InputHistory[1].FromEarlierLine);
+        Assert.StartsWith("Line 2 took \"4\" from the line already typed, without waiting,",
+            controller.View.Explanation);
+    }
+
+    [Fact]
+    public async Task Next_NextLineAfterNextInt_ExplainsTheEmptyRest()
+    {
+        var controller = Waiting("int a = input.nextInt();\nString rest = input.nextLine();");
+
+        await controller.SubmitInputAsync("3");
+        Assert.Equal("\"\"", controller.View.LeftOnLine);
+
+        controller.Next();
+
+        Assert.StartsWith("Line 2 took the empty rest of the line already typed, without waiting,",
+            controller.View.Explanation);
+        Assert.Null(controller.View.LeftOnLine);
     }
 
     [Fact]
@@ -100,7 +144,7 @@ public sealed class InputWorkspaceTests
         Assert.Equal(RunStatus.WaitingForInput, controller.View.Status);
         Assert.False(controller.CanPause);
 
-        await controller.SubmitInputAsync("x");
+        await controller.SubmitInputAsync("");
         await controller.SubmitInputAsync("4");
 
         Assert.Equal(RunStatus.Completed, controller.View.Status);
@@ -146,11 +190,11 @@ public sealed class InputWorkspaceTests
     }
 
     [Theory]
-    [InlineData("int v = readInt();", "a whole number for v")]
-    [InlineData("double v = readDouble();", "a number for v")]
-    [InlineData("bool v = readBool();", "true or false for v")]
-    [InlineData("string v = readString();", "some text for v")]
-    [InlineData("int[] v = new int[2];\nv[1] = readInt();", "a whole number for v[1]")]
+    [InlineData("int v = input.nextInt();", "a whole number for v")]
+    [InlineData("double v = input.nextDouble();", "a number for v")]
+    [InlineData("boolean v = input.nextBoolean();", "true or false for v")]
+    [InlineData("String v = input.nextLine();", "a line of text for v")]
+    [InlineData("int[] v = new int[2];\nv[1] = input.nextInt();", "a whole number for v[1]")]
     public void Explain_Waiting_SaysWhatToType(string source, string phrase)
     {
         var explanation = Waiting(source).View.Explanation!;
@@ -160,11 +204,11 @@ public sealed class InputWorkspaceTests
     }
 
     [Theory]
-    [InlineData("int v = readInt();", "5", "Line 1 read the input and declared int v with the value 5.")]
-    [InlineData("int v = 1;\nv = readInt();", "5", "Line 2 read the input and changed v from 1 to 5.")]
-    [InlineData("string v;\nv = readString();", "hi", "Line 2 read the input and gave v its first value, \"hi\".")]
-    [InlineData("int[] v = new int[2];\nv[1] = readInt();", "0",
-        "Line 2 read the input and assigned v[1] the value it already had, 0.")]
+    [InlineData("int v = input.nextInt();", "5", "Line 1 read \"5\" from your line and declared int v with the value 5.")]
+    [InlineData("int v = 1;\nv = input.nextInt();", "5", "Line 2 read \"5\" from your line and changed v from 1 to 5.")]
+    [InlineData("String v;\nv = input.nextLine();", "hi", "Line 2 read \"hi\" from your line and gave v its first value, \"hi\".")]
+    [InlineData("int[] v = new int[2];\nv[1] = input.nextInt();", "0",
+        "Line 2 read \"0\" from your line and assigned v[1] the value it already had, 0.")]
     public void Explain_AfterInput_SaysWhatWasStored(string source, string input, string expected)
     {
         Assert.StartsWith(expected, StepExplainer.Explain(Answered(source, input)));
@@ -173,7 +217,7 @@ public sealed class InputWorkspaceTests
     [Fact]
     public void Build_ElementInput_NamesTheElementInTheHistory()
     {
-        var state = Answered("string[] names = new string[2];\nnames[1] = readString();", " Sam ");
+        var state = Answered("String[] names = new String[2];\nnames[1] = input.nextLine();", " Sam ");
 
         var view = WorkspaceViewBuilder.Build(state, [], isRunning: false);
 

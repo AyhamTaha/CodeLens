@@ -78,6 +78,20 @@ public sealed partial class Compiler
         PatchLoopControls(loop, continueTarget: test, breakTarget: _instructions.Count);
     }
 
+    private void LowerDoWhile(DoWhileStatement statement)
+    {
+        var start = _instructions.Count;
+        var loop = LowerLoopBody(statement.Body, ScopeKind.DoBody);
+
+        // The test comes after the body: true jumps back to the start, false falls past the jump.
+        var test = Emit(new BranchInstruction(ControlKind.DoWhile, statement.Condition, Unknown,
+            statement.Condition.Span));
+        Emit(new JumpInstruction(start, statement.Span));
+
+        PatchFalseTarget(test);
+        PatchLoopControls(loop, continueTarget: test, breakTarget: _instructions.Count);
+    }
+
     private void LowerFor(ForStatement statement)
     {
         OpenScope(ScopeKind.ForLoop, statement.Span);

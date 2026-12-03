@@ -13,12 +13,13 @@
 ## 2. Required coverage
 
 - Tokens, positions, comments, strings, bad characters.
-- Every grammar rule; every rejected construct in spec §10; error recovery.
-- Operator precedence, int division, concatenation, short-circuit, overflow, division by zero.
-- Declarations, scopes, unassigned reads, type mismatches.
+- Every grammar rule; rejected Java features with their messages; error recovery.
+- Operator precedence, int division, concatenation, short-circuit, wrapping, division by zero,
+  printing of doubles.
+- Declarations, scopes, definite assignment, reachability, type mismatches.
 - `if` / `else if`, `while`, `for`, `break`, `continue`, nesting.
 - Array creation, read, write, bounds errors, length limits.
-- Input: waiting, valid, invalid.
+- Input: waiting, each Scanner method, what stays on the line, mismatches.
 - History: Previous restores variables, arrays, output, input, errors; Next after Previous gives
   equal states; Reset.
 - Limits: step limit on `while (true) { }`, output limit, nesting limit.
@@ -28,6 +29,8 @@
 - Site: the content security policy and the colour contrast are read from the real files.
 - Scripts (`editor.js`, `shortcuts.js`) are exercised by the browser tests.
 - The demo script is performed by a browser test; the execution traces must match real runs.
+
+- Java: `JdkComparisonTests` compares CodeLens with an installed JDK.
 
 ## 3. Rules
 
@@ -52,6 +55,13 @@ dotnet build CodeLens.slnx
 
 ```powershell
 dotnet test CodeLens.slnx
+```
+
+The comparison with Java needs a JDK (21 was used) and takes about four and a half minutes. It
+compiles and runs only programs written in this repository:
+
+```powershell
+$env:CODELENS_JDK_TESTS = '1'; dotnet test tests/CodeLens.Web.Tests; Remove-Item Env:CODELENS_JDK_TESTS
 ```
 
 After changing a message, rewrite `docs/ERROR_CATALOGUE.md`, then review its diff:

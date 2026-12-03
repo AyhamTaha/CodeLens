@@ -3,8 +3,9 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** Milestone 12, the last planned one. In the browser you can write a program with variables, arrays,
-input, output, `if`, loops, `break` and `continue`, run it or step through it forwards and
+**Current state:** moving to **Java** ([plan](docs/JAVA_PLAN.md)); stage J1 is done. In the
+browser you can write a Java program for a first course (variables, arrays, `Scanner` input,
+output, `if`, loops, `break` and `continue`), run it or step through it forwards and
 backwards, and watch the current line, memory by block, array elements, output and an
 explanation of each step. There are built-in examples, exercises and a language guide.
 Mistakes are reported with advice, listed in the
@@ -42,6 +43,9 @@ npm --prefix tools/editor run build
 dotnet test CodeLens.slnx
 ```
 
+Browser tests and the comparison with an installed JDK are skipped unless switched on; see
+[testing](docs/TESTING_STRATEGY.md).
+
 ## Layout
 
 ```
@@ -60,7 +64,7 @@ docs/                       design documents
 
 [Plan](docs/PROJECT_PLAN.md) ·
 [Architecture](docs/ARCHITECTURE.md) ·
-[Language](docs/LANGUAGE_SPECIFICATION.md) ·
+[Java subset](docs/JAVA_SPECIFICATION.md) ·
 [Interpreter](docs/INTERPRETER_DESIGN.md) ·
 [UI/UX](docs/UI_UX_GUIDELINES.md) ·
 [Testing](docs/TESTING_STRATEGY.md) ·

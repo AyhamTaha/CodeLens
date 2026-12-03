@@ -29,7 +29,7 @@ public sealed class InterpreterTests
     [Fact]
     public void Step_Declaration_AddsTheVariableAndRecordsTheChange()
     {
-        var program = TestPrograms.Compile("int x = 2 + 3;\nprint(x);");
+        var program = TestPrograms.Compile("int x = 2 + 3;\nSystem.out.println(x);");
 
         var state = Engine.Step(program, Engine.Start(program));
 
@@ -51,7 +51,7 @@ public sealed class InterpreterTests
     [Fact]
     public void Step_DoesNotModifyTheStateItWasGiven()
     {
-        var program = TestPrograms.Compile("int x = 1;\nx = 2;\nprint(x);");
+        var program = TestPrograms.Compile("int x = 1;\nx = 2;\nSystem.out.println(x);");
         var first = Engine.Step(program, Engine.Start(program));
         var before = first.Describe();
 
@@ -73,7 +73,7 @@ public sealed class InterpreterTests
     [Fact]
     public void Step_AfterCompletion_ReturnsTheSameState()
     {
-        var program = TestPrograms.Compile("print(1);");
+        var program = TestPrograms.Compile("System.out.println(1);");
         var done = Engine.Step(program, Engine.Start(program));
 
         Assert.Equal(ExecutionStatus.Completed, done.Status);
@@ -83,7 +83,7 @@ public sealed class InterpreterTests
     [Fact]
     public void Step_RuntimeError_KeepsMemoryAndPointsAtTheFailingLine()
     {
-        var program = TestPrograms.Compile("int a = 1;\nint b = 0;\nint c = a / b;\nprint(c);");
+        var program = TestPrograms.Compile("int a = 1;\nint b = 0;\nint c = a / b;\nSystem.out.println(c);");
         var state = Engine.Start(program);
         for (var i = 0; i < 3; i++)
         {
@@ -97,9 +97,7 @@ public sealed class InterpreterTests
     }
 
     [Theory]
-    [InlineData("int x; x++;", "CL4001")]
-    [InlineData("int x; print(x);", "CL4001")]
-    [InlineData("int x = 2147483647; x++;", "CL4003")]
+    [InlineData("int x = 1; x %= 0;", "CL4002")]
     [InlineData("int x = 1; x /= 0;", "CL4002")]
     public void Step_InvalidOperation_Faults(string source, string code)
     {
@@ -114,7 +112,7 @@ public sealed class InterpreterTests
     {
         var limits = new ExecutionLimits { MaxSteps = 2 };
 
-        var state = TestPrograms.Debug("print(1);\nprint(2);\nprint(3);", limits).RunToEnd();
+        var state = TestPrograms.Debug("System.out.println(1);\nSystem.out.println(2);\nSystem.out.println(3);", limits).RunToEnd();
 
         Assert.Equal("Faulted next=3 [] out=\"1\\n2\\n\" error=CL4006", state.Describe());
     }
@@ -122,7 +120,7 @@ public sealed class InterpreterTests
     [Fact]
     public void Step_ProgramExactlyAtTheStepLimit_Completes()
     {
-        var state = TestPrograms.Debug("print(1);\nprint(2);", new ExecutionLimits { MaxSteps = 2 }).RunToEnd();
+        var state = TestPrograms.Debug("System.out.println(1);\nSystem.out.println(2);", new ExecutionLimits { MaxSteps = 2 }).RunToEnd();
 
         Assert.Equal(ExecutionStatus.Completed, state.Status);
     }
@@ -132,7 +130,7 @@ public sealed class InterpreterTests
     {
         var limits = new ExecutionLimits { MaxOutputLength = 5 };
 
-        var state = TestPrograms.Debug("write(\"abc\");\nwrite(\"def\");", limits).RunToEnd();
+        var state = TestPrograms.Debug("System.out.print(\"abc\");\nSystem.out.print(\"def\");", limits).RunToEnd();
 
         Assert.Equal(DiagnosticCodes.TooMuchOutput, state.Error!.Code);
         Assert.Equal("abc", state.OutputText);

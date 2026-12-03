@@ -41,11 +41,11 @@ public sealed partial class Compiler
         {
             case DeclarationStatement { Initializer: InputSource input } declaration:
                 // The checker rejects input for a whole array, so this declares a single value.
-                Emit(new ReadInputInstruction(declaration.Name, input.Type,
+                Emit(new ReadInputInstruction(declaration.Name, input.Method,
                     new TypeSymbol(declaration.Type.Element), null, declaration.NameSpan, declaration.Span));
                 break;
             case AssignmentStatement { Value: InputSource input } assignment:
-                Emit(new ReadInputInstruction(assignment.Target.Name, input.Type, null,
+                Emit(new ReadInputInstruction(assignment.Target.Name, input.Method, null,
                     assignment.Target.Index, assignment.Target.Span, assignment.Span));
                 break;
             case DeclarationStatement { Type.IsArray: true } array:
@@ -74,6 +74,12 @@ public sealed partial class Compiler
                 break;
             case ForStatement loop:
                 LowerFor(loop);
+                break;
+            case DoWhileStatement loop:
+                LowerDoWhile(loop);
+                break;
+            case ScannerStatement scanner:
+                Emit(new CreateScannerInstruction(scanner.Name, scanner.Span));
                 break;
             case BreakStatement:
                 LowerLoopControl(ControlKind.Break, statement.Span);

@@ -1,5 +1,6 @@
 using CodeLens.Core.Parsing;
 using CodeLens.Core.Syntax;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Parsing;
 
@@ -7,7 +8,7 @@ public sealed class ParserTests
 {
     private static string Parse(string source)
     {
-        var result = Parser.Parse(source);
+        var result = Wrapped.Parse(source);
         Assert.Empty(result.Diagnostics);
         return AstPrinter.Print(result.Program);
     }
@@ -16,14 +17,14 @@ public sealed class ParserTests
     [InlineData("int x;", "(decl int x)")]
     [InlineData("int x = 10;", "(decl int x 10)")]
     [InlineData("double d = 2.5;", "(decl double d 2.5d)")]
-    [InlineData("bool ok = true;", "(decl bool ok true)")]
-    [InlineData("string s = \"hi\";", "(decl string s \"hi\")")]
+    [InlineData("boolean ok = true;", "(decl boolean ok true)")]
+    [InlineData("String s = \"hi\";", "(decl String s \"hi\")")]
     [InlineData("int[] a = new int[5];", "(decl int[] a (new int 5))")]
     [InlineData("int[] b = { 3, 1, 4 };", "(decl int[] b (list 3 1 4))")]
-    [InlineData("int n = readInt();", "(decl int n (read int))")]
-    [InlineData("x = readDouble();", "(= x (read double))")]
-    [InlineData("x = readBool();", "(= x (read bool))")]
-    [InlineData("a[i] = readString();", "(= (index a i) (read string))")]
+    [InlineData("int n = input.nextInt();", "(decl int n (read int))")]
+    [InlineData("x = input.nextDouble();", "(= x (read double))")]
+    [InlineData("x = input.nextBoolean();", "(= x (read boolean))")]
+    [InlineData("a[i] = input.nextLine();", "(= (index a i) (read String))")]
     [InlineData("x = y + 1;", "(= x (+ y 1))")]
     [InlineData("x += 2;", "(+= x 2)")]
     [InlineData("x -= 1;", "(-= x 1)")]
@@ -32,8 +33,8 @@ public sealed class ParserTests
     [InlineData("x %= 5;", "(%= x 5)")]
     [InlineData("x++;", "(++ x)")]
     [InlineData("a[2]--;", "(-- (index a 2))")]
-    [InlineData("print(x);", "(print x)")]
-    [InlineData("write(\"x = \");", "(write \"x = \")")]
+    [InlineData("System.out.println(x);", "(print x)")]
+    [InlineData("System.out.print(\"x = \");", "(write \"x = \")")]
     public void Parse_SimpleStatement_BuildsTree(string source, string expected)
     {
         Assert.Equal(expected, Parse(source));
@@ -50,7 +51,7 @@ public sealed class ParserTests
     [InlineData("a + 1 <= b - 2", "(<= (+ a 1) (- b 2))")]
     [InlineData("!a && -b > 0", "(&& (not a) (> (neg b) 0))")]
     [InlineData("- -1", "(neg (neg 1))")]
-    [InlineData("a[i + 1] * a.Length", "(* (index a (+ i 1)) (length a))")]
+    [InlineData("a[i + 1] * a.length", "(* (index a (+ i 1)) (length a))")]
     [InlineData("-2147483648", "-2147483648")]
     [InlineData("2147483647", "2147483647")]
     public void Parse_Expression_RespectsPrecedence(string expression, string expected)
@@ -63,7 +64,7 @@ public sealed class ParserTests
     [InlineData("if (a) { x++; } else { x--; }", "(if a {(++ x)} {(-- x)})")]
     [InlineData("if (a) { } else if (b) { } else { }", "(if a {} (if b {} {}))")]
     [InlineData("while (i < 3) { i++; }", "(while (< i 3) {(++ i)})")]
-    [InlineData("for (int i = 0; i < 3; i++) { print(i); }", "(for (decl int i 0) (< i 3) (++ i) {(print i)})")]
+    [InlineData("for (int i = 0; i < 3; i++) { System.out.println(i); }", "(for (decl int i 0) (< i 3) (++ i) {(print i)})")]
     [InlineData("for (i = 0; ; i += 2) { }", "(for (= i 0) _ (+= i 2) {})")]
     [InlineData("for (;;) { break; continue; }", "(for _ _ _ {(break) (continue)})")]
     public void Parse_ControlFlow_BuildsTree(string source, string expected)
@@ -78,10 +79,10 @@ public sealed class ParserTests
             // Add up the scores
             int[] scores = { 7, 4, 9 };
             int total = 0;
-            for (int i = 0; i < scores.Length; i++) {
+            for (int i = 0; i < scores.length; i++) {
                 total += scores[i];
             }
-            print("Total: " + total);
+            System.out.println("Total: " + total);
             """);
 
         Assert.Equal("""
@@ -95,7 +96,7 @@ public sealed class ParserTests
     [Fact]
     public void Parse_Nodes_RecordTheirSourcePosition()
     {
-        var program = Parser.Parse("int x = 1;\n  while (x < 3) {\n    x++;\n  }").Program;
+        var program = Wrapped.Parse("int x = 1;\n  while (x < 3) {\n    x++;\n  }").Program;
 
         var loop = Assert.IsType<WhileStatement>(program.Statements[1]);
         Assert.Equal((2, 3), (loop.Span.Line, loop.Span.Column));

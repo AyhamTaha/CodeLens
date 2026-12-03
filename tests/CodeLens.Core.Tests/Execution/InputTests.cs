@@ -35,16 +35,17 @@ public sealed class InputTests
     [Fact]
     public void Step_ReadingLine_WaitsWithoutCountingAStep()
     {
-        var session = TestPrograms.Debug("int a = 1;\nint n = readInt();");
+        var session = TestPrograms.Debug("int a = 1;\nint n = input.nextInt();");
 
+        session.StepForward(); // creates the Scanner
         session.StepForward();
         session.StepForward();
 
         var state = session.Current;
         Assert.Equal(ExecutionStatus.WaitingForInput, state.Status);
         Assert.Equal(2, state.NextLine);
-        Assert.Equal(1, state.StepCount);
-        Assert.Equal(new PendingInput("n", ScalarType.Int, null), state.Pending);
+        Assert.Equal(2, state.StepCount);
+        Assert.Equal(new PendingInput("n", ScannerMethod.NextInt, null), state.Pending);
         Assert.Null(state.Find("n"));
         Assert.Null(state.Change);
         Assert.False(session.CanStepForward);
@@ -53,18 +54,18 @@ public sealed class InputTests
     }
 
     [Theory]
-    [InlineData("int v = readInt();\nprint(v + 1);", "41", "42\n")]
-    [InlineData("int v = readInt();\nprint(v);", "  -7 ", "-7\n")]
-    [InlineData("int v = readInt();\nprint(v);", "+5", "5\n")]
-    [InlineData("int v = readInt();\nprint(v);", "-2147483648", "-2147483648\n")]
-    [InlineData("double v = readDouble();\nprint(v * 2);", "2.5", "5\n")]
-    [InlineData("double v = readDouble();\nprint(v);", "-3", "-3\n")]
-    [InlineData("double v = readInt();\nprint(v / 2);", "5", "2.5\n")]
-    [InlineData("bool v = readBool();\nprint(!v);", "true", "false\n")]
-    [InlineData("bool v = readBool();\nprint(v);", " false ", "false\n")]
-    [InlineData("string v = readString();\nprint(\"[\" + v + \"]\");", " two words ", "[ two words ]\n")]
-    [InlineData("string v = readString();\nprint(\"[\" + v + \"]\");", "", "[]\n")]
-    [InlineData("int v;\nv = readInt();\nprint(v);", "3", "3\n")]
+    [InlineData("int v = input.nextInt();\nSystem.out.println(v + 1);", "41", "42\n")]
+    [InlineData("int v = input.nextInt();\nSystem.out.println(v);", "  -7 ", "-7\n")]
+    [InlineData("int v = input.nextInt();\nSystem.out.println(v);", "+5", "5\n")]
+    [InlineData("int v = input.nextInt();\nSystem.out.println(v);", "-2147483648", "-2147483648\n")]
+    [InlineData("double v = input.nextDouble();\nSystem.out.println(v * 2);", "2.5", "5.0\n")]
+    [InlineData("double v = input.nextDouble();\nSystem.out.println(v);", "-3", "-3.0\n")]
+    [InlineData("double v = input.nextInt();\nSystem.out.println(v / 2);", "5", "2.5\n")]
+    [InlineData("boolean v = input.nextBoolean();\nSystem.out.println(!v);", "true", "false\n")]
+    [InlineData("boolean v = input.nextBoolean();\nSystem.out.println(v);", " false ", "false\n")]
+    [InlineData("String v = input.nextLine();\nSystem.out.println(\"[\" + v + \"]\");", " two words ", "[ two words ]\n")]
+    [InlineData("String v = input.nextLine();\nSystem.out.println(\"[\" + v + \"]\");", "", "[]\n")]
+    [InlineData("int v;\nv = input.nextInt();\nSystem.out.println(v);", "3", "3\n")]
     public void Submit_ValidText_StoresTheValue(string source, string input, string output)
     {
         var state = Run(source, input);
@@ -77,14 +78,14 @@ public sealed class InputTests
     [Fact]
     public void Submit_Declaration_CompletesTheStepAndRecordsIt()
     {
-        var session = Waiting("int n = readInt();\nprint(n);");
+        var session = Waiting("int n = input.nextInt();\nSystem.out.println(n);");
 
         session.SubmitInput("5");
 
         var state = session.Current;
         Assert.Equal(ExecutionStatus.Paused, state.Status);
         Assert.Equal(2, state.NextLine);
-        Assert.Equal(1, state.StepCount);
+        Assert.Equal(2, state.StepCount);
         Assert.Equal(1, state.ExecutedSpan!.Value.Line);
         Assert.Null(state.Pending);
         Assert.Equal(new VariableChange("n", null, new IntValue(5), IsDeclaration: true), state.Change);
@@ -96,7 +97,7 @@ public sealed class InputTests
     [Fact]
     public void Submit_Assignment_RecordsTheOldValue()
     {
-        var session = Waiting("int n = 1;\nn = readInt();");
+        var session = Waiting("int n = 1;\nn = input.nextInt();");
 
         session.SubmitInput("9");
 
@@ -107,8 +108,8 @@ public sealed class InputTests
     [Fact]
     public void Submit_ArrayElement_WritesThatElement()
     {
-        var session = Waiting("int[] a = { 1, 2 };\nint i = 1;\na[i] = readInt();");
-        Assert.Equal(new PendingInput("a", ScalarType.Int, 1), session.Current.Pending);
+        var session = Waiting("int[] a = { 1, 2 };\nint i = 1;\na[i] = input.nextInt();");
+        Assert.Equal(new PendingInput("a", ScannerMethod.NextInt, 1), session.Current.Pending);
 
         session.SubmitInput("8");
 
@@ -120,19 +121,9 @@ public sealed class InputTests
     }
 
     [Fact]
-    public void Step_ElementIndexOutsideTheArray_FaultsBeforeAsking()
-    {
-        var state = Run("int[] a = { 1 };\na[1] = readInt();");
-
-        Assert.Equal(ExecutionStatus.Faulted, state.Status);
-        Assert.Equal(DiagnosticCodes.IndexOutOfRange, state.Error!.Code);
-        Assert.Null(state.Pending);
-    }
-
-    [Fact]
     public void Step_ElementIndexThatReadsAnArray_RecordsTheRead()
     {
-        var session = Waiting("int[] i = { 0 };\nint[] a = { 1 };\na[i[0]] = readInt();");
+        var session = Waiting("int[] i = { 0 };\nint[] a = { 1 };\na[i[0]] = input.nextInt();");
 
         Assert.Equal([new ElementRead("i", 0)], session.Current.Reads);
 
@@ -142,48 +133,38 @@ public sealed class InputTests
     }
 
     [Theory]
-    [InlineData("int", "")]
-    [InlineData("int", "abc")]
-    [InlineData("int", "2.5")]
-    [InlineData("int", "1,000")]
-    [InlineData("int", "2147483648")]
-    [InlineData("int", "1 2")]
-    [InlineData("double", "")]
-    [InlineData("double", "2,5")]
-    [InlineData("double", "NaN")]
-    [InlineData("double", "Infinity")]
-    [InlineData("double", "1e5")]
-    [InlineData("bool", "yes")]
-    [InlineData("bool", "True")]
-    [InlineData("bool", "1")]
-    public void Submit_TextOfTheWrongKind_KeepsWaitingAndExplains(string type, string input)
+    [InlineData("int", "nextInt", "abc")]
+    [InlineData("int", "nextInt", "2.5")]
+    [InlineData("int", "nextInt", "1,000")]
+    [InlineData("int", "nextInt", "2147483648")]
+    [InlineData("double", "nextDouble", "2,5")]
+    [InlineData("double", "nextDouble", "1d")]
+    [InlineData("boolean", "nextBoolean", "yes")]
+    [InlineData("boolean", "nextBoolean", "1")]
+    public void Submit_TextOfTheWrongKind_StopsTheProgram(string type, string method, string line)
     {
-        var reader = type switch { "int" => "readInt", "double" => "readDouble", _ => "readBool" };
-        var session = Waiting($"{type} v = {reader}();");
-        var length = session.HistoryLength;
+        var session = Waiting($"{type} v = input.{method}();");
 
-        session.SubmitInput(input);
+        session.SubmitInput(line);
 
         var state = session.Current;
-        Assert.Equal(ExecutionStatus.WaitingForInput, state.Status);
-        Assert.Equal(DiagnosticCodes.BadInput, state.Pending!.Rejection!.Code);
-        Assert.NotNull(state.Pending.Rejection.Suggestion);
-        Assert.Null(state.Error);
+        Assert.Equal(ExecutionStatus.Faulted, state.Status);
+        Assert.Equal(DiagnosticCodes.InputMismatch, state.Error!.Code);
+        Assert.NotNull(state.Error.Suggestion);
+        Assert.Null(state.Pending);
         Assert.Null(state.Find("v"));
         Assert.Empty(state.Inputs);
-        Assert.Equal(0, state.StepCount);
-        Assert.Equal(length, session.HistoryLength);
-        Assert.True(session.CanSubmitInput);
+        Assert.False(session.CanSubmitInput);
     }
 
     [Fact]
-    public void Submit_TooLongText_IsRejected()
+    public void Submit_TooLongLine_KeepsWaiting()
     {
-        var session = Waiting("string s = readString();");
+        var session = Waiting("String s = input.nextLine();");
 
         session.SubmitInput(new string('x', 1001));
 
-        Assert.Equal(DiagnosticCodes.BadInput, session.Current.Pending!.Rejection!.Code);
+        Assert.Equal(DiagnosticCodes.InputNotAccepted, session.Current.Pending!.Rejection!.Code);
 
         session.SubmitInput(new string('x', 1000));
 
@@ -191,15 +172,36 @@ public sealed class InputTests
     }
 
     [Fact]
-    public void Submit_ValidTextAfterARejection_ClearsTheMessage()
+    public void Submit_ValidTextAfterAnEmptyLine_ClearsTheMessage()
     {
-        var session = Waiting("int v = readInt();");
-        session.SubmitInput("x");
+        var session = Waiting("int v = input.nextInt();");
+        session.SubmitInput("   ");
+        Assert.NotNull(session.Current.Pending!.Rejection);
 
         session.SubmitInput("4");
 
         Assert.Null(session.Current.Pending);
-        Assert.Equal(1, session.Current.StepCount);
+        Assert.Equal(2, session.Current.StepCount);
+    }
+
+    [Fact]
+    public void Step_ValueAlreadyTyped_FinishesWithoutWaiting()
+    {
+        var session = Waiting("int a = input.nextInt();\nint b = input.nextInt();");
+        session.SubmitInput("3 4");
+        Assert.Equal(" 4", session.Current.InputBuffer);
+
+        session.StepForward();
+
+        Assert.Equal(ExecutionStatus.Completed, session.Current.Status);
+        Assert.Equal("", session.Current.InputBuffer);
+        Assert.True(session.Current.Received!.FromEarlierLine);
+        Assert.Equal(["3", "4"], session.Current.Inputs.Select(record => record.Text));
+
+        session.StepBack();
+
+        Assert.Equal(" 4", session.Current.InputBuffer);
+        Assert.Null(session.Current.Find("b"));
     }
 
     [Fact]
@@ -217,7 +219,7 @@ public sealed class InputTests
     [Fact]
     public void StepBack_AfterInput_RestoresTheMomentBeforeTheLineAndReplaysIt()
     {
-        var session = TestPrograms.Debug("int a = 1;\nint n = readInt();\nprint(n);");
+        var session = TestPrograms.Debug("int a = 1;\nint n = input.nextInt();\nSystem.out.println(n);");
         session.RunToEnd();
         session.SubmitInput("5");
         var after = session.Current;
@@ -238,7 +240,7 @@ public sealed class InputTests
     [Fact]
     public void StepBack_WhileWaiting_ReturnsToTheSameRequest()
     {
-        var session = TestPrograms.Debug("int a = 1;\nint n = readInt();");
+        var session = TestPrograms.Debug("int a = 1;\nint n = input.nextInt();");
         session.RunToEnd();
         var waiting = session.Current;
 
@@ -254,7 +256,7 @@ public sealed class InputTests
     [Fact]
     public void Reset_AfterInput_AsksAgain()
     {
-        var session = Waiting("int n = readInt();");
+        var session = Waiting("int n = input.nextInt();");
         session.SubmitInput("5");
 
         session.Reset();
@@ -270,10 +272,10 @@ public sealed class InputTests
         var state = Run("""
             int total = 0;
             for (int i = 0; i < 3; i++) {
-                int n = readInt();
+                int n = input.nextInt();
                 total += n;
             }
-            print(total);
+            System.out.println(total);
             """, "1", "2", "3");
 
         Assert.Equal("6\n", state.OutputText);
@@ -283,7 +285,7 @@ public sealed class InputTests
     [Fact]
     public void Run_InputAsALoopHeaderInitializerAndUpdate_Works()
     {
-        var state = Run("for (int n = readInt(); n > 0; n = readInt()) {\n    write(n);\n}", "2", "1", "0");
+        var state = Run("for (int n = input.nextInt(); n > 0; n = input.nextInt()) {\n    System.out.print(n);\n}", "2", "1", "0");
 
         Assert.Equal("21", state.OutputText);
         Assert.Equal(ExecutionStatus.Completed, state.Status);
@@ -292,7 +294,7 @@ public sealed class InputTests
     [Fact]
     public void Run_StepLimitOnAReadingLine_FaultsInsteadOfAsking()
     {
-        var session = TestPrograms.Debug("int n = 0;\nn = readInt();", new ExecutionLimits { MaxSteps = 1 });
+        var session = TestPrograms.Debug("int n = 0;\nn = input.nextInt();", new ExecutionLimits { MaxSteps = 2 });
 
         var state = session.RunToEnd();
 

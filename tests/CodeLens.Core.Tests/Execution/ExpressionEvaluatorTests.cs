@@ -5,13 +5,14 @@ using CodeLens.Core.Execution;
 using CodeLens.Core.Parsing;
 using CodeLens.Core.Semantics;
 using CodeLens.Core.Syntax;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Execution;
 
 public sealed class ExpressionEvaluatorTests
 {
     private const string Declarations =
-        "int i = 7; int zero = 0; double d = 2.5; bool b = true; string s = \"hi\"; int[] a = { 10, 20 }; int u; ";
+        "int i = 7; int zero = 0; double d = 2.5; boolean b = true; String s = \"hi\"; int[] a = { 10, 20 }; int u; ";
 
     private static readonly Dictionary<string, Value?> Variables = new()
     {
@@ -26,7 +27,7 @@ public sealed class ExpressionEvaluatorTests
 
     private static Expression ParseExpression(string expression)
     {
-        var result = Parser.Parse($"r = {expression};");
+        var result = Wrapped.Parse($"r = {expression};");
         Assert.Empty(result.Diagnostics);
         var assignment = Assert.IsType<AssignmentStatement>(result.Program.Statements[0]);
         return Assert.IsAssignableFrom<Expression>(assignment.Value);
@@ -44,32 +45,37 @@ public sealed class ExpressionEvaluatorTests
     [InlineData("-7 % 3", "int", "-1")]
     [InlineData("7 / 2.0", "double", "3.5")]
     [InlineData("i + d", "double", "9.5")]
-    [InlineData("d * 2", "double", "5")]
+    [InlineData("d * 2", "double", "5.0")]
     [InlineData("5.5 % 2", "double", "1.5")]
     [InlineData("1.0 / 4", "double", "0.25")]
     [InlineData("-i", "int", "-7")]
     [InlineData("-d", "double", "-2.5")]
     [InlineData("-2147483648", "int", "-2147483648")]
     [InlineData("(-2147483648) % -1", "int", "0")]
-    [InlineData("!b", "bool", "false")]
-    [InlineData("i > 3 && d < 3", "bool", "true")]
-    [InlineData("i <= 6 || i >= 8", "bool", "false")]
-    [InlineData("i == 7.0", "bool", "true")]
-    [InlineData("i != 7", "bool", "false")]
-    [InlineData("s == \"hi\"", "bool", "true")]
-    [InlineData("s == \"HI\"", "bool", "false")]
-    [InlineData("b == false", "bool", "false")]
-    [InlineData("s + \" there\"", "string", "hi there")]
-    [InlineData("\"n=\" + i", "string", "n=7")]
-    [InlineData("i + s", "string", "7hi")]
-    [InlineData("\"v: \" + d + \" \" + b", "string", "v: 2.5 true")]
-    [InlineData("1 + 2 + \"x\" + 1 + 2", "string", "3x12")]
+    [InlineData("!b", "boolean", "false")]
+    [InlineData("i > 3 && d < 3", "boolean", "true")]
+    [InlineData("i <= 6 || i >= 8", "boolean", "false")]
+    [InlineData("i == 7.0", "boolean", "true")]
+    [InlineData("i != 7", "boolean", "false")]
+    [InlineData("2147483647 + 1", "int", "-2147483648")]
+    [InlineData("-2147483648 - 1", "int", "2147483647")]
+    [InlineData("100000 * 100000", "int", "1410065408")]
+    [InlineData("-(-2147483648)", "int", "-2147483648")]
+    [InlineData("-2147483648 / -1", "int", "-2147483648")]
+    [InlineData("d / 0.0", "double", "Infinity")]
+    [InlineData("d % 0", "double", "NaN")]
+    [InlineData("b == false", "boolean", "false")]
+    [InlineData("s + \" there\"", "String", "hi there")]
+    [InlineData("\"n=\" + i", "String", "n=7")]
+    [InlineData("i + s", "String", "7hi")]
+    [InlineData("\"v: \" + d + \" \" + b", "String", "v: 2.5 true")]
+    [InlineData("1 + 2 + \"x\" + 1 + 2", "String", "3x12")]
     [InlineData("a[0] + a[1]", "int", "30")]
-    [InlineData("a[a.Length - 1]", "int", "20")]
+    [InlineData("a[a.length - 1]", "int", "20")]
     public void Evaluate_ValidExpression_MatchesItsCheckedType(string expression, string type, string text)
     {
         // The type checker and the evaluator must agree on the type of every expression.
-        Assert.Empty(ProgramChecker.Check($"{Declarations}{type} r = {expression};").Diagnostics);
+        Assert.Empty(Wrapped.Check($"{Declarations}{type} r = {expression};").Diagnostics);
 
         var result = Evaluate(expression);
 
@@ -88,16 +94,8 @@ public sealed class ExpressionEvaluatorTests
     }
 
     [Theory]
-    [InlineData("u + 1", "CL4001")]
     [InlineData("i / zero", "CL4002")]
     [InlineData("i % zero", "CL4002")]
-    [InlineData("d / 0.0", "CL4002")]
-    [InlineData("d % zero", "CL4002")]
-    [InlineData("2147483647 + 1", "CL4003")]
-    [InlineData("-2147483648 - 1", "CL4003")]
-    [InlineData("100000 * 100000", "CL4003")]
-    [InlineData("-(-2147483648)", "CL4003")]
-    [InlineData("-2147483648 / -1", "CL4003")]
     [InlineData("a[2]", "CL4004")]
     [InlineData("a[-1]", "CL4004")]
     public void Evaluate_InvalidOperation_ReturnsADiagnostic(string expression, string code)
@@ -118,11 +116,11 @@ public sealed class ExpressionEvaluatorTests
     }
 
     [Fact]
-    public void Evaluate_DoubleTooLarge_ReturnsOverflow()
+    public void Evaluate_DoubleTooLarge_IsInfinity()
     {
         var huge = "1" + new string('0', 200) + ".0";
 
-        Assert.Equal(DiagnosticCodes.Overflow, Evaluate($"{huge} * {huge}").Error!.Code);
+        Assert.Equal("Infinity", Evaluate($"{huge} * {huge}").Value!.ToText());
     }
 
     [Fact]
@@ -152,9 +150,9 @@ public sealed class ExpressionEvaluatorTests
     [Fact]
     public void Evaluate_RandomExpressionsThatPassTheChecker_NeverThrow()
     {
-        string[] atoms = ["i", "zero", "d", "b", "s", "u", "a[0]", "a[i]", "a.Length", "2147483647", "0.5", "\"q\"", "true"];
+        string[] atoms = ["i", "zero", "d", "b", "s", "u", "a[0]", "a[i]", "a.length", "2147483647", "0.5", "\"q\"", "true"];
         string[] operators = ["+", "-", "*", "/", "%", "==", "!=", "<", ">=", "&&", "||"];
-        string[] types = ["int", "double", "bool", "string"];
+        string[] types = ["int", "double", "boolean", "String"];
         var random = new Random(2024);
         var accepted = 0;
 
@@ -172,7 +170,7 @@ public sealed class ExpressionEvaluatorTests
             var expression = Build(3);
             foreach (var type in types)
             {
-                if (ProgramChecker.Check($"{Declarations}{type} r = {expression};").HasErrors)
+                if (Wrapped.Check($"{Declarations}{type} r = {expression};").HasErrors)
                 {
                     continue;
                 }

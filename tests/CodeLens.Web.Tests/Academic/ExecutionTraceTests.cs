@@ -2,6 +2,7 @@ using System.Text;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 using CodeLens.Web.Services;
 
 namespace CodeLens.Web.Tests.Academic;
@@ -20,39 +21,60 @@ public sealed class ExecutionTraceTests
         new("A for loop",
             "A loop is only conditions and jumps. The loop variable lives in a scope of its own.",
             """
-            int total = 0;
-            for (int i = 1; i <= 2; i++) {
-                total += i;
+            public class Main {
+                public static void main(String[] args) {
+                    int total = 0;
+                    for (int i = 1; i <= 2; i++) {
+                        total += i;
+                    }
+                    System.out.println(total);
+                }
             }
-            print(total);
             """, ShowInstructions: true),
 
         new("Searching an array",
             "The if inside the loop is checked every round, and runs its block only sometimes.",
             """
-            int[] values = { 3, 9, 4 };
-            int largest = values[0];
-            for (int i = 1; i < values.Length; i++) {
-                if (values[i] > largest) {
-                    largest = values[i];
+            public class Main {
+                public static void main(String[] args) {
+                    int[] values = { 3, 9, 4 };
+                    int largest = values[0];
+                    for (int i = 1; i < values.length; i++) {
+                        if (values[i] > largest) {
+                            largest = values[i];
+                        }
+                    }
+                    System.out.println(largest);
                 }
             }
-            print(largest);
             """),
 
-        new("Input, refused and then accepted",
-            "Waiting is a state, not a blocked program. A refused answer does not count as a step.",
+        new("Input: one typed line, two reads",
+            "Waiting is a state, not a blocked program. An empty line is not an answer and not a step. " +
+            "What the first read leaves on the line is used by the second, which does not wait.",
             """
-            int n = readInt();
-            print(n * n);
-            """, Inputs: ["ten", "4"]),
+            import java.util.Scanner;
+
+            public class Main {
+                public static void main(String[] args) {
+                    Scanner input = new Scanner(System.in);
+                    int width = input.nextInt();
+                    int height = input.nextInt();
+                    System.out.println(width * height);
+                }
+            }
+            """, Inputs: ["", "4 5"]),
 
         new("A runtime error",
             "The failing step changes nothing, so Previous shows the moment before it.",
             """
-            int[] a = { 1, 2 };
-            for (int i = 0; i <= a.Length; i++) {
-                print(a[i]);
+            public class Main {
+                public static void main(String[] args) {
+                    int[] a = { 1, 2 };
+                    for (int i = 0; i <= a.length; i++) {
+                        System.out.println(a[i]);
+                    }
+                }
             }
             """)
     ];
@@ -91,7 +113,7 @@ public sealed class ExecutionTraceTests
     private static void Append(StringBuilder text, int number, Trace trace)
     {
         var source = trace.Source.Replace("\r\n", "\n");
-        var program = Compiler.Compile(source).Program;
+        var program = Wrapped.Compile(source).Program;
         Assert.NotNull(program);
 
         text.Append($"\n## {number}. {trace.Title}\n\n{trace.Point}\n\n```\n");
@@ -148,6 +170,8 @@ public sealed class ExecutionTraceTests
                 DeclareInstruction => $"declare{code}",
                 AssignInstruction => $"assign{code}",
                 OutputInstruction => $"output{code}",
+                CreateScannerInstruction => $"create the Scanner{code}",
+                ReadInputInstruction => $"read{code}",
                 _ => instruction.GetType().Name
             };
             text.Append($"| {i} | {instruction.Span.Line} | {Cell(description)} |\n");

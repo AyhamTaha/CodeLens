@@ -21,4 +21,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The same helper the engine tests use to put statements inside a Java class. -->
+    <Compile Include="..\CodeLens.Core.Tests\Java\JavaSource.cs" Link="Java\JavaSource.cs" />
+  </ItemGroup>
+
 </Project>

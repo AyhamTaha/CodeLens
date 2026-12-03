@@ -6,8 +6,8 @@ using CodeLens.Core.Syntax;
 namespace CodeLens.Core.Parsing;
 
 /// <summary>
-/// Recursive descent parser with one method per grammar rule
-/// (docs/LANGUAGE_SPECIFICATION.md, section 11). Runs in O(n).
+/// Recursive descent parser with one method per grammar rule, for the Java subset of
+/// docs/JAVA_SPECIFICATION.md. Runs in O(n).
 /// This file holds token handling and error recovery.
 /// </summary>
 public sealed partial class Parser
@@ -43,26 +43,12 @@ public sealed partial class Parser
             parser._diagnostics.Add(diagnostic);
         }
 
-        var program = parser.ParseProgram();
+        // A program that is too long was never split into tokens, and an unclosed comment swallows
+        // the closing braces. Parsing either would only add messages that follow from the first.
+        var unreadable = lexed.Diagnostics.Any(d =>
+            d.Code is DiagnosticCodes.SourceTooLong or DiagnosticCodes.UnterminatedComment);
+        var program = unreadable ? new ProgramSyntax([]) : parser.ParseProgram();
         return new ParseResult(program, parser._diagnostics.ToSortedList());
-    }
-
-    private ProgramSyntax ParseProgram()
-    {
-        var statements = new List<Statement>();
-        try
-        {
-            while (Current.Kind != TokenKind.EndOfFile)
-            {
-                ParseStatementInto(statements);
-            }
-        }
-        catch (NestingLimitException)
-        {
-            // Already reported. Going on would only produce follow-up errors.
-        }
-
-        return new ProgramSyntax(statements);
     }
 
     /// <summary>Parses one statement. After a mistake, skips to a safe place so later ones are still checked.</summary>
@@ -127,7 +113,7 @@ public sealed partial class Parser
         TokenKind.RightParen when Current.Text == "or" => "Write || for 'or'.",
         TokenKind.RightParen when Previous.Text == "not" => "Write ! for not.",
         TokenKind.RightParen => "Check that every ( has a matching ).",
-        TokenKind.LeftParen => "Put it in parentheses, for example: if (x > 0) or print(x).",
+        TokenKind.LeftParen => "Put it in parentheses, for example: if (x > 0).",
         TokenKind.LeftBracket => "Give the length in brackets, for example: new int[5].",
         TokenKind.RightBracket => "Every [ needs a matching ].",
         _ => "Every { needs a matching }."
@@ -158,9 +144,9 @@ public sealed partial class Parser
     }
 
     private static bool CanStartStatement(TokenKind kind) => kind is
-        TokenKind.Identifier or TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BoolKeyword or
+        TokenKind.Identifier or TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or
         TokenKind.StringKeyword or TokenKind.IfKeyword or TokenKind.ForKeyword or TokenKind.WhileKeyword or
-        TokenKind.BreakKeyword or TokenKind.ContinueKeyword or TokenKind.PrintKeyword or TokenKind.WriteKeyword;
+        TokenKind.DoKeyword or TokenKind.BreakKeyword or TokenKind.ContinueKeyword or TokenKind.FinalKeyword;
 
     /// <summary>
     /// Skips the rest of a broken statement: up to its ';', past a block it opened, up to the

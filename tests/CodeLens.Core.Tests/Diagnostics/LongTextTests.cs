@@ -1,4 +1,5 @@
 using CodeLens.Core.Compilation;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Diagnostics;
 
@@ -10,7 +11,7 @@ public sealed class LongTextTests
     public static TheoryData<string, string> Programs => new()
     {
         { "digits followed by letters", $"int x = 1{Long};" },
-        { "dot without digits after it", $"double d = {new string('1', 900)}.;" },
+        { "dot without digits after it", $"double d = {new String('1', 900)}.;" },
         { "text as a statement", $"\"{Long}\";" },
         { "text where a name belongs", $"int \"{Long}\" = 1;" }
     };
@@ -19,7 +20,7 @@ public sealed class LongTextTests
     [MemberData(nameof(Programs))]
     public void Compile_VeryLongPiece_IsNotCopiedWholeIntoTheMessage(string what, string source)
     {
-        var diagnostics = Compiler.Compile(source).Diagnostics;
+        var diagnostics = Wrapped.Compile(source).Diagnostics;
 
         Assert.NotEmpty(diagnostics);
         Assert.All(diagnostics, d => Assert.True(d.Message.Length <= 120, $"{what}: {d.Message.Length} characters"));

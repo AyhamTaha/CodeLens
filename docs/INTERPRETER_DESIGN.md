@@ -1,7 +1,7 @@
 # Interpreter and Execution Design
 
-> Milestones 3–9 are implemented: the whole front end, and compiling and running every statement
-> of the language, including input, with history. See [PROGRESS.md](PROGRESS.md).
+> Implemented, now for [Java stage 1](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md) and
+> the [J1 notes](notes/J1-java-core.md).
 
 ## 1. Approaches considered
 
@@ -19,6 +19,8 @@
    code. O(n). Enforces a nesting limit to avoid stack overflow. Recovers at `;`, `}` or a new
    statement line so several errors can be reported. See [notes](notes/M3-lexer-and-parser.md).
 3. **Semantic analyzer**: scope stack of dictionaries; checks types before running. O(n) average.
+   If that finds nothing, the **flow analyzer** checks that every variable has a value before it is
+   read and that every statement can be reached, as `javac` does.
 4. **Compiler**: lowers statements to a flat list; blocks and loops become scope instructions
    and jumps, filled in after their targets are known (backpatching). O(n).
 5. **Interpreter**: pure function `Step(program, state) → state`.
@@ -37,7 +39,8 @@
 | `ExitScopeInstruction` | | silent | implemented |
 | `DeclareArrayInstruction` | name, type, length expression or element list | yes | implemented |
 | `AssignElementInstruction` | name, index, value expression | yes | implemented |
-| `ReadInputInstruction` | name, input type, declared type if new, index if an element | yes | implemented |
+| `ReadInputInstruction` | name, Scanner method, declared type if new, index if an element | yes | implemented |
+| `CreateScannerInstruction` | name | yes | implemented |
 
 Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
 finished when no visible instruction remains.
@@ -50,7 +53,7 @@ Example lowering:
 
 ```
 while (i < 3) {      0  Branch (i < 3) else → 6     [line 1]
-    print(i);        1  EnterScope (while body)      silent
+    println(i);      1  EnterScope (while body)      silent
     i++;             2  Output i                     [line 2]
 }                    3  Assign i = i + 1             [line 3]
                      4  ExitScope                    silent
@@ -64,6 +67,9 @@ A `for` loop adds an outer scope for its header variables:
 EnterScope (for loop) · initializer · Branch else → X · EnterScope (for body) · body ·
 ExitScope · update · Jump → Branch · X: ExitScope
 ```
+
+A `do`-`while` loop has its body first: `EnterScope · body · ExitScope · Branch else → past ·
+Jump → start`.
 
 `continue` closes the scopes inside the loop and jumps to the update (or to the condition of a
 `while`). `break` does the same and jumps to X, or past the loop.
@@ -100,12 +106,15 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `Reads` | Array elements the last step read, without repeats; used for highlighting |
 | `Written` | Text the last step added to the output; null for other steps |
 | `Control` | For a condition, `break` or `continue`: its kind and the condition's value |
-| `Pending` | While waiting: the variable, type, index, and why the last text was rejected |
+| `Pending` | While waiting: the variable, Scanner method, index, and why the last line was not accepted |
+| `InputBuffer` | What the Scanner has not yet taken from the last typed line; null if no line |
+| `CreatedScanner` | The name, if the last step created the Scanner |
 | `Inputs` | Immutable list of accepted inputs, in order |
 | `Received` | The input the last step stored; null for other steps |
 | `Error` | Runtime diagnostic, if faulted |
 
-A variable declared without a value has a null value, shown as unassigned.
+A variable declared without a value is shown as unassigned. The flow analyzer guarantees that it
+is never read in that condition. Java's `null`, found in a new `String[]`, is a value of its own.
 
 "Running" is not a state of the program; it is the UI repeatedly asking for the next step.
 
@@ -136,29 +145,34 @@ shares the original's memory. Output has its own limit.
 
 ## 7. Input
 
-A reading line runs in two pure functions, so nothing ever blocks.
+Reading works like Java's `Scanner` and runs in two pure functions, so nothing ever blocks.
 
-1. `Step` reaches a `ReadInputInstruction`, checks the index if the target is `a[i]`, and returns
-   status `WaitingForInput` without advancing or counting a step.
-2. `ProvideInput(program, state, text)` parses the text. Valid text is stored and the step is
-   completed. Invalid text leaves the state waiting, with a `CL4009` reason in `Pending`.
+1. `Step` reaches a `ReadInputInstruction`. If `InputBuffer` still holds what the method needs, it
+   takes it and the step is complete. Otherwise the status becomes `WaitingForInput`, without
+   advancing or counting a step.
+2. `ProvideInput(program, state, line)` takes from the typed line and keeps the rest in the buffer.
+   An empty line (for a word) or one over 1,000 characters leaves the state waiting, with a
+   `CL4011` reason in `Pending`. A word of the wrong kind faults with `CL4009`, as Java throws
+   `InputMismatchException`.
 
 `DebugSession.SubmitInput` replaces the waiting state in the history with the result, so one
 reading line is one step and Next replays it without asking. `CanStepForward` is false while the
 newest state waits.
 
-Accepted text: `int` is digits with an optional sign; `double` adds an optional dot (invariant
-culture, no exponent, `NaN` or `Infinity`); `bool` is `true` or `false`; surrounding spaces are
-ignored for these three. A `string` is taken exactly, up to 1,000 characters.
+`nextInt` takes a whole number with an optional sign; `nextDouble` also a dot, an exponent, `NaN`
+or `Infinity`; `nextBoolean` takes `true` or `false` in any capitals. `next` takes one word and
+`nextLine` the whole rest of the line.
 
 ## 8. Errors
 
-- Compile-time diagnostics (lexer, parser, semantics) block execution and carry a code,
+- Compile-time diagnostics (lexer, parser, semantics, flow) block execution and carry a code,
   message, position and optional suggestion.
 - Runtime errors produce a `Faulted` state that stays in history, so the student can step back
-  and inspect what led there.
-- An array length is checked (1 to 100, `CL4008`) before anything is allocated, and every index
-  is checked (`CL4004`).
+  and inspect what led there. Where Java would throw, the message starts with the exception name.
+- An array length is checked (0 to 100, `CL4008`) before anything is allocated, and every index
+  is checked (`CL4004`), in the order Java evaluates.
+- An `int` wraps around on overflow and a `double` can become `Infinity` or `NaN`; neither is an
+  error.
 - A failing instruction changes nothing: memory and output stay as they were before it, and it
   remains the highlighted line.
 - Hitting the step limit (`CL4006`) is reported as a probable infinite loop. Too much output is
@@ -166,14 +180,14 @@ ignored for these three. A `string` is taken exactly, up to 1,000 characters.
 
 ## 9. Worked trace
 
-Program:
+The statements of `main`, numbered from the first:
 
 ```
 1  int total = 0;
 2  for (int i = 1; i <= 2; i++) {
 3      total += i;
 4  }
-5  print(total);
+5  System.out.println(total);
 ```
 
 The states, checked by the test `Trace_ForLoop_MatchesTheDesignDocument`:
@@ -190,4 +204,4 @@ The states, checked by the test `Trace_ForLoop_MatchesTheDesignDocument`:
 | 7 | `total += 2` | 2 (update) | 3 | 2 | |
 | 8 | `i++` | 2 (check) | 3 | 3 | |
 | 9 | `3 <= 2` → false | 5 | 3 | 3 | |
-| 10 | loop scope closes, `print(total)` | — | 3 | — | `3` |
+| 10 | loop scope closes, `System.out.println(total)` | — | 3 | — | `3` |

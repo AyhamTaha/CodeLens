@@ -26,18 +26,19 @@ public sealed class ValueTests
 
     [Theory]
     [InlineData(ScalarType.Int, "0")]
-    [InlineData(ScalarType.Double, "0")]
+    [InlineData(ScalarType.Double, "0.0")]
     [InlineData(ScalarType.Bool, "false")]
-    [InlineData(ScalarType.String, "")]
+    [InlineData(ScalarType.String, "null")]
     public void Default_ForEachType_MatchesTheSpecification(ScalarType type, string text)
     {
         Assert.Equal(text, Value.DefaultOf(type).ToText());
     }
 
     [Fact]
-    public void WidenTo_IntToDouble_Converts()
+    public void ConvertTo_IntAndDouble_ConvertAsJava()
     {
-        Assert.Equal(new DoubleValue(3), new IntValue(3).WidenTo(ScalarType.Double));
-        Assert.Equal(new IntValue(3), new IntValue(3).WidenTo(ScalarType.Int));
+        Assert.Equal(new DoubleValue(3), new IntValue(3).ConvertTo(ScalarType.Double));
+        Assert.Equal(new IntValue(3), new IntValue(3).ConvertTo(ScalarType.Int));
+        Assert.Equal(new IntValue(-3), new DoubleValue(-3.9).ConvertTo(ScalarType.Int));
     }
 }

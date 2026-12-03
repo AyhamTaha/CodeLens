@@ -1,5 +1,8 @@
 # Testing summary
 
+> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
+> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
+
 ## Final run (after the history size limit, 2026-12-02)
 
 `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.

@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 using CodeLens.Web.Components;
 using CodeLens.Web.Models;
 using CodeLens.Web.Pages;
@@ -25,7 +26,7 @@ public sealed class AccessibilityTests : BunitContext
     private async Task<IRenderedComponent<Home>> RenderWithAsync(string source)
     {
         var page = Render<Home>();
-        await page.InvokeAsync(() => page.FindComponent<CodeEditor>().Instance.OnTextChanged(source));
+        await page.InvokeAsync(() => page.FindComponent<CodeEditor>().Instance.OnTextChanged(Wrapped.Source(source)));
         return page;
     }
 
@@ -92,7 +93,7 @@ public sealed class AccessibilityTests : BunitContext
     [Fact]
     public async Task Announcements_WhileRunning_AreSilenced()
     {
-        var page = await RenderWithAsync("print(1);");
+        var page = await RenderWithAsync("System.out.println(1);");
         Assert.All(page.FindAll("[aria-live]"), element => Assert.Equal("polite", element.GetAttribute("aria-live")));
 
         Button(page, "Run").Click();

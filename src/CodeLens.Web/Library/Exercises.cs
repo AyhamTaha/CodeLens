@@ -10,99 +10,105 @@ public static class Exercises
         new("even-or-odd", "Decisions", "Even or odd",
             "Read a whole number and print even or odd.",
             "n % 2 is the remainder after dividing n by 2.",
-            """
-            print("Enter a number:");
-            int n = readInt();
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            System.out.println("Enter a number:");
+            int n = input.nextInt();
             // Print "even" or "odd" below.
-            """,
-            """
-            print("Enter a number:");
-            int n = readInt();
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            System.out.println("Enter a number:");
+            int n = input.nextInt();
             if (n % 2 == 0) {
-                print("even");
+                System.out.println("even");
             } else {
-                print("odd");
+                System.out.println("odd");
             }
-            """,
+            """),
             ["7"], "Enter a number:\nodd\n"),
 
         new("sum-to-n", "Loops", "Add up to n",
             "Read a number n and print the sum of all whole numbers from 1 to n.",
             "A for loop can visit 1, 2, 3 and so on up to n. Add each one to sum.",
-            """
-            int n = readInt();
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int n = input.nextInt();
             int sum = 0;
             // Add every number from 1 to n into sum.
-            print(sum);
-            """,
-            """
-            int n = readInt();
+            System.out.println(sum);
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int n = input.nextInt();
             int sum = 0;
             for (int i = 1; i <= n; i++) {
                 sum += i;
             }
-            print(sum);
-            """,
+            System.out.println(sum);
+            """),
             ["4"], "10\n"),
 
         new("fix-the-loop", "Loops", "Fix the endless loop",
             "This loop should print 1, 2 and 3, but it never ends. Find out why and repair it.",
             "Step through a few rounds and watch the value of i in the Memory panel.",
-            """
+            JavaTemplate.Program("""
             int i = 1;
             while (i <= 3) {
-                print(i);
+                System.out.println(i);
             }
-            """,
-            """
+            """),
+            JavaTemplate.Program("""
             int i = 1;
             while (i <= 3) {
-                print(i);
+                System.out.println(i);
                 i++;
             }
-            """,
+            """),
             [], "1\n2\n3\n"),
 
         new("smallest", "Arrays", "Smallest value",
             "Print the smallest value in the array.",
             "Compare each element with the smallest one found so far.",
-            """
+            JavaTemplate.Program("""
             int[] values = { 8, 3, 11, 6 };
             int smallest = values[0];
             // Look at the other elements and keep the smallest.
-            print(smallest);
-            """,
-            """
+            System.out.println(smallest);
+            """),
+            JavaTemplate.Program("""
             int[] values = { 8, 3, 11, 6 };
             int smallest = values[0];
-            for (int i = 1; i < values.Length; i++) {
+            for (int i = 1; i < values.length; i++) {
                 if (values[i] < smallest) {
                     smallest = values[i];
                 }
             }
-            print(smallest);
-            """,
+            System.out.println(smallest);
+            """),
             [], "3\n"),
 
         new("backwards", "Arrays", "Print backwards",
             "The program reads three numbers into an array. Print them from last to first.",
-            "Start at index a.Length - 1 and count down to 0.",
-            """
+            "Start at index a.length - 1 and count down to 0.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
             int[] a = new int[3];
-            for (int i = 0; i < a.Length; i++) {
-                a[i] = readInt();
+            for (int i = 0; i < a.length; i++) {
+                a[i] = input.nextInt();
             }
             // Print the elements from last to first.
-            """,
-            """
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
             int[] a = new int[3];
-            for (int i = 0; i < a.Length; i++) {
-                a[i] = readInt();
+            for (int i = 0; i < a.length; i++) {
+                a[i] = input.nextInt();
             }
-            for (int i = a.Length - 1; i >= 0; i--) {
-                print(a[i]);
+            for (int i = a.length - 1; i >= 0; i--) {
+                System.out.println(a[i]);
             }
-            """,
+            """),
             ["1", "2", "3"], "3\n2\n1\n")
     ];
 }

@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 using CodeLens.Web.Components;
 using CodeLens.Web.Pages;
 using CodeLens.Web.Services;
@@ -22,7 +23,7 @@ public sealed class ResetAndPreviousTests : BunitContext
     private async Task<IRenderedComponent<Home>> RenderWithAsync(string source)
     {
         var page = Render<Home>();
-        await page.InvokeAsync(() => page.FindComponent<CodeEditor>().Instance.OnTextChanged(source));
+        await page.InvokeAsync(() => page.FindComponent<CodeEditor>().Instance.OnTextChanged(Wrapped.Source(source)));
         return page;
     }
 
@@ -42,7 +43,7 @@ public sealed class ResetAndPreviousTests : BunitContext
     [Fact]
     public async Task Previous_FromARuntimeError_RemovesItAndNextBringsItBack()
     {
-        var page = await RenderWithAsync("int x = 0;\nprint(1 / x);");
+        var page = await RenderWithAsync("int x = 0;\nSystem.out.println(1 / x);");
         var editor = page.FindComponent<CodeEditor>();
         Click(page, "Next step", 3);
         Assert.Equal(2, editor.Instance.ErrorLine);
@@ -56,13 +57,13 @@ public sealed class ResetAndPreviousTests : BunitContext
         Click(page, "Next step");
 
         Assert.Equal(2, editor.Instance.ErrorLine);
-        Assert.Contains("Cannot divide by zero.", page.Markup);
+        Assert.Contains("an int cannot be divided by zero", page.Markup);
     }
 
     [Fact]
     public async Task Reset_AfterARuntimeError_StartsAgain()
     {
-        var page = await RenderWithAsync("print(\"a\");\nprint(1 / 0);");
+        var page = await RenderWithAsync("System.out.println(\"a\");\nSystem.out.println(1 / 0);");
         Click(page, "Next step", 3);
 
         Click(page, "Reset");
@@ -78,12 +79,12 @@ public sealed class ResetAndPreviousTests : BunitContext
     [Fact]
     public async Task Reset_WithTextTypedButNotSent_LeavesTheNextRequestEmpty()
     {
-        var page = await RenderWithAsync("int n = readInt();");
-        Click(page, "Next step", 2);
+        var page = await RenderWithAsync("int n = input.nextInt();");
+        Click(page, "Next step", 3);
         page.Find("#program-input").Change("12");
 
         Click(page, "Reset");
-        Click(page, "Next step");
+        Click(page, "Next step", 2);
 
         Assert.Equal(string.Empty, page.Find("#program-input").GetAttribute("value") ?? string.Empty);
     }
@@ -92,16 +93,16 @@ public sealed class ResetAndPreviousTests : BunitContext
     [Fact]
     public async Task Reset_AfterSteppingBackToTheStart_AsksForInputAgain()
     {
-        var page = await RenderWithAsync("int n = readInt();");
-        Click(page, "Next step", 2);
+        var page = await RenderWithAsync("int n = input.nextInt();");
+        Click(page, "Next step", 3);
         page.Find("#program-input").Change("4");
         await page.Find("form").SubmitAsync();
-        Click(page, "Previous");
+        Click(page, "Previous", 2);
         Assert.True(Button(page, "Previous").HasAttribute("disabled"));
 
         Assert.False(Button(page, "Reset").HasAttribute("disabled"));
         Click(page, "Reset");
-        Click(page, "Next step");
+        Click(page, "Next step", 2);
 
         Assert.Contains("Waiting for input", Status(page));
     }

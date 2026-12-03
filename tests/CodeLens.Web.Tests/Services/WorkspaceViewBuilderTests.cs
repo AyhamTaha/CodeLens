@@ -13,10 +13,10 @@ public sealed class WorkspaceViewBuilderTests
     [Fact]
     public void Build_Variables_KeepOrderTypeAndFormatting()
     {
-        var variables = Variables("int a = 2;\nstring s = \"hi\";\ndouble d;\nbool b = true;", 4);
+        var variables = Variables("int a = 2;\nString s = \"hi\";\ndouble d;\nboolean b = true;", 4);
 
         Assert.Equal(["a", "s", "d", "b"], variables.Select(v => v.Name));
-        Assert.Equal(["int", "string", "double", "bool"], variables.Select(v => v.Type));
+        Assert.Equal(["int", "String", "double", "boolean"], variables.Select(v => v.Type));
         Assert.Equal(["2", "\"hi\"", null, "true"], variables.Select(v => v.Value));
     }
 
@@ -33,7 +33,7 @@ public sealed class WorkspaceViewBuilderTests
     [Fact]
     public void Build_AfterOutput_NoVariableHasANote()
     {
-        var variables = Variables("int a = 1;\nint b = 2;\nprint(a);", 3);
+        var variables = Variables("int a = 1;\nint b = 2;\nSystem.out.println(a);", 3);
 
         Assert.All(variables, v => Assert.Null(v.ChangeNote));
     }
@@ -52,7 +52,7 @@ public sealed class WorkspaceViewBuilderTests
 
         var scopes = WorkspaceViewBuilder.Build(state, [], isRunning: false).Scopes;
 
-        Assert.Equal(["Program", "for loop", "if block"], scopes.Select(s => s.Name));
+        Assert.Equal(["main", "for loop", "if block"], scopes.Select(s => s.Name));
         Assert.Equal(["a", "i", "b"], scopes.SelectMany(s => s.Variables).Select(v => v.Name));
     }
 
@@ -60,6 +60,7 @@ public sealed class WorkspaceViewBuilderTests
     [InlineData("if (false) { } else { int x = 1; }", 2, "else block")]
     [InlineData("while (true) { int x = 1; }", 2, "while body")]
     [InlineData("for (;;) { int x = 1; }", 2, "for body")]
+    [InlineData("do { int x = 1; } while (true);", 1, "do body")]
     public void Build_ScopeNames_DescribeTheBlock(string source, int steps, string name)
     {
         var scopes = WorkspaceViewBuilder.Build(TestRuns.After(source, steps), [], isRunning: false).Scopes;
@@ -73,10 +74,10 @@ public sealed class WorkspaceViewBuilderTests
     [Fact]
     public void Build_Arrays_HaveOnePanelEntryEachWithFormattedCells()
     {
-        var view = View("int[] a = { 1, 2 };\nstring[] s = { \"x\" };\nint n = 0;", 3);
+        var view = View("int[] a = { 1, 2 };\nString[] s = { \"x\" };\nint n = 0;", 3);
 
         Assert.Equal(["a", "s"], view.Arrays.Select(array => array.Name));
-        Assert.Equal(["int", "string"], view.Arrays.Select(array => array.ElementType));
+        Assert.Equal(["int", "String"], view.Arrays.Select(array => array.ElementType));
         Assert.Equal([new ArrayCellView("1"), new ArrayCellView("2")], view.Arrays[0].Cells);
         Assert.Equal("\"x\"", view.Arrays[1].Cells[0].Value);
     }
@@ -122,7 +123,7 @@ public sealed class WorkspaceViewBuilderTests
     [Fact]
     public void Build_LongTextElement_IsShortenedInItsCell()
     {
-        var view = View($"string[] s = {{ \"{new string('x', 100)}\" }};", 1);
+        var view = View($"String[] s = {{ \"{new string('x', 100)}\" }};", 1);
 
         Assert.Equal($"\"{new string('x', 24)}...\"", view.Arrays[0].Cells[0].Value);
     }
@@ -130,7 +131,7 @@ public sealed class WorkspaceViewBuilderTests
     [Fact]
     public void Build_StringWithSpecialCharacters_IsEscaped()
     {
-        var variable = Assert.Single(Variables("""string s = "a\n\"b\"\\";""", 1));
+        var variable = Assert.Single(Variables("""String s = "a\n\"b\"\\";""", 1));
 
         Assert.Equal("""
             "a\n\"b\"\\"

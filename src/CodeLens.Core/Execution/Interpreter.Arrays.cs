@@ -27,13 +27,17 @@ public sealed partial class Interpreter
         }
 
         // Checked before anything is allocated.
-        if (length < 1 || length > limits.MaxArrayLength)
+        if (length < 0 || length > limits.MaxArrayLength)
         {
             return Fault(state, instruction, new Diagnostic(DiagnosticCodes.BadArrayLength,
-                string.Create(CultureInfo.InvariantCulture, $"An array cannot have {length} elements."),
+                length < 0
+                    ? string.Create(CultureInfo.InvariantCulture,
+                        $"NegativeArraySizeException: an array cannot have {length} elements.")
+                    : string.Create(CultureInfo.InvariantCulture,
+                        $"An array cannot have {length} elements in CodeLens."),
                 instruction.Span,
                 string.Create(CultureInfo.InvariantCulture,
-                    $"An array has from 1 to {limits.MaxArrayLength} elements.")));
+                    $"Use a length from 0 to {limits.MaxArrayLength}.")));
         }
 
         var elements = ImmutableList.CreateBuilder<Value>();
@@ -51,7 +55,7 @@ public sealed partial class Interpreter
                     return Fault(state, instruction, result.Error);
                 }
 
-                elements.Add(result.Value!.WidenTo(elementType));
+                elements.Add(result.Value!.ConvertTo(elementType));
             }
         }
 
@@ -60,14 +64,17 @@ public sealed partial class Interpreter
         return MoveTo(program, declared, instruction, state.InstructionPointer + 1);
     }
 
+    /// <summary>
+    /// In Java's order: the index, then the value, and only then is the index checked. (In a[i] += v
+    /// the value reads a[i] first, so there a bad index is found before v is worked out.)
+    /// </summary>
     private ExecutionState AssignElement(CompiledProgram program, ExecutionState state,
         AssignElementInstruction instruction, List<ElementRead> reads)
     {
-        var fault = FindElement(state, instruction, instruction.Name, instruction.Index,
-            instruction.TargetSpan, reads, out var index);
-        if (fault is not null)
+        var position = Evaluate(state, instruction.Index, reads);
+        if (position.Error is not null)
         {
-            return fault;
+            return Fault(state, instruction, position.Error);
         }
 
         var result = Evaluate(state, instruction.Value, reads);
@@ -76,23 +83,20 @@ public sealed partial class Interpreter
             return Fault(state, instruction, result.Error);
         }
 
+        var index = ((IntValue)position.Value!).Number;
+        if (CheckIndex(state, instruction, instruction.Name, index, instruction.TargetSpan) is { } fault)
+        {
+            return fault;
+        }
+
         var assigned = StoreElement(state, instruction.Name, index, result.Value!);
         return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
     }
 
-    /// <summary>Works out which element "name[position]" means.</summary>
-    /// <returns>A faulted state if there is no such element, otherwise null.</returns>
-    private ExecutionState? FindElement(ExecutionState state, Instruction instruction, string name,
-        Expression position, SourceSpan targetSpan, List<ElementRead> reads, out int index)
+    /// <returns>A faulted state if the array has no such element, otherwise null.</returns>
+    private static ExecutionState? CheckIndex(ExecutionState state, Instruction instruction, string name, int index,
+        SourceSpan targetSpan)
     {
-        index = 0;
-        var result = Evaluate(state, position, reads);
-        if (result.Error is not null)
-        {
-            return Fault(state, instruction, result.Error);
-        }
-
-        index = ((IntValue)result.Value!).Number;
         var length = ArrayNamed(state, name).Elements.Count;
 
         return index >= 0 && index < length
@@ -103,11 +107,11 @@ public sealed partial class Interpreter
     // An array receives its value where it is declared, so it is never unassigned.
     private static ArrayValue ArrayNamed(ExecutionState state, string name) => (ArrayValue)state.Find(name)!.Value!;
 
-    /// <summary>Replaces one element, which FindElement has already checked, and records the change.</summary>
+    /// <summary>Replaces one element, whose index has been checked, and records the change.</summary>
     private static ExecutionState StoreElement(ExecutionState state, string name, int index, Value value)
     {
         var array = ArrayNamed(state, name);
-        var widened = value.WidenTo(array.ElementType);
+        var widened = value.ConvertTo(array.ElementType);
         var updated = array with { Elements = array.Elements.SetItem(index, widened) };
 
         return Store(state, state.Find(name)! with { Value = updated }) with

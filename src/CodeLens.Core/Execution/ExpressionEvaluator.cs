@@ -26,8 +26,15 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
     }
 
     internal static Diagnostic IndexOutOfRange(string array, int index, int length, SourceSpan span) =>
-        new(DiagnosticCodes.IndexOutOfRange, $"Index {index} is outside the array '{array}' of length {length}.",
-            span, length == 1 ? "The only valid index is 0." : $"Valid indexes are 0 to {length - 1}.");
+        new(DiagnosticCodes.IndexOutOfRange,
+            string.Create(CultureInfo.InvariantCulture,
+                $"ArrayIndexOutOfBoundsException: Index {index} is outside the array '{array}' of length {length}."),
+            span, length switch
+            {
+                0 => "The array is empty, so it has no valid index.",
+                1 => "The only valid index is 0.",
+                _ => string.Create(CultureInfo.InvariantCulture, $"Valid indexes are 0 to {length - 1}.")
+            });
 
     private Value Visit(Expression expression, Memory memory) => expression switch
     {
@@ -43,9 +50,9 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         _ => throw new InvalidOperationException($"Unknown expression {expression.GetType().Name}.")
     };
 
+    // The flow analysis refuses programs that could read a variable without a value.
     private static Value Read(string name, SourceSpan span, Memory memory) =>
-        memory.Read(name) ?? throw Fault(DiagnosticCodes.UnassignedVariable, $"'{name}' has no value yet.", span,
-            "Assign a value before reading it.");
+        memory.Read(name) ?? throw new InvalidOperationException($"'{name}' has no value on line {span.Line}.");
 
     private static ArrayValue ReadArray(string name, SourceSpan span, Memory memory) =>
         (ArrayValue)Read(name, span, memory);
@@ -69,7 +76,7 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
     private static Value Unary(UnaryExpression expression, Value operand) => (expression.Operator, operand) switch
     {
         (UnaryOperator.Not, BoolValue value) => new BoolValue(!value.Truth),
-        (UnaryOperator.Negate, IntValue value) => ToInt(-(long)value.Number, expression.Span),
+        (UnaryOperator.Negate, IntValue value) => new IntValue(unchecked(-value.Number)),
         (UnaryOperator.Negate, DoubleValue value) => new DoubleValue(-value.Number),
         _ => throw new InvalidOperationException($"{expression.Operator} cannot apply to {operand.Type}.")
     };
@@ -99,7 +106,7 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
                 Concatenate(left, right, expression.Span),
             _ => left is IntValue a && right is IntValue b
                 ? IntArithmetic(expression.Operator, a.Number, b.Number, expression.Span)
-                : DoubleArithmetic(expression.Operator, ToDouble(left), ToDouble(right), expression.Span)
+                : DoubleArithmetic(expression.Operator, ToDouble(left), ToDouble(right))
         };
     }
 
@@ -131,57 +138,39 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         return new StringValue(first + second);
     }
 
-    /// <summary>Computes in 64 bits, then checks that the result still fits in an int.</summary>
-    private static IntValue IntArithmetic(BinaryOperator op, long left, long right, SourceSpan span)
+    /// <summary>
+    /// Java's int arithmetic: 32 bits that wrap around without any error. Only dividing by zero fails.
+    /// </summary>
+    private static IntValue IntArithmetic(BinaryOperator op, int left, int right, SourceSpan span)
     {
         if (right == 0 && op is BinaryOperator.Divide or BinaryOperator.Remainder)
         {
-            throw DivisionByZero(span);
+            throw Fault(DiagnosticCodes.DivisionByZero, "ArithmeticException: an int cannot be divided by zero.",
+                span, "Check that the divisor is not zero before dividing.");
         }
 
-        return ToInt(op switch
+        return new IntValue(unchecked(op switch
         {
             BinaryOperator.Add => left + right,
             BinaryOperator.Subtract => left - right,
             BinaryOperator.Multiply => left * right,
-            BinaryOperator.Divide => left / right,
-            BinaryOperator.Remainder => left % right,
+            // The one quotient that does not fit, MIN_VALUE / -1, is MIN_VALUE again in Java.
+            BinaryOperator.Divide => right == -1 ? -left : left / right,
+            BinaryOperator.Remainder => right == -1 ? 0 : left % right,
             _ => throw new InvalidOperationException($"{op} is not arithmetic.")
-        }, span);
+        }));
     }
 
-    private static DoubleValue DoubleArithmetic(BinaryOperator op, double left, double right, SourceSpan span)
+    /// <summary>IEEE arithmetic, as in Java: dividing by zero gives Infinity or NaN, not an error.</summary>
+    private static DoubleValue DoubleArithmetic(BinaryOperator op, double left, double right) => new(op switch
     {
-        if (right == 0 && op is BinaryOperator.Divide or BinaryOperator.Remainder)
-        {
-            throw DivisionByZero(span);
-        }
-
-        var result = op switch
-        {
-            BinaryOperator.Add => left + right,
-            BinaryOperator.Subtract => left - right,
-            BinaryOperator.Multiply => left * right,
-            BinaryOperator.Divide => left / right,
-            BinaryOperator.Remainder => left % right,
-            _ => throw new InvalidOperationException($"{op} is not arithmetic.")
-        };
-
-        return double.IsFinite(result)
-            ? new DoubleValue(result)
-            : throw Fault(DiagnosticCodes.Overflow, "The result is too large for a double.", span,
-                "Check whether a loop keeps multiplying the same value.");
-    }
-
-    private static IntValue ToInt(long result, SourceSpan span) =>
-        result is >= int.MinValue and <= int.MaxValue
-            ? new IntValue((int)result)
-            : throw Fault(DiagnosticCodes.Overflow, $"The result {result} does not fit in an int.", span,
-                $"An int goes from {int.MinValue} to {int.MaxValue}. Use a double for larger numbers.");
-
-    private static RuntimeFaultException DivisionByZero(SourceSpan span) =>
-        Fault(DiagnosticCodes.DivisionByZero, "Cannot divide by zero.", span,
-            "Check that the divisor is not zero before dividing.");
+        BinaryOperator.Add => left + right,
+        BinaryOperator.Subtract => left - right,
+        BinaryOperator.Multiply => left * right,
+        BinaryOperator.Divide => left / right,
+        BinaryOperator.Remainder => left % right,
+        _ => throw new InvalidOperationException($"{op} is not arithmetic.")
+    });
 
     private static RuntimeFaultException Fault(string code, string message, SourceSpan span, string? suggestion = null) =>
         new(new Diagnostic(code, message, span, suggestion));

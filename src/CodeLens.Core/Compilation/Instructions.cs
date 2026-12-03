@@ -34,10 +34,14 @@ public sealed record AssignElementInstruction(
 /// <param name="Index">Set when the value goes into one array element.</param>
 /// <param name="TargetSpan">The name or "a[i]" part, used to report an index outside the array.</param>
 public sealed record ReadInputInstruction(
-    string Name, ScalarType InputType, TypeSymbol? DeclaredType, Expression? Index, SourceSpan TargetSpan,
+    string Name, ScannerMethod Method, TypeSymbol? DeclaredType, Expression? Index, SourceSpan TargetSpan,
     SourceSpan Span) : Instruction(Span);
 
-public sealed record OutputInstruction(Expression Value, bool AppendsNewLine, SourceSpan Span) : Instruction(Span);
+/// <summary>Scanner name = new Scanner(System.in);</summary>
+public sealed record CreateScannerInstruction(string Name, SourceSpan Span) : Instruction(Span);
+
+/// <param name="Value">Null when println() only ends the line.</param>
+public sealed record OutputInstruction(Expression? Value, bool AppendsNewLine, SourceSpan Span) : Instruction(Span);
 
 /// <summary>Tests a condition: continues with the next instruction if true, otherwise at FalseTarget.</summary>
 /// <param name="Condition">Null for a for loop without a condition, which is always true.</param>

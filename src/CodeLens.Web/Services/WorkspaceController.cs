@@ -15,15 +15,19 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 {
     private const string SampleProgram = """
         // Press "Next step" to run one line at a time.
-        int[] scores = { 7, 4, 9 };
-        int total = 0;
-        for (int i = 0; i < scores.Length; i++) {
-            total += scores[i];
-        }
-        if (total > 10) {
-            print("Total: " + total);
-        } else {
-            print("Small total");
+        public class Main {
+            public static void main(String[] args) {
+                int[] scores = { 7, 4, 9 };
+                int total = 0;
+                for (int i = 0; i < scores.length; i++) {
+                    total += scores[i];
+                }
+                if (total > 10) {
+                    System.out.println("Total: " + total);
+                } else {
+                    System.out.println("Small total");
+                }
+            }
         }
         """;
 

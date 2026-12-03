@@ -1,3 +1,4 @@
+using CodeLens.Core.Tests.Java;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -67,9 +68,8 @@ public sealed class DemoScriptTests(PublishedSite site)
         await box.PressAsync("Enter");
 
         await Expect(demo.Page.Locator("label[for=program-input]")).ToContainTextAsync("age", Patient);
-        await box.FillAsync("abc");
         await box.PressAsync("Enter");
-        await Expect(demo.Page.Locator("#program-input-error")).ToContainTextAsync("is not a whole number");
+        await Expect(demo.Page.Locator("#program-input-error")).ToContainTextAsync("Java keeps waiting");
 
         await box.FillAsync("19");
         await box.PressAsync("Enter");
@@ -78,7 +78,7 @@ public sealed class DemoScriptTests(PublishedSite site)
 
     private static async Task ReportMistakesBeforeRunning(WorkspacePage demo)
     {
-        await demo.WriteAsync("int total = 0;\ntotl += 1;");
+        await demo.WriteAsync(JavaSource.Program("int total = 0;\ntotl += 1;"));
         await demo.NextAsync(1);
 
         await Expect(demo.Page.Locator(".problems")).ToContainTextAsync("Did you mean 'total'?");
@@ -86,7 +86,7 @@ public sealed class DemoScriptTests(PublishedSite site)
 
     private static async Task StayWithinLimits(WorkspacePage demo)
     {
-        await demo.WriteAsync("string s = \"ab\";\nwhile (true) {\n    s += s;\n}");
+        await demo.WriteAsync(JavaSource.Program("String s = \"ab\";\nwhile (true) {\n    s += s;\n}"));
 
         await demo.Button("Run").ClickAsync();
 
@@ -96,7 +96,7 @@ public sealed class DemoScriptTests(PublishedSite site)
 
     private static async Task ShowTextAsText(WorkspacePage demo)
     {
-        await demo.WriteAsync("print(\"<img src=x onerror=alert(1)>\");");
+        await demo.WriteAsync(JavaSource.Program("System.out.println(\"<img src=x onerror=alert(1)>\");"));
 
         await demo.NextAsync(2);
 

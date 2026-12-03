@@ -11,13 +11,18 @@ import {
 } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 
-// Word lists mirror docs/LANGUAGE_SPECIFICATION.md. Used for colouring only.
-const types = new Set(["int", "double", "bool", "string"]);
-const keywords = new Set(["if", "else", "for", "while", "break", "continue", "true", "false", "new"]);
-const builtins = new Set(["print", "write", "readInt", "readDouble", "readBool", "readString"]);
+// Word lists mirror docs/JAVA_SPECIFICATION.md. Used for colouring only.
+const types = new Set(["int", "double", "boolean", "String", "Scanner"]);
+const keywords = new Set([
+    "if", "else", "for", "while", "do", "break", "continue", "true", "false", "new",
+    "final", "public", "static", "class", "void", "import"
+]);
+const builtins = new Set([
+    "System", "println", "print", "nextInt", "nextDouble", "nextBoolean", "next", "nextLine"
+]);
 
 const codeLensLanguage = StreamLanguage.define({
-    name: "codelens",
+    name: "codelens-java",
     startState: () => ({ inBlockComment: false }),
     token(stream, state) {
         if (state.inBlockComment) {

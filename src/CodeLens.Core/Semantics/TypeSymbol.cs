@@ -21,5 +21,12 @@ public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false
     /// <summary>The type as it reads in a sentence: "an int", "a double[]".</summary>
     public string WithArticle() => (Scalar == ScalarType.Int ? "an " : "a ") + ToString();
 
-    public override string ToString() => Scalar.ToString().ToLowerInvariant() + (IsArray ? "[]" : string.Empty);
+    /// <summary>The type as Java writes it.</summary>
+    public override string ToString() => Scalar switch
+    {
+        ScalarType.Int => "int",
+        ScalarType.Double => "double",
+        ScalarType.Bool => "boolean",
+        _ => "String"
+    } + (IsArray ? "[]" : string.Empty);
 }

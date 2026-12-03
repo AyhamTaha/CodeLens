@@ -26,7 +26,7 @@ x := 1;
 ## CL1002: Missing closing quote
 
 ```
-print("a);
+System.out.println("a);
 ```
 
 - Message: This text is missing its closing quote.
@@ -35,7 +35,7 @@ print("a);
 ## CL1003: Unknown escape
 
 ```
-print("a\q");
+System.out.println("a\q");
 ```
 
 - Message: '\q' is not a known escape.
@@ -53,7 +53,7 @@ print("a\q");
 ## CL1005: Huge number
 
 ```
-print(99999999999999999999);
+System.out.println(99999999999999999999);
 ```
 
 - Message: This number is too large.
@@ -71,10 +71,10 @@ int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1;
 ## CL1007: Single quotes
 
 ```
-print('a');
+System.out.println('a');
 ```
 
-- Message: Single characters are not supported.
+- Message: Single characters (char) are not supported yet.
 - Suggestion: Use double quotes to write text.
 
 ## CL1008: Program too long
@@ -89,17 +89,26 @@ print('a');
 ## CL1009: Text literal too long
 
 ```
-print("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ... (1011 characters)
+System.out.println("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ... (1024 characters)
 ```
 
 - Message: Text can be at most 1,000 characters long.
 - Suggestion: Use shorter text.
 
+## CL2011: No class around the code
+
+```
+class Main { }
+```
+
+- Message: A Java program needs a class with a main method.
+- Suggestion: Start with: public class Main { public static void main(String[] args) { ... } }
+
 ## CL2001: Missing semicolon
 
 ```
 int x = 5
-print(x);
+System.out.println(x);
 ```
 
 - Message: Expected ';' here.
@@ -113,12 +122,12 @@ if x > 0 { }
 ```
 
 - Message: Expected '(' here.
-- Suggestion: Put it in parentheses, for example: if (x > 0) or print(x).
+- Suggestion: Put it in parentheses, for example: if (x > 0).
 
 ## CL2001: The word and
 
 ```
-bool a = true;
+boolean a = true;
 if (a and a) { }
 ```
 
@@ -128,7 +137,7 @@ if (a and a) { }
 ## CL2001: The word or
 
 ```
-bool a = true;
+boolean a = true;
 if (a or a) { }
 ```
 
@@ -138,7 +147,7 @@ if (a or a) { }
 ## CL2001: The word not
 
 ```
-bool a = true;
+boolean a = true;
 if (not a) { }
 ```
 
@@ -169,11 +178,11 @@ if (true {
 
 ```
 while (true) {
-print(1);
+System.out.println(1);
 ```
 
 - Message: Expected '}' here.
-- Suggestion: Every { needs a matching }.
+- Suggestion: The class needs a closing }.
 
 ## CL2002: Square brackets for a list
 
@@ -207,20 +216,20 @@ x => 3;
 ## CL2002: Missing value
 
 ```
-print(1 + );
+System.out.println(1 + );
 ```
 
 - Message: Expected a value here.
 - Suggestion: Write a number, some text, true, false or a variable name.
 
-## CL2003: Extra }
+## CL2011: A } too many
 
 ```
 }
 ```
 
-- Message: '}' cannot start a statement.
-- Suggestion: There is no { for this } to close.
+- Message: Nothing can follow the end of the class.
+- Suggestion: Check for a } too many, which would end main early.
 
 ## CL2003: Double semicolon
 
@@ -244,7 +253,7 @@ else { }
 
 ```
 if (true)
-    print(1);
+    System.out.println(1);
 ```
 
 - Message: Braces are required here.
@@ -280,11 +289,11 @@ if (true) { } else (false) { }
 ## CL2005: Input inside a calculation
 
 ```
-int s = readInt() + 1;
+int s = input.nextInt() + 1;
 ```
 
 - Message: Input must be the whole right-hand side of '='.
-- Suggestion: Read into a variable first, for example: int n = readInt();
+- Suggestion: Read into a variable first, for example: int n = input.nextInt();
 
 ## CL2006: var
 
@@ -293,25 +302,25 @@ var x = 1;
 ```
 
 - Message: 'var' is not supported in CodeLens.
-- Suggestion: Declare variables with int, double, bool or string.
+- Suggestion: Declare variables with int, double, boolean or String.
 
-## CL2006: Capital String
-
-```
-String s = "a";
-```
-
-- Message: 'String' is not a type in CodeLens.
-- Suggestion: Write string, in small letters.
-
-## CL2006: boolean
+## CL2006: Small-letter string
 
 ```
-boolean b = true;
+string s = "a";
 ```
 
-- Message: 'boolean' is not a type in CodeLens.
-- Suggestion: Write bool, in small letters.
+- Message: 'string' is not a type in CodeLens.
+- Suggestion: Write String.
+
+## CL2006: bool
+
+```
+bool b = true;
+```
+
+- Message: 'bool' is not a type in CodeLens.
+- Suggestion: Write boolean.
 
 ## CL2006: float
 
@@ -322,14 +331,15 @@ float f = 1.5;
 - Message: 'float' is not supported in CodeLens.
 - Suggestion: Use double for numbers with decimals.
 
-## CL2006: foreach
+## CL1001: For-each loop
 
 ```
-foreach (int x in a) { }
+int[] a = { 1 };
+for (int x : a) { }
 ```
 
-- Message: 'foreach' is not supported in CodeLens.
-- Suggestion: Use a for loop with an index: for (int i = 0; i < a.Length; i++).
+- Message: ':' cannot be used here.
+- Suggestion: A for-each loop is not supported yet. Count with an index: for (int i = 0; i < a.length; i++).
 
 ## CL2006: Defining a function
 
@@ -338,16 +348,16 @@ def f()
 ```
 
 - Message: 'def' is not supported in CodeLens.
-- Suggestion: There are no functions. Write the statements directly.
+- Suggestion: Your own methods come in a later stage. Write the statements in main.
 
-## CL2006: Capital Print
+## CL2006: Capital If
 
 ```
-Print(1);
+If (true) { }
 ```
 
-- Message: Functions are not supported in CodeLens.
-- Suggestion: Did you mean print? Capital letters matter.
+- Message: Calling 'If' is not supported.
+- Suggestion: Did you mean if? Capital letters matter.
 
 ## CL2006: println
 
@@ -355,26 +365,17 @@ Print(1);
 println(1);
 ```
 
-- Message: Functions are not supported in CodeLens.
-- Suggestion: Use print(value); to write a line.
+- Message: Calling 'println' is not supported.
+- Suggestion: Write System.out.println(value); in full.
 
-## CL2006: Capital ReadInt
-
-```
-int n = ReadInt();
-```
-
-- Message: Functions are not supported in CodeLens.
-- Suggestion: Did you mean readInt? Capital letters matter.
-
-## CL2006: ReadLine
+## CL2006: Reading without a Scanner
 
 ```
-int n = ReadLine();
+int n = nextInt();
 ```
 
-- Message: Functions are not supported in CodeLens.
-- Suggestion: Read into a variable, for example: int n = readInt();
+- Message: Calling 'nextInt' is not supported.
+- Suggestion: Read through a Scanner, for example: int n = input.nextInt();
 
 ## CL2006: elif
 
@@ -383,7 +384,7 @@ int x = 0;
 if (x > 0) { } elif (x < 0) { }
 ```
 
-- Message: 'elif' is not supported in CodeLens.
+- Message: 'elif' is not a Java word.
 - Suggestion: Write else if, with a space.
 
 ## CL2006: Calling an unknown function
@@ -392,8 +393,8 @@ if (x > 0) { } elif (x < 0) { }
 sqrt(4);
 ```
 
-- Message: Functions are not supported in CodeLens.
-- Suggestion: There are no functions. Write the statements directly.
+- Message: Calling 'sqrt' is not supported.
+- Suggestion: Your own methods come in a later stage. Write the statements in main.
 
 ## CL2006: Console.WriteLine
 
@@ -401,36 +402,36 @@ sqrt(4);
 Console.WriteLine(1);
 ```
 
-- Message: 'Console' is not supported in CodeLens.
-- Suggestion: Use print(value); to write, and name = readString(); to read.
+- Message: 'Console' is C#, not Java.
+- Suggestion: Use System.out.println(value); to write.
 
-## CL2006: System.out.println
+## CL2006: printf
 
 ```
-System.out.println(1);
+System.out.printf("%d", 1);
 ```
 
-- Message: 'System' is not supported in CodeLens.
-- Suggestion: Use print(value); to write, and name = readString(); to read.
+- Message: 'System.out.printf' is not supported.
+- Suggestion: To write, use System.out.println(value); or System.out.print(value);
 
 ## CL2006: Length with parentheses
 
 ```
 int[] a = { 1 };
-print(a.Length());
+System.out.println(a.length());
 ```
 
-- Message: '.Length' is not a function.
-- Suggestion: Write a.Length without parentheses.
+- Message: The length of an array is not a method.
+- Suggestion: Write a.length without parentheses.
 
 ## CL2006: ToString
 
 ```
 int x = 1;
-print(x.ToString());
+System.out.println(x.ToString());
 ```
 
-- Message: Only '.Length' is supported after a name.
+- Message: Only '.length' of an array is supported after a name.
 - Suggestion: To turn a value into text, join it to text: "" + x
 
 ## CL2006: Commas in a for header
@@ -448,17 +449,17 @@ for (int i = 0, i < 3, i++) { }
 int x = (int) 2.5;
 ```
 
-- Message: Casts are not supported in CodeLens.
-- Suggestion: There are no casts. An int can be stored in a double directly.
+- Message: Casts are not supported yet.
+- Suggestion: Casts come in a later stage. An int can be stored in a double directly.
 
 ## CL2006: Block on its own
 
 ```
-{ print(1); }
+{ System.out.println(1); }
 ```
 
 - Message: A block on its own is not supported.
-- Suggestion: Blocks belong to if, else, while or for.
+- Suggestion: Blocks belong to if, else, while, do or for.
 
 ## CL2006: Two-dimensional array
 
@@ -475,18 +476,8 @@ int[][] g;
 int a[] = new int[1];
 ```
 
-- Message: The brackets go after the type, not after the name.
+- Message: Put the brackets after the type.
 - Suggestion: For example: int[] a = new int[5];
-
-## CL2006: ++ before the name
-
-```
-int x = 1;
-++x;
-```
-
-- Message: '++' must come after the name.
-- Suggestion: Write x++; instead.
 
 ## CL2006: ++ inside an expression
 
@@ -498,14 +489,14 @@ int y = x++;
 - Message: '++' cannot be used inside an expression.
 - Suggestion: Put it on its own line.
 
-## CL2006: Empty array list
+## CL2006: new together with a list
 
 ```
-int[] a = { };
+int[] a = new int[] { 1 };
 ```
 
-- Message: An array needs at least one element.
-- Suggestion: For example: int[] a = { 1, 2 };
+- Message: Give the length inside the brackets.
+- Suggestion: To list the elements, write only { ... }, for example: int[] a = { 1, 2 };
 
 ## CL2007: A value on its own
 
@@ -529,7 +520,7 @@ int if = 1;
 ## CL2009: Number too large for int
 
 ```
-print(3000000000);
+System.out.println(3000000000);
 ```
 
 - Message: 3000000000 is too large for an int (the largest is 2147483647).
@@ -538,7 +529,7 @@ print(3000000000);
 ## CL2010: Nested too deeply
 
 ```
-print(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+System.out.println(((((((((((((((((((((((((((((((((((((((((( ... (162 characters)
 ```
 
 - Message: This is nested more than 64 levels deep.
@@ -560,7 +551,7 @@ totl += 1;
 if (true) {
     int y = 1;
 }
-print(y);
+System.out.println(y);
 ```
 
 - Message: 'y' is not declared.
@@ -569,7 +560,7 @@ print(y);
 ## CL3001: Capital True
 
 ```
-bool b = True;
+boolean b = True;
 ```
 
 - Message: 'True' is not declared.
@@ -578,7 +569,7 @@ bool b = True;
 ## CL3001: Never declared
 
 ```
-print(hello);
+System.out.println(hello);
 ```
 
 - Message: 'hello' is not declared.
@@ -600,16 +591,16 @@ int x = 2;
 int x = "5";
 ```
 
-- Message: A string cannot be stored in an int.
-- Suggestion: Remove the quotes to write a number, or read one with readInt().
+- Message: A String cannot be stored in an int.
+- Suggestion: Remove the quotes to write a number, or read one with nextInt().
 
 ## CL3003: Number into text
 
 ```
-string s = 5;
+String s = 5;
 ```
 
-- Message: An int cannot be stored in a string.
+- Message: An int cannot be stored in a String.
 - Suggestion: To turn a value into text, join it to text: "" + value
 
 ## CL3003: Decimal into int
@@ -619,25 +610,25 @@ int x = 2.5;
 ```
 
 - Message: A double cannot be stored in an int.
-- Suggestion: Use a double variable; CodeLens has no casts.
+- Suggestion: Java will not drop the fraction by itself. Use a double variable.
 
-## CL3003: Number into bool
+## CL3003: Number into boolean
 
 ```
-bool b = 1;
+boolean b = 1;
 ```
 
-- Message: An int cannot be stored in a bool.
-- Suggestion: A bool holds true, false or a comparison such as x > 0.
+- Message: An int cannot be stored in a boolean.
+- Suggestion: A boolean holds true, false or a comparison such as x > 0.
 
-## CL3003: bool into int
+## CL3003: boolean into int
 
 ```
 int x = true;
 ```
 
-- Message: A bool cannot be stored in an int.
-- Suggestion: Use a bool variable to hold true or false.
+- Message: A boolean cannot be stored in an int.
+- Suggestion: Use a boolean variable to hold true or false.
 
 ## CL3003: List into a single value
 
@@ -651,7 +642,7 @@ int x = { 1 };
 ## CL3004: && with numbers
 
 ```
-bool b = 1 && 2;
+boolean b = 1 && 2;
 ```
 
 - Message: '&&' cannot combine an int and an int.
@@ -660,56 +651,56 @@ bool b = 1 && 2;
 ## CL3004: Ordering text
 
 ```
-bool b = "a" < "b";
+boolean b = "a" < "b";
 ```
 
-- Message: '<' cannot combine a string and a string.
+- Message: '<' cannot combine a String and a String.
 - Suggestion: Only numbers can be put in order.
 
 ## CL3004: Comparing different types
 
 ```
-bool b = 1 == "1";
+boolean b = 1 == "1";
 ```
 
-- Message: '==' cannot combine an int and a string.
+- Message: '==' cannot combine an int and a String.
 - Suggestion: Compare two values of the same type.
 
-## CL3004: Arithmetic on bool
+## CL3004: Arithmetic on boolean
 
 ```
 int x = true * 2;
 ```
 
-- Message: '*' cannot combine a bool and an int.
+- Message: '*' cannot combine a boolean and an int.
 - Suggestion: Arithmetic needs two numbers. Only + joins text.
 
-## CL3004: Minus on bool
+## CL3004: Minus on boolean
 
 ```
-print(-true);
+System.out.println(-true);
 ```
 
-- Message: '-' cannot be used with a bool.
+- Message: '-' cannot be used with a boolean.
 - Suggestion: Only numbers can be negated.
 
 ## CL3004: ! on a number
 
 ```
-print(!1);
+System.out.println(!1);
 ```
 
 - Message: '!' cannot be used with an int.
 - Suggestion: ! needs true or false, for example !(x > 0).
 
-## CL3004: ++ on bool
+## CL3004: ++ on boolean
 
 ```
-bool b = true;
+boolean b = true;
 b++;
 ```
 
-- Message: '++' needs a number, but this is a bool.
+- Message: '++' needs a number, but this is a boolean.
 - Suggestion: Only an int or double variable can be counted up or down.
 
 ## CL3005: Number as a condition
@@ -725,12 +716,12 @@ if (x) { }
 ## CL3005: Text as a condition
 
 ```
-string s = "a";
+String s = "a";
 if (s) { }
 ```
 
-- Message: A condition must be true or false, but this is a string.
-- Suggestion: Compare it, for example: s == "yes"
+- Message: A condition must be true or false, but this is a String.
+- Suggestion: A condition must be true or false. Comparing text comes in a later stage.
 
 ## CL3006: break outside a loop
 
@@ -739,17 +730,17 @@ break;
 ```
 
 - Message: 'break' can only be used inside a loop.
-- Suggestion: Put it inside the braces of a for or while loop.
+- Suggestion: Put it inside the braces of a for, while or do loop.
 
 ## CL3007: Printing a whole array
 
 ```
 int[] a = { 1 };
-print(a);
+System.out.println(a);
 ```
 
 - Message: The array 'a' cannot be used as a single value.
-- Suggestion: Use a[0] or a.Length.
+- Suggestion: Use a[0] or a.length.
 
 ## CL3007: Array not created
 
@@ -764,7 +755,7 @@ int[] a;
 
 ```
 int x = 1;
-print(x[0]);
+System.out.println(x[0]);
 ```
 
 - Message: 'x' is an int, not an array, so it has no elements.
@@ -773,78 +764,86 @@ print(x[0]);
 ## CL3008: Length of text
 
 ```
-string s = "a";
-print(s.Length);
+String s = "a";
+System.out.println(s.length);
 ```
 
-- Message: Only arrays have .Length, and 's' is a string.
-- Suggestion: Text has no length in CodeLens.
+- Message: Only arrays have .length, and 's' is a String.
+- Suggestion: In Java text uses length(), which comes in a later stage.
 
-## CL4001: Value never given
+## CL3009: Changing a final variable
+
+```
+final int max = 10;
+max = 11;
+```
+
+- Message: 'max' is final, so it cannot be changed.
+- Suggestion: Remove final if the value has to change.
+
+## CL3010: Value never given
 
 ```
 int x;
-print(x);
+System.out.println(x);
 ```
 
-- Message: 'x' has no value yet.
-- Suggestion: Assign a value before reading it.
+- Message: 'x' might not have been initialized.
+- Suggestion: Give it a value on every path before this line, for example where it is declared.
+
+## CL3011: Code after an endless loop
+
+```
+while (true) { }
+System.out.println(1);
+```
+
+- Message: This statement can never be reached.
+- Suggestion: Check the loop, break or continue above it.
+
+## CL3012: Scanner without the import
+
+```
+public class Main { public static void main(String[] args) { Scanner in = new Scanner(System.in); } }
+```
+
+- Message: Scanner has not been imported.
+- Suggestion: Add this line above the class: import java.util.Scanner;
 
 ## CL4002: Division by zero
 
 ```
-print(1 / 0);
+int zero = 0;
+System.out.println(1 / zero);
 ```
 
-- Message: Cannot divide by zero.
+- Message: ArithmeticException: an int cannot be divided by zero.
 - Suggestion: Check that the divisor is not zero before dividing.
-
-## CL4003: int overflow
-
-```
-int x = 2147483647;
-x++;
-```
-
-- Message: The result 2147483648 does not fit in an int.
-- Suggestion: An int goes from -2147483648 to 2147483647. Use a double for larger numbers.
-
-## CL4003: double overflow
-
-```
-double d = 1.0;
-while (true) {
-    d *= 1000000000000.0;
-}
-```
-
-- Message: The result is too large for a double.
-- Suggestion: Check whether a loop keeps multiplying the same value.
 
 ## CL4004: Index outside the array
 
 ```
 int[] a = { 1, 2 };
-print(a[2]);
+System.out.println(a[2]);
 ```
 
-- Message: Index 2 is outside the array 'a' of length 2.
+- Message: ArrayIndexOutOfBoundsException: Index 2 is outside the array 'a' of length 2.
 - Suggestion: Valid indexes are 0 to 1.
 
 ## CL4004: Index outside a one-element array
 
 ```
 int[] a = { 1 };
-print(a[1]);
+System.out.println(a[1]);
 ```
 
-- Message: Index 1 is outside the array 'a' of length 1.
+- Message: ArrayIndexOutOfBoundsException: Index 1 is outside the array 'a' of length 1.
 - Suggestion: The only valid index is 0.
 
 ## CL4005: Text grows too long
 
 ```
-string s = "0123456789";
+String s = "0123456789";
 while (true) {
     s += s;
 }
@@ -865,49 +864,61 @@ while (true) { }
 ## CL4007: Too much output
 
 ```
-string s = "0123456789";
+String s = "0123456789";
 for (int i = 0; i < 6; i++) {
     s += s;
 }
 while (true) {
-    print(s);
+    System.out.println(s);
 }
 ```
 
 - Message: The program printed more than 10,000 characters.
 - Suggestion: Check whether a loop prints more often than you meant.
 
-## CL4008: Array of no elements
+## CL4008: Array with a negative length
 
 ```
-int[] a = new int[0];
+int n = -1;
+int[] a = new int[n];
 ```
 
-- Message: An array cannot have 0 elements.
-- Suggestion: An array has from 1 to 100 elements.
+- Message: NegativeArraySizeException: an array cannot have -1 elements.
+- Suggestion: Use a length from 0 to 100.
 
 ## CL4009: Input of the wrong kind
 
 ```
-int n = readInt();
+int n = input.nextInt();
 ```
 
 Typed: `ten`
 
-- Message: "ten" is not a whole number.
-- Suggestion: Type a whole number such as 42 or -7.
+- Message: InputMismatchException: "ten" is not a whole number that fits in an int.
+- Suggestion: In Java the program stops here. Press Reset to run it again with another value.
 
 ## CL4010: Too much text stored
 
 ```
-string s = "0123456789";
+String s = "0123456789";
 for (int i = 0; i < 6; i++) {
     s += s;
 }
 while (true) {
-    string copy = s;
+    String copy = s;
 }
 ```
 
 - Message: The program stored more than 1,000,000 characters of text during this run.
 - Suggestion: Every step is remembered so that Previous can return to it. Store long text fewer times.
+
+## CL4011: Empty line for a number
+
+```
+int n = input.nextInt();
+```
+
+Typed: ``
+
+- Message: The line is empty, so Java keeps waiting.
+- Suggestion: Type a value, then send it.

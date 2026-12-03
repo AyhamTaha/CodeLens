@@ -1,6 +1,7 @@
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Execution;
 
@@ -8,7 +9,7 @@ internal static class TestPrograms
 {
     public static CompiledProgram Compile(string source)
     {
-        var result = Compiler.Compile(source);
+        var result = Wrapped.Compile(source);
         Assert.Empty(result.Diagnostics);
         return result.Program!;
     }

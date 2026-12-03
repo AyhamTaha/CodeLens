@@ -1,6 +1,7 @@
 namespace CodeLens.Core.Execution;
 
 /// <summary>One accepted input.</summary>
-/// <param name="Text">What was sent, before it was turned into a value.</param>
-/// <param name="Line">The line that asked for it.</param>
-public sealed record InputRecord(string Variable, int? Index, string Text, int Line);
+/// <param name="Text">What was taken from the typed line, before it was turned into a value.</param>
+/// <param name="Line">The line of the program that asked for it.</param>
+/// <param name="FromEarlierLine">True if it was already typed, so the program did not have to wait.</param>
+public sealed record InputRecord(string Variable, int? Index, string Text, int Line, bool FromEarlierLine = false);

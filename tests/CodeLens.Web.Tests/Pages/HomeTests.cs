@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 using CodeLens.Web.Components;
 using CodeLens.Web.Pages;
 using CodeLens.Web.Services;
@@ -23,7 +24,7 @@ public sealed class HomeTests : BunitContext
     {
         var page = Render<Home>();
         var editor = page.FindComponent<CodeEditor>();
-        await page.InvokeAsync(() => editor.Instance.OnTextChanged(source));
+        await page.InvokeAsync(() => editor.Instance.OnTextChanged(Wrapped.Source(source)));
         return page;
     }
 
@@ -41,7 +42,7 @@ public sealed class HomeTests : BunitContext
     [Fact]
     public async Task Next_ThroughAProgram_ShowsLineMemoryAndOutput()
     {
-        var page = await RenderWithAsync("int total = 1;\ntotal += 2;\nprint(total);");
+        var page = await RenderWithAsync("int total = 1;\ntotal += 2;\nSystem.out.println(total);");
         var editor = page.FindComponent<CodeEditor>();
 
         Click(page, "Next step");
@@ -74,7 +75,7 @@ public sealed class HomeTests : BunitContext
     [Fact]
     public async Task Run_ShortProgram_Finishes()
     {
-        var page = await RenderWithAsync("write(1);\nwrite(2);");
+        var page = await RenderWithAsync("System.out.print(1);\nSystem.out.print(2);");
 
         Click(page, "Run");
 
@@ -85,7 +86,7 @@ public sealed class HomeTests : BunitContext
     [Fact]
     public async Task Next_IntoALoop_ShowsTheLoopVariable()
     {
-        var page = await RenderWithAsync("for (int i = 0; i < 2; i++) {\n    write(i);\n}");
+        var page = await RenderWithAsync("for (int i = 0; i < 2; i++) {\n    System.out.print(i);\n}");
 
         Click(page, "Next step", 2);
 
@@ -113,8 +114,8 @@ public sealed class HomeTests : BunitContext
     [Fact]
     public async Task Send_AfterAReadingLine_StoresTheValueAndListsIt()
     {
-        var page = await RenderWithAsync("string name = readString();\nprint(\"Hi \" + name);");
-        Click(page, "Next step", 2);
+        var page = await RenderWithAsync("String name = input.nextLine();\nSystem.out.println(\"Hi \" + name);");
+        Click(page, "Next step", 3);
         Assert.Contains("Waiting for input", page.Find("[role=status]").TextContent);
         Assert.True(Button(page, "Next step").HasAttribute("disabled"));
 
@@ -129,15 +130,28 @@ public sealed class HomeTests : BunitContext
     }
 
     [Fact]
-    public async Task Send_TextOfTheWrongKind_ShowsAnAlertAndKeepsAsking()
+    public async Task Send_MoreThanIsRead_ShowsWhatIsStillOnTheLine()
     {
-        var page = await RenderWithAsync("int n = readInt();");
-        Click(page, "Next step", 2);
+        var page = await RenderWithAsync("int a = input.nextInt();");
+        Assert.Empty(page.FindAll(".left-on-line"));
+        Click(page, "Next step", 3);
 
-        page.Find("#program-input").Change("ten");
+        page.Find("#program-input").Change("3 4");
         page.Find("form").Submit();
 
-        Assert.Contains("is not a whole number", page.Find("form [role=alert]").TextContent);
+        Assert.Equal("\" 4\"", page.Find(".left-on-line code").TextContent);
+    }
+
+    [Fact]
+    public async Task Send_AnEmptyLine_ShowsAnAlertAndKeepsAsking()
+    {
+        var page = await RenderWithAsync("int n = input.nextInt();");
+        Click(page, "Next step", 3);
+
+        page.Find("#program-input").Change("   ");
+        page.Find("form").Submit();
+
+        Assert.Contains("Java keeps waiting", page.Find("form [role=alert]").TextContent);
         Assert.Equal("true", page.Find("#program-input").GetAttribute("aria-invalid"));
     }
 
@@ -155,7 +169,7 @@ public sealed class HomeTests : BunitContext
     [Fact]
     public async Task Output_ContainingMarkup_IsShownAsText()
     {
-        var page = await RenderWithAsync("print(\"<b>x</b>\");");
+        var page = await RenderWithAsync("System.out.println(\"<b>x</b>\");");
 
         Click(page, "Next step", 2);
 

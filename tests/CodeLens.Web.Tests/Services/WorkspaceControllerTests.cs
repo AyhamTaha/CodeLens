@@ -1,4 +1,5 @@
 using CodeLens.Core.Execution;
+using CodeLens.Core.Tests.Java;
 using CodeLens.Web.Models;
 using CodeLens.Web.Services;
 
@@ -9,13 +10,13 @@ public sealed class WorkspaceControllerTests
     private const string Program = """
         int total = 1;
         total += 2;
-        print(total);
+        System.out.println(total);
         """;
 
     private static WorkspaceController Create(string source = Program)
     {
         var controller = new WorkspaceController(ExecutionLimits.Default);
-        controller.Edit(source);
+        controller.Edit(Wrapped.Source(source));
         return controller;
     }
 
@@ -117,9 +118,9 @@ public sealed class WorkspaceControllerTests
         controller.Next();
         controller.Next();
 
-        controller.Edit("print(1);");
+        controller.Edit("System.out.println(1);");
 
-        Assert.Equal("print(1);", controller.Source);
+        Assert.Equal("System.out.println(1);", controller.Source);
         Assert.Equal(RunStatus.NotStarted, controller.View.Status);
         Assert.Null(controller.View.CurrentLine);
         Assert.Empty(controller.View.Scopes);
@@ -193,7 +194,7 @@ public sealed class WorkspaceControllerTests
 
         if (edit)
         {
-            controller.Edit("print(1);");
+            controller.Edit("System.out.println(1);");
         }
         else
         {
@@ -228,7 +229,7 @@ public sealed class WorkspaceControllerTests
     [Fact]
     public async Task RunAsync_RuntimeError_StopsAndMarksTheLine()
     {
-        var controller = Create("int a = 0;\nprint(1 / a);");
+        var controller = Create("int a = 0;\nSystem.out.println(1 / a);");
 
         await controller.RunAsync(NoWait);
 

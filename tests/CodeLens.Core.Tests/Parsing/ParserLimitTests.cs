@@ -1,6 +1,7 @@
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Parsing;
+using CodeLens.Core.Tests.Java;
 
 namespace CodeLens.Core.Tests.Parsing;
 
@@ -17,16 +18,16 @@ public sealed class ParserLimitTests
     [Fact]
     public void Parse_NestingAtTheLimit_Succeeds()
     {
-        Assert.Empty(Parser.Parse(Parentheses(63)).Diagnostics);
-        Assert.Empty(Parser.Parse(Blocks(64)).Diagnostics);
-        Assert.Empty(Parser.Parse(Chain(64)).Diagnostics);
+        Assert.Empty(Wrapped.Parse(Parentheses(63)).Diagnostics);
+        Assert.Empty(Wrapped.Parse(Blocks(64)).Diagnostics);
+        Assert.Empty(Wrapped.Parse(Chain(64)).Diagnostics);
     }
 
     [Theory]
     [MemberData(nameof(TooDeep))]
     public void Parse_NestingBeyondTheLimit_ReportsOneDiagnostic(string source)
     {
-        var diagnostic = Assert.Single(Parser.Parse(source).Diagnostics);
+        var diagnostic = Assert.Single(Wrapped.Parse(source).Diagnostics);
 
         Assert.Equal(DiagnosticCodes.NestingTooDeep, diagnostic.Code);
     }
@@ -48,14 +49,14 @@ public sealed class ParserLimitTests
     public void Parse_EveryPrefixOfAProgram_NeverThrows()
     {
         const string source = """
-            int[] a = { 1, 2 }; string s = "q\n"; /* c */
-            for (int i = 0; i < a.Length; i++) { if (a[i] > 1 && !false) { s = readString(); } else { break; } }
-            while (true) { a[0] += -1; write(s + 2.5); }
+            int[] a = { 1, 2 }; String s = "q\n"; /* c */
+            for (int i = 0; i < a.length; i++) { if (a[i] > 1 && !false) { s = input.nextLine(); } else { break; } }
+            while (true) { a[0] += -1; System.out.print(s + 2.5); }
             """;
 
         for (var length = 0; length <= source.Length; length++)
         {
-            Assert.NotNull(Parser.Parse(source[..length]).Program);
+            Assert.NotNull(Wrapped.Parse(source[..length]).Program);
         }
     }
 
@@ -65,7 +66,7 @@ public sealed class ParserLimitTests
         string[] pieces =
         [
             "int", "[", "]", "x", "=", ";", "{", "}", "(", ")", "if", "else", "for", "while", "print",
-            "readInt", "new", ".", ",", "+", "-", "!", "++", "1", "2.5", "\"s\"", "\"", "@", "/*", "\n", "var"
+            "input.nextInt", "new", "System.out.println", "do", "class", "final", ".", ",", "+", "-", "!", "++", "1", "2.5", "\"s\"", "\"", "@", "/*", "\n", "var"
         ];
         var random = new Random(12345);
 
@@ -74,7 +75,7 @@ public sealed class ParserLimitTests
             var source = string.Join(' ', Enumerable.Range(0, random.Next(1, 40))
                 .Select(_ => pieces[random.Next(pieces.Length)]));
 
-            var result = Parser.Parse(source, ExecutionLimits.Default);
+            var result = Wrapped.Parse(source, ExecutionLimits.Default);
 
             Assert.True(result.Diagnostics.Count <= DiagnosticBag.Capacity);
         }

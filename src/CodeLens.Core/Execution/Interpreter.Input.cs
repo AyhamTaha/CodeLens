@@ -1,19 +1,53 @@
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Execution;
 
 /// <summary>
-/// A reading line runs in two parts. <see cref="Step"/> stops in the middle of it and asks;
-/// <see cref="ProvideInput"/> finishes it with the answer. Neither of them waits.
+/// Reading works like Java's Scanner: the user sends whole lines, and the program takes words or
+/// the rest of a line from them. A reading step finishes at once when the current line still holds
+/// what it needs. Otherwise <see cref="Step"/> stops and asks, and <see cref="ProvideInput"/>
+/// finishes the step with the new line. Neither of them waits.
 /// </summary>
 public sealed partial class Interpreter
 {
+    private ExecutionState RequestInput(CompiledProgram program, ExecutionState state,
+        ReadInputInstruction instruction, List<ElementRead> reads)
+    {
+        int? index = null;
+        if (instruction.Index is not null)
+        {
+            var position = Evaluate(state, instruction.Index, reads);
+            if (position.Error is not null)
+            {
+                return Fault(state, instruction, position.Error);
+            }
+
+            index = ((IntValue)position.Value!).Number;
+        }
+
+        var (token, remaining) = ScannerText.Take(state.InputBuffer, instruction.Method);
+        if (token is not null)
+        {
+            return Complete(program, state with { InputBuffer = remaining }, instruction, index, token,
+                fromEarlierLine: true);
+        }
+
+        return state with
+        {
+            Status = ExecutionStatus.WaitingForInput,
+            NextLine = instruction.Span.Line,
+            InputBuffer = null,
+            Pending = new PendingInput(instruction.Name, instruction.Method, index)
+        };
+    }
+
     /// <summary>
-    /// Stores the user's text and completes the step. Text of the wrong kind leaves the program
-    /// waiting, with the reason in the request. Returns the same state if nothing was asked.
+    /// Gives the waiting program one line. Returns the same state if nothing was asked. A line with
+    /// nothing on it leaves a program that wants a word still waiting, as in Java.
     /// </summary>
-    public ExecutionState ProvideInput(CompiledProgram program, ExecutionState state, string text)
+    public ExecutionState ProvideInput(CompiledProgram program, ExecutionState state, string line)
     {
         if (state.Status != ExecutionStatus.WaitingForInput)
         {
@@ -23,48 +57,52 @@ public sealed partial class Interpreter
         var instruction = (ReadInputInstruction)program.Instructions[state.InstructionPointer];
         var pending = state.Pending!;
 
-        var parsed = InputParser.Parse(text, instruction.InputType, limits, instruction.Span);
-        if (parsed.Error is not null)
+        if (line.Length > limits.MaxStringLength)
         {
-            return state with { Pending = pending with { Rejection = parsed.Error } };
+            return Refuse(state, ScannerText.TooLong(line, limits, instruction.Span));
         }
 
-        var record = new InputRecord(instruction.Name, pending.Index, text, instruction.Span.Line);
-        var answered = state with { Pending = null, Inputs = state.Inputs.Add(record), Received = record };
+        var (token, remaining) = ScannerText.Take(line, instruction.Method);
+        if (token is null)
+        {
+            return Refuse(state, ScannerText.Nothing(instruction.Span));
+        }
+
+        return Complete(program, state with { Pending = null, InputBuffer = remaining }, instruction, pending.Index,
+            token, fromEarlierLine: false);
+    }
+
+    private static ExecutionState Refuse(ExecutionState state, Diagnostic why) =>
+        state with { Pending = state.Pending! with { Rejection = why } };
+
+    /// <summary>Turns the text taken into a value, stores it, and ends the step.</summary>
+    private ExecutionState Complete(CompiledProgram program, ExecutionState state, ReadInputInstruction instruction,
+        int? index, string token, bool fromEarlierLine)
+    {
+        var parsed = ScannerText.Parse(token, instruction.Method, instruction.Span);
+        if (parsed.Error is not null)
+        {
+            return Fault(state, instruction, parsed.Error);
+        }
+
+        // Java reads first and checks the index afterwards.
+        if (index is { } element &&
+            CheckIndex(state, instruction, instruction.Name, element, instruction.TargetSpan) is { } fault)
+        {
+            return fault;
+        }
+
+        var record = new InputRecord(instruction.Name, index, token, instruction.Span.Line, fromEarlierLine);
+        var answered = state with { Inputs = state.Inputs.Add(record), Received = record };
         var value = parsed.Value!;
 
         var stored = instruction.DeclaredType is { } type
-            ? AddVariable(answered, new Variable(instruction.Name, type, value.WidenTo(type.Scalar)))
-            : pending.Index is { } index
-                ? StoreElement(answered, instruction.Name, index, value)
+            ? AddVariable(answered, new Variable(instruction.Name, type, value.ConvertTo(type.Scalar)))
+            : index is { } at
+                ? StoreElement(answered, instruction.Name, at, value)
                 : StoreVariable(answered, instruction.Name, value);
 
         var completed = MoveTo(program, stored, instruction, state.InstructionPointer + 1);
-        return CountStoredText(state with { Pending = null }, completed, instruction);
-    }
-
-    /// <summary>Asks for a value. An index is checked first, so nobody types a value that has no place.</summary>
-    private ExecutionState RequestInput(ExecutionState state, ReadInputInstruction instruction,
-        List<ElementRead> reads)
-    {
-        int? index = null;
-        if (instruction.Index is not null)
-        {
-            var position = FindElement(state, instruction, instruction.Name, instruction.Index,
-                instruction.TargetSpan, reads, out var found);
-            if (position is not null)
-            {
-                return position;
-            }
-
-            index = found;
-        }
-
-        return state with
-        {
-            Status = ExecutionStatus.WaitingForInput,
-            NextLine = instruction.Span.Line,
-            Pending = new PendingInput(instruction.Name, instruction.InputType, index)
-        };
+        return CountStoredText(state, completed, instruction);
     }
 }

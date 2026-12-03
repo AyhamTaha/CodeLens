@@ -8,112 +8,134 @@ column is the sentence the application shows. Memory is shown after the step.
 A loop is only conditions and jumps. The loop variable lives in a scope of its own.
 
 ```
-1  int total = 0;
-2  for (int i = 1; i <= 2; i++) {
-3      total += i;
-4  }
-5  print(total);
+1  public class Main {
+2      public static void main(String[] args) {
+3          int total = 0;
+4          for (int i = 1; i <= 2; i++) {
+5              total += i;
+6          }
+7          System.out.println(total);
+8      }
+9  }
 ```
 
 The compiled instructions. Scope and jump instructions are silent: they are not steps.
 
 | # | Line | Instruction |
 |---|---|---|
-| 0 | 1 | declare `int total = 0;` |
-| 1 | 2 | open scope (ForLoop) |
-| 2 | 2 | declare `int i = 1` |
-| 3 | 2 | test `i <= 2`; if false go to 9 |
-| 4 | 2 | open scope (ForBody) |
-| 5 | 3 | assign `total += i;` |
-| 6 | 2 | close scope |
-| 7 | 2 | assign `i++` |
-| 8 | 2 | jump to 3 |
-| 9 | 2 | close scope |
-| 10 | 5 | output `print(total);` |
+| 0 | 3 | declare `int total = 0;` |
+| 1 | 4 | open scope (ForLoop) |
+| 2 | 4 | declare `int i = 1` |
+| 3 | 4 | test `i <= 2`; if false go to 9 |
+| 4 | 4 | open scope (ForBody) |
+| 5 | 5 | assign `total += i;` |
+| 6 | 4 | close scope |
+| 7 | 4 | assign `i++` |
+| 8 | 4 | jump to 3 |
+| 9 | 4 | close scope |
+| 10 | 7 | output `System.out.println(total);` |
 
 | Step | What happened | Memory | Output so far |
 |---|---|---|---|
-| 0 | The program was checked and is ready. Line 1 runs next. |  |  |
-| 1 | Line 1 declared int total with the value 0. Line 2 runs next. | total = 0 |  |
-| 2 | Line 2 declared int i with the value 1. Line 2 runs next. | total = 0, i = 1 |  |
-| 3 | Line 2 checked the for condition: it is true, so the loop body runs. Line 3 runs next. | total = 0, i = 1 |  |
-| 4 | Line 3 changed total from 0 to 1. Line 2 runs next. | total = 1, i = 1 |  |
-| 5 | Line 2 changed i from 1 to 2. Line 2 runs next. | total = 1, i = 2 |  |
-| 6 | Line 2 checked the for condition: it is true, so the loop body runs. Line 3 runs next. | total = 1, i = 2 |  |
-| 7 | Line 3 changed total from 1 to 3. Line 2 runs next. | total = 3, i = 2 |  |
-| 8 | Line 2 changed i from 2 to 3. Line 2 runs next. | total = 3, i = 3 |  |
-| 9 | Line 2 checked the for condition: it is false, so the loop ends. Line 5 runs next. | total = 3, i = 3 |  |
-| 10 | Line 5 printed "3" and ended the output line. The program has finished. | total = 3 | 3 |
+| 0 | The program was checked and is ready. Line 3 runs next. |  |  |
+| 1 | Line 3 declared int total with the value 0. Line 4 runs next. | total = 0 |  |
+| 2 | Line 4 declared int i with the value 1. Line 4 runs next. | total = 0, i = 1 |  |
+| 3 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | total = 0, i = 1 |  |
+| 4 | Line 5 changed total from 0 to 1. Line 4 runs next. | total = 1, i = 1 |  |
+| 5 | Line 4 changed i from 1 to 2. Line 4 runs next. | total = 1, i = 2 |  |
+| 6 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | total = 1, i = 2 |  |
+| 7 | Line 5 changed total from 1 to 3. Line 4 runs next. | total = 3, i = 2 |  |
+| 8 | Line 4 changed i from 2 to 3. Line 4 runs next. | total = 3, i = 3 |  |
+| 9 | Line 4 checked the for condition: it is false, so the loop ends. Line 7 runs next. | total = 3, i = 3 |  |
+| 10 | Line 7 printed "3" and ended the output line. The program has finished. | total = 3 | 3 |
 
 ## 2. Searching an array
 
 The if inside the loop is checked every round, and runs its block only sometimes.
 
 ```
-1  int[] values = { 3, 9, 4 };
-2  int largest = values[0];
-3  for (int i = 1; i < values.Length; i++) {
-4      if (values[i] > largest) {
-5          largest = values[i];
-6      }
-7  }
-8  print(largest);
+1  public class Main {
+2      public static void main(String[] args) {
+3          int[] values = { 3, 9, 4 };
+4          int largest = values[0];
+5          for (int i = 1; i < values.length; i++) {
+6              if (values[i] > largest) {
+7                  largest = values[i];
+8              }
+9          }
+10          System.out.println(largest);
+11      }
+12  }
 ```
 
 | Step | What happened | Memory | Output so far |
 |---|---|---|---|
-| 0 | The program was checked and is ready. Line 1 runs next. |  |  |
-| 1 | Line 1 declared int[] values with 3 elements: { 3, 9, 4 }. Line 2 runs next. | values = { 3, 9, 4 } |  |
-| 2 | Line 2 declared int largest with the value 3. Line 3 runs next. | values = { 3, 9, 4 }, largest = 3 |  |
-| 3 | Line 3 declared int i with the value 1. Line 3 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
-| 4 | Line 3 checked the for condition: it is true, so the loop body runs. Line 4 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
-| 5 | Line 4 checked the if condition: it is true, so its block runs. Line 5 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
-| 6 | Line 5 changed largest from 3 to 9. Line 3 runs next. | values = { 3, 9, 4 }, largest = 9, i = 1 |  |
-| 7 | Line 3 changed i from 1 to 2. Line 3 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
-| 8 | Line 3 checked the for condition: it is true, so the loop body runs. Line 4 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
-| 9 | Line 4 checked the if condition: it is false, so its block is skipped. Line 3 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
-| 10 | Line 3 changed i from 2 to 3. Line 3 runs next. | values = { 3, 9, 4 }, largest = 9, i = 3 |  |
-| 11 | Line 3 checked the for condition: it is false, so the loop ends. Line 8 runs next. | values = { 3, 9, 4 }, largest = 9, i = 3 |  |
-| 12 | Line 8 printed "9" and ended the output line. The program has finished. | values = { 3, 9, 4 }, largest = 9 | 9 |
+| 0 | The program was checked and is ready. Line 3 runs next. |  |  |
+| 1 | Line 3 declared int[] values with 3 elements: { 3, 9, 4 }. Line 4 runs next. | values = { 3, 9, 4 } |  |
+| 2 | Line 4 declared int largest with the value 3. Line 5 runs next. | values = { 3, 9, 4 }, largest = 3 |  |
+| 3 | Line 5 declared int i with the value 1. Line 5 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
+| 4 | Line 5 checked the for condition: it is true, so the loop body runs. Line 6 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
+| 5 | Line 6 checked the if condition: it is true, so its block runs. Line 7 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
+| 6 | Line 7 changed largest from 3 to 9. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 1 |  |
+| 7 | Line 5 changed i from 1 to 2. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
+| 8 | Line 5 checked the for condition: it is true, so the loop body runs. Line 6 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
+| 9 | Line 6 checked the if condition: it is false, so its block is skipped. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
+| 10 | Line 5 changed i from 2 to 3. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 3 |  |
+| 11 | Line 5 checked the for condition: it is false, so the loop ends. Line 10 runs next. | values = { 3, 9, 4 }, largest = 9, i = 3 |  |
+| 12 | Line 10 printed "9" and ended the output line. The program has finished. | values = { 3, 9, 4 }, largest = 9 | 9 |
 
-## 3. Input, refused and then accepted
+## 3. Input: one typed line, two reads
 
-Waiting is a state, not a blocked program. A refused answer does not count as a step.
+Waiting is a state, not a blocked program. An empty line is not an answer and not a step. What the first read leaves on the line is used by the second, which does not wait.
 
 ```
-1  int n = readInt();
-2  print(n * n);
+1  import java.util.Scanner;
+2  
+3  public class Main {
+4      public static void main(String[] args) {
+5          Scanner input = new Scanner(System.in);
+6          int width = input.nextInt();
+7          int height = input.nextInt();
+8          System.out.println(width * height);
+9      }
+10  }
 ```
 
 | Step | What happened | Memory | Output so far |
 |---|---|---|---|
-| 0 | The program was checked and is ready. Line 1 runs next. |  |  |
-| 0 | Line 1 is waiting for input. Type a whole number for n in the Input panel, then press Send. |  |  |
-| 0 | Typed `ten`. That input was not accepted: "ten" is not a whole number. Line 1 is still waiting. Type a whole number for n in the Input panel, then press Send. |  |  |
-| 1 | Typed `4`. Line 1 read the input and declared int n with the value 4. Line 2 runs next. | n = 4 |  |
-| 2 | Line 2 printed "16" and ended the output line. The program has finished. | n = 4 | 16 |
+| 0 | The program was checked and is ready. Line 5 runs next. |  |  |
+| 1 | Line 5 created the Scanner input. It reads the lines you type in the Input panel. Line 6 runs next. |  |  |
+| 1 | Line 6 is waiting for input. Type a whole number for width in the Input panel, then press Send. |  |  |
+| 1 | Typed ``. That input was not accepted: The line is empty, so Java keeps waiting. Line 6 is still waiting. Type a whole number for width in the Input panel, then press Send. |  |  |
+| 2 | Typed `4 5`. Line 6 read "4" from your line (still on the line: " 5") and declared int width with the value 4. Line 7 runs next. | width = 4 |  |
+| 3 | Line 7 took "5" from the line already typed, without waiting, and declared int height with the value 5. Line 8 runs next. | width = 4, height = 5 |  |
+| 4 | Line 8 printed "20" and ended the output line. The program has finished. | width = 4, height = 5 | 20 |
 
 ## 4. A runtime error
 
 The failing step changes nothing, so Previous shows the moment before it.
 
 ```
-1  int[] a = { 1, 2 };
-2  for (int i = 0; i <= a.Length; i++) {
-3      print(a[i]);
-4  }
+1  public class Main {
+2      public static void main(String[] args) {
+3          int[] a = { 1, 2 };
+4          for (int i = 0; i <= a.length; i++) {
+5              System.out.println(a[i]);
+6          }
+7      }
+8  }
 ```
 
 | Step | What happened | Memory | Output so far |
 |---|---|---|---|
-| 0 | The program was checked and is ready. Line 1 runs next. |  |  |
-| 1 | Line 1 declared int[] a with 2 elements: { 1, 2 }. Line 2 runs next. | a = { 1, 2 } |  |
-| 2 | Line 2 declared int i with the value 0. Line 2 runs next. | a = { 1, 2 }, i = 0 |  |
-| 3 | Line 2 checked the for condition: it is true, so the loop body runs. Line 3 runs next. | a = { 1, 2 }, i = 0 |  |
-| 4 | Line 3 printed "1" and ended the output line. Line 2 runs next. | a = { 1, 2 }, i = 0 | 1 |
-| 5 | Line 2 changed i from 0 to 1. Line 2 runs next. | a = { 1, 2 }, i = 1 | 1 |
-| 6 | Line 2 checked the for condition: it is true, so the loop body runs. Line 3 runs next. | a = { 1, 2 }, i = 1 | 1 |
-| 7 | Line 3 printed "2" and ended the output line. Line 2 runs next. | a = { 1, 2 }, i = 1 | 1 / 2 |
-| 8 | Line 2 changed i from 1 to 2. Line 2 runs next. | a = { 1, 2 }, i = 2 | 1 / 2 |
-| 9 | Line 2 checked the for condition: it is true, so the loop body runs. Line 3 runs next. | a = { 1, 2 }, i = 2 | 1 / 2 |
-| 10 | Line 3 stopped the program: Index 2 is outside the array 'a' of length 2. Memory and output show the moment before it. Use Previous to look back. | a = { 1, 2 }, i = 2 | 1 / 2 |
+| 0 | The program was checked and is ready. Line 3 runs next. |  |  |
+| 1 | Line 3 declared int[] a with 2 elements: { 1, 2 }. Line 4 runs next. | a = { 1, 2 } |  |
+| 2 | Line 4 declared int i with the value 0. Line 4 runs next. | a = { 1, 2 }, i = 0 |  |
+| 3 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = { 1, 2 }, i = 0 |  |
+| 4 | Line 5 printed "1" and ended the output line. Line 4 runs next. | a = { 1, 2 }, i = 0 | 1 |
+| 5 | Line 4 changed i from 0 to 1. Line 4 runs next. | a = { 1, 2 }, i = 1 | 1 |
+| 6 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = { 1, 2 }, i = 1 | 1 |
+| 7 | Line 5 printed "2" and ended the output line. Line 4 runs next. | a = { 1, 2 }, i = 1 | 1 / 2 |
+| 8 | Line 4 changed i from 1 to 2. Line 4 runs next. | a = { 1, 2 }, i = 2 | 1 / 2 |
+| 9 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = { 1, 2 }, i = 2 | 1 / 2 |
+| 10 | Line 5 stopped the program: ArrayIndexOutOfBoundsException: Index 2 is outside the array 'a' of length 2. Memory and output show the moment before it. Use Previous to look back. | a = { 1, 2 }, i = 2 | 1 / 2 |

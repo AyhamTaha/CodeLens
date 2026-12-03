@@ -1,3 +1,4 @@
+using CodeLens.Core.Tests.Java;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -56,7 +57,8 @@ public sealed class WorkspaceTests(PublishedSite site)
         await using var workspace = await WorkspacePage.OpenAsync(site);
         var elements = string.Join(", ", Enumerable.Range(0, 100).Select(n => $"s + {n}"));
         await workspace.WriteAsync(
-            $"string s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {{\n    s += s;\n}}\nwhile (true) {{\n    string[] a = {{ {elements} }};\n}}");
+            JavaSource.Program(
+                $"String s = \"0123456789\";\nfor (int i = 0; i < 6; i++) {{\n    s += s;\n}}\nwhile (true) {{\n    String[] a = {{ {elements} }};\n}}"));
         await workspace.Page.GetByLabel("Speed").SelectOptionAsync("Fast");
 
         await workspace.Button("Run").ClickAsync();
@@ -70,7 +72,7 @@ public sealed class WorkspaceTests(PublishedSite site)
     public async Task Previous_AfterAChange_RestoresMemory()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);
-        await workspace.WriteAsync("int x = 1;\nx = 5;\nprint(x);");
+        await workspace.WriteAsync(JavaSource.Program("int x = 1;\nx = 5;\nSystem.out.println(x);"));
 
         await workspace.NextAsync(3);
         await Expect(workspace.Variable("x")).ToContainTextAsync("5");
@@ -84,14 +86,14 @@ public sealed class WorkspaceTests(PublishedSite site)
     public async Task Input_RejectedThenAccepted_ContinuesTheProgram()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);
-        await workspace.WriteAsync("int n = readInt();\nprint(n * 2);");
-        await workspace.NextAsync(2);
+        await workspace.WriteAsync(JavaSource.WithInput("int n = input.nextInt();\nSystem.out.println(n * 2);"));
+        await workspace.NextAsync(3);
         var box = workspace.Page.Locator("#program-input");
         await Expect(box).ToBeFocusedAsync();
 
-        await box.FillAsync("ten");
+        await box.FillAsync("   ");
         await box.PressAsync("Enter");
-        await Expect(workspace.Page.Locator("#program-input-error")).ToContainTextAsync("whole number");
+        await Expect(workspace.Page.Locator("#program-input-error")).ToContainTextAsync("keeps waiting");
 
         await box.FillAsync("21");
         await box.PressAsync("Enter");
@@ -106,18 +108,18 @@ public sealed class WorkspaceTests(PublishedSite site)
     public async Task Next_ProgramWithAMistake_ListsItWithAdvice()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);
-        await workspace.WriteAsync("String s = \"a\";");
+        await workspace.WriteAsync(JavaSource.Program("string s = \"a\";"));
 
         await workspace.NextAsync(1);
 
-        await Expect(workspace.Page.Locator(".problems")).ToContainTextAsync("Write string, in small letters.");
+        await Expect(workspace.Page.Locator(".problems")).ToContainTextAsync("Write String.");
     }
 
     [BrowserFact]
     public async Task Keys_InTheEditor_ControlTheProgramWithoutTypingInIt()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);
-        await workspace.WriteAsync("int a = 1;\nint b = 2;\nint c = 3;");
+        await workspace.WriteAsync(JavaSource.Program("int a = 1;\nint b = 2;\nint c = 3;"));
         var keyboard = workspace.Page.Keyboard;
 
         await keyboard.PressAsync("F10");
@@ -130,7 +132,7 @@ public sealed class WorkspaceTests(PublishedSite site)
 
         await keyboard.PressAsync("Control+Enter");
         await Expect(workspace.Status).ToContainTextAsync("Finished", new() { Timeout = 30_000 });
-        await Expect(workspace.Page.Locator(".cm-line")).ToHaveCountAsync(3);
+        await Expect(workspace.Page.Locator(".cm-line")).ToHaveCountAsync(4);
     }
 
     [BrowserFact]
@@ -149,7 +151,8 @@ public sealed class WorkspaceTests(PublishedSite site)
     public async Task LongProgram_CurrentLine_IsScrolledIntoTheEditor()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);
-        await workspace.WriteAsync("int a = 1;" + new string('\n', 60) + "a = 2;\nprint(a);");
+        await workspace.WriteAsync(
+            JavaSource.Program("int a = 1;" + new string('\n', 60) + "a = 2;\nSystem.out.println(a);"));
 
         await workspace.NextAsync(2);
 
@@ -186,12 +189,13 @@ public sealed class WorkspaceTests(PublishedSite site)
         var name = new string('n', 64);
         var text = new string('t', 300);
 
-        await workspace.WriteAsync($"print({name});");
+        await workspace.WriteAsync(JavaSource.Program($"System.out.println({name});"));
         await workspace.NextAsync(1);
         await Expect(workspace.Page.Locator(".problems")).ToBeVisibleAsync();
         Assert.Equal(375, await WidthAsync(workspace.Page));
 
-        await workspace.WriteAsync($"string {name} = \"{text}\";\nstring[] a = {{ {name} }};\nprint({name});");
+        await workspace.WriteAsync(
+            JavaSource.Program($"String {name} = \"{text}\";\nString[] a = {{ {name} }};\nSystem.out.println({name});"));
         await workspace.NextAsync(4);
         await Expect(workspace.Status).ToContainTextAsync("Finished");
         Assert.Equal(375, await WidthAsync(workspace.Page));
