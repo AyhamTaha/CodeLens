@@ -18,6 +18,30 @@ public sealed class WorkspaceTests(PublishedSite site)
         Assert.Empty(workspace.Problems);
     }
 
+    // The editor scrolls to a marked line later, when the browser measures the page. A shorter
+    // program may have replaced the text by then.
+    [BrowserFact]
+    public async Task Editor_TextShortenedBeforeAMarkedLineIsRevealed_ReportsNoError()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+
+        await workspace.Page.EvaluateAsync(
+            """
+            async () => {
+                const bundle = await import(new URL("js/editor.bundle.js", document.baseURI).href);
+                const host = document.body.appendChild(document.createElement("div"));
+                const editor = bundle.createEditor(host, { text: "a\n".repeat(20), readOnly: false, label: "t" }, {});
+                editor.setMarkedLines(15, null);
+                editor.setText("b");
+                await new Promise(done => setTimeout(done, 500));
+                editor.destroy();
+                host.remove();
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+    }
+
     [BrowserFact]
     public async Task Reload_AfterTypingInAnExercise_KeepsTheCodeAndTheTask()
     {

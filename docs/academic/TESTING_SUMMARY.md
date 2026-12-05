@@ -10,8 +10,8 @@
 |---|---|---|---|---|
 | `CodeLens.Core.Tests` | lexer, parser, semantics, flow, compiler, interpreter, history, checking, limits | 1197 | 0 | 0 |
 | `CodeLens.Web.Tests` | controller, view builders, explanations, components, CSP, contrast, examples | 499 | 0 | 2 |
-| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 19 | 0 | 0 |
-| **Total** | | **1715** | **0** | **2** |
+| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 20 | 0 | 0 |
+| **Total** | | **1716** | **0** | **2** |
 
 The 2 skipped are the comparison with a JDK, run separately. Without the environment variable the
 browser tests are reported as skipped too.

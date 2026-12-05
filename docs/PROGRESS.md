@@ -422,8 +422,12 @@ confirmed by a test: a recursion passing one grid on under 150 names gave each r
 and the explanation of a write was 152,991 characters long. A row now lists each name once, and a
 sentence names eight and counts the rest. The new tests were seen to fail first.
 
+Trying the features by hand in the browser showed an error in the console: the editor scrolled to a
+marked line after the text had been replaced by a shorter one. Fixed in `editor.js`; its browser
+test was seen to fail first.
+
 Verified on 2026-12-05: clean build with 0 warnings; with browser tests on, 1197 engine, 499
-interface and 19 browser tests passed, none failed, and the 2 Java comparisons were skipped. Run
+interface and 20 browser tests passed, none failed, and the 2 Java comparisons were skipped. Run
 separately with JDK 21, after the last change to the engine and the library, they passed: 2 of 2.
 
 ### J7: final

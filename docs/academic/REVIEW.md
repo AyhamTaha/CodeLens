@@ -28,6 +28,7 @@ building one view of the memory took up to 264 ms.
 | # | Finding | Effect | State |
 |---|---|---|---|
 | R3 | Each row of a grid listed every variable that reached it, once for every waiting call, and a sentence named them all | with 150 names and 91 calls, 13,651 names a row and a 152,991-character explanation | fixed: each name once for a row, eight named in a sentence and the rest counted; tests written first |
+| R4 | The editor scrolls to a marked line when the page is next measured; a shorter program could have replaced the text by then | an error in the browser console, seen while trying the application | fixed: the line is checked again at that moment; browser test written first |
 
 ## Probes after the J7 fixes
 

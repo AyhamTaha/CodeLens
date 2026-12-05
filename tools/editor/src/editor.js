@@ -146,8 +146,10 @@ const markerGutter = gutter({
 function revealLine(view, line) {
     if (!Number.isInteger(line) || line < 1 || line > view.state.doc.lines) return;
     view.requestMeasure({
-        read: () => view.lineBlockAt(view.state.doc.line(line).from),
+        // The page is measured later, and the text may have been replaced by a shorter one by then.
+        read: () => line <= view.state.doc.lines ? view.lineBlockAt(view.state.doc.line(line).from) : null,
         write: block => {
+            if (!block) return;
             const box = view.scrollDOM;
             if (block.top < box.scrollTop) {
                 box.scrollTop = block.top;
