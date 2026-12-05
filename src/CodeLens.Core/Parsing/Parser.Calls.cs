@@ -81,8 +81,8 @@ public sealed partial class Parser
         {
             _ when name.Equals("toString", StringComparison.OrdinalIgnoreCase) =>
                 $"To turn a value into text, join it to text: \"\" + {written}",
-            "nextChar" => "Java has no nextChar(). Read a word, then take its first letter: " +
-                "String word = input.next(); char c = word.charAt(0);",
+            "nextChar" => "Java has no nextChar(). Read a word and keep its first letter: " +
+                "char c = input.next().charAt(0);",
             _ => StringMethods.Keys.FirstOrDefault(known => known.Equals(name, StringComparison.OrdinalIgnoreCase))
                 is { } meant ? $"Did you mean {meant}? Capital letters matter." : StringList
         };

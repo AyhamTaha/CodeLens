@@ -347,7 +347,8 @@ Delivered:
 - `char`, casts `(int)` `(double)` `(char)`, `?:`, `switch` with `case`, `break` and `default`,
   `Math.abs` `max` `min` `pow` `sqrt` `round`, and `String` `length` `charAt` `equals`
   `equalsIgnoreCase` `substring` `indexOf` `toUpperCase` `toLowerCase`.
-- `input.nextLine();` and `input.close();` on their own lines (approved 2026-12-05).
+- `input.nextLine();` and `input.close();` on their own lines, and
+  `input.next().charAt(0)` to read one character (approved 2026-12-05).
 - Switch decisions and falling through are explained step by step; 4 new examples, guide
   sections and editor colouring; study notes in [notes/J2-more-basics.md](notes/J2-more-basics.md).
 - Two J1 mistakes fixed: `1e20` was not read as a number, and joining a number with a `null`
@@ -357,15 +358,18 @@ Delivered:
 
 Verified:
 - `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
-- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1105 passed, 0 failed, 2 skipped
-  (907 engine, 184 interface, 14 browser). The 2 skipped are the JDK comparison.
-- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed.
+- Tests: 928 engine, 186 interface and 14 browser passed (`CODELENS_BROWSER_TESTS=1`). The
+  interface project skips the 2 JDK comparison tests unless they are asked for.
+- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed.
+- In one run of everything at once, with the JDK comparison loading the machine,
+  `HomeTests.Run_ShortProgram_Finishes` failed because its one second wait ran out. The
+  interface tests passed when run again without the comparison.
+- Reading a character was tried in the built-in browser, with no console errors.
 
 Restrictions added while implementing J2, listed in
-[section 8 of the specification](JAVA_SPECIFICATION.md#8-differences-from-java) and **not yet
-approved by the user**: both choices of `?:` of one kind; only `case value:` labels; `equals`
-takes a `String`; only three casts and no `long` variables; case conversion one character at a
-time.
+[section 8 of the specification](JAVA_SPECIFICATION.md#8-differences-from-java) and approved on
+2026-12-05: both choices of `?:` of one kind; only `case value:` labels; `equals` takes a
+`String`; only three casts and no `long` variables; case conversion one character at a time.
 
 Not verified: the same gaps as for J1.
 

@@ -113,7 +113,8 @@ public static class GuideContent
                 "input.nextInt() + 1 is not.",
                 "input.nextLine(); on its own line reads the rest of the line and throws it away. " +
                 "input.close(); ends reading.",
-                "There is no nextChar(). Read a word and take word.charAt(0).",
+                "There is no nextChar(). char c = input.next().charAt(0); reads a word and keeps its first " +
+                "character.",
                 "As in Java, a word of the wrong kind stops the program with InputMismatchException."
             ],
             JavaTemplate.Program("""

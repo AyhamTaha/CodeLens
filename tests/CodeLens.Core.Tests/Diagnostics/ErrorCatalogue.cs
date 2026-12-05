@@ -139,6 +139,8 @@ internal static class ErrorCatalogue
         new("Length of an array with parentheses", "int[] a = { 1 };\nSystem.out.println(a.length());", "CL3013",
             "without parentheses"),
         new("An unknown method", "String s = \"a\";\nint n = s.size();", "CL2006", "indexOf"),
+        new("Reading another character than the first", "char c = input.next().charAt(1);", "CL2006", "String word"),
+        new("A nextChar that does not exist", "char c = input.nextChar();", "CL2006", "input.next().charAt(0)"),
         new("An unsupported Math method", "double d = Math.floor(1.5);", "CL2006", "Math.abs"),
         new("A calculation thrown away", "Math.sqrt(4);", "CL2007", "Store the result"),
         new("A long from Math.round", "int x = Math.round(2.5);", "CL3003", "(int)"),

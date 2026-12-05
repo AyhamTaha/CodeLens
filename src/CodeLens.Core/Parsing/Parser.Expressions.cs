@@ -41,12 +41,38 @@ public sealed partial class Parser
         Expect(TokenKind.LeftParen, "(");
         var close = Expect(TokenKind.RightParen, ")");
 
+        if (method == ScannerMethod.Next && AtCharAt())
+        {
+            method = ScannerMethod.NextChar;
+            close = ParseFirstCharacter();
+        }
+
         if (IsBinaryOperator(Current.Kind) || Current.Kind is TokenKind.Question or TokenKind.Dot)
         {
             throw MisplacedInput();
         }
 
         return new InputSource(method, scanner.Text, scanner.Span, scanner.Span.Through(close.Span));
+    }
+
+    private bool AtCharAt() =>
+        Current.Kind == TokenKind.Dot && Next.Text == "charAt" && Ahead(2).Kind == TokenKind.LeftParen;
+
+    /// <summary>Takes ".charAt(0)" after "input.next()". No other position can follow an input call.</summary>
+    private Token ParseFirstCharacter()
+    {
+        Advance(); // the dot
+        var name = Advance();
+        Advance(); // (
+
+        if (Current is not { Kind: TokenKind.IntLiteral, Text: "0" } || Next.Kind != TokenKind.RightParen)
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "Only input.next().charAt(0) can read a character.", name.Span,
+                "For another position, read the word first: String word = input.next();");
+        }
+
+        Advance(); // 0
+        return Advance();
     }
 
     // One method per precedence level, lowest first.

@@ -99,7 +99,6 @@ public sealed class MethodTests
     [InlineData("String[] a = { \"x\" }; int n = a[0].length;", "CL2006")]
     [InlineData("String s; int n = s.length();", "CL3010")]
     [InlineData("int x; int y = Math.abs(x);", "CL3010")]
-    [InlineData("char c = input.next().charAt(0);", "CL2005")]
     [InlineData("char c = input.nextChar();", "CL2006")]
     [InlineData("final int N = \"ab\".length(); switch (2) { case N: break; }", "CL3016")]
     public void Mistakes_AreReportedBeforeRunning(string body, string code) =>

@@ -83,6 +83,7 @@ public sealed partial class SemanticAnalyzer
             ScannerMethod.NextInt => TypeSymbol.Int,
             ScannerMethod.NextDouble => TypeSymbol.Double,
             ScannerMethod.NextBoolean => TypeSymbol.Bool,
+            ScannerMethod.NextChar => TypeSymbol.Char,
             _ => TypeSymbol.String
         };
     }

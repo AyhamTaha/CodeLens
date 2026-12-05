@@ -39,7 +39,10 @@ public static class WorkspaceViewBuilder
             Input = RequestOf(state),
             InputHistory = state.Inputs
                 .Select(input => new InputEntryView(input.Line, TargetOfInput(input.Variable, input.Index),
-                    ValueFormatter.Quote(input.Text), input.FromEarlierLine))
+                    ValueFormatter.Quote(input.Text), input.FromEarlierLine)
+                {
+                    Kept = input.Kept is { } kept && input.Text.Length > 1 ? ValueFormatter.Format(kept) : null
+                })
                 .ToList(),
             LeftOnLine = state.InputBuffer is { } left ? ValueFormatter.Quote(left) : null,
             Output = state.OutputText
@@ -70,6 +73,7 @@ public static class WorkspaceViewBuilder
         ScannerMethod.NextInt => ScalarType.Int,
         ScannerMethod.NextDouble => ScalarType.Double,
         ScannerMethod.NextBoolean => ScalarType.Bool,
+        ScannerMethod.NextChar => ScalarType.Char,
         _ => ScalarType.String
     };
 
@@ -79,6 +83,7 @@ public static class WorkspaceViewBuilder
         ScannerMethod.NextDouble => "nextDouble() takes the next word of the line as a number.",
         ScannerMethod.NextBoolean => "nextBoolean() takes the next word of the line: true or false.",
         ScannerMethod.Next => "next() takes the next word of the line, up to a space.",
+        ScannerMethod.NextChar => "next().charAt(0) takes the next word of the line and keeps its first character.",
         _ => "nextLine() takes the whole rest of the line, spaces included."
     };
 

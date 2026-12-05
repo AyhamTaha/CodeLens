@@ -80,8 +80,10 @@ compiler's stack of contexts marks which entries are switches.
 
 - Methods are a fixed list in the checker, not a general mechanism. It is small and gives precise
   advice; methods written by the student arrive in a later stage with their own design.
-- `input.next().charAt(0)`, a common way to read a letter, is still refused, because input is a
-  step of its own and cannot sit inside an expression.
+- Input is a step of its own and cannot sit inside an expression. `input.next().charAt(0)`, the
+  usual way to read a letter, is therefore recognised by the parser as **one** reading method
+  (`ScannerMethod.NextChar`): it takes a word like `next()` and stores its first character.
+  `switch (input.next().charAt(0))` is still refused.
 - Case conversion works one character at a time, apart from `ß` and `İ`.
 - No arrow form of `switch`, no `long` variables, no `Math` constants.
 

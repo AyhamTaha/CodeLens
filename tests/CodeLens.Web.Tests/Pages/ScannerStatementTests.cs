@@ -78,6 +78,34 @@ public sealed class ScannerStatementTests : BunitContext
     }
 
     [Fact]
+    public async Task ReadingACharacter_SaysWhichPartOfTheWordIsKept()
+    {
+        var page = await StepAsync("char c = input.next().charAt(0);", 3);
+        Assert.Contains("(char)", page.Find("label[for=program-input]").TextContent);
+        Assert.Contains("keeps its first character", page.Find("#program-input-reading").TextContent);
+        Assert.Contains("Type a word for c", page.Markup);
+
+        Send(page, "yes");
+
+        Assert.Contains("read \"yes\" from your line, kept only its first character 'y', and",
+            page.Find(".explanation p").TextContent);
+        Assert.Contains("read \"yes\" and kept 'y'", Words(page.Find(".input-history li")));
+    }
+
+    [Fact]
+    public async Task ReadingAOneCharacterWord_MentionsNoLoss()
+    {
+        var page = await StepAsync("char c = input.next().charAt(0);", 3);
+
+        Send(page, "y");
+
+        Assert.DoesNotContain("kept", page.Markup);
+    }
+
+    private static string Words(AngleSharp.Dom.IElement element) =>
+        string.Join(' ', element.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    [Fact]
     public async Task Close_IsExplained()
     {
         var page = await StepAsync("input.close();", 3);

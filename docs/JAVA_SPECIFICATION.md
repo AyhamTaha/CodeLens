@@ -1,7 +1,8 @@
 # CodeLens Java subset
 
 > **Approved on 2026-12-03. Stages 1 and 2 (sections 2 and 3) are implemented.** Stage 3 is not
-> yet. `input.nextLine();` and `input.close();` on their own lines were approved on 2026-12-05.
+> yet. `input.nextLine();` and `input.close();` on their own lines, `input.next().charAt(0)`, and
+> the J2 restrictions in section 8 were approved on 2026-12-05.
 > This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
 > the earlier teaching language and is kept for history.
 
@@ -45,6 +46,10 @@ As today: braces are required for bodies, and an input call must be the whole ri
 (`int n = input.nextInt();`). The two calls that may stand on a line of their own are
 `input.nextLine();`, which reads the rest of the line and throws it away, and `input.close();`,
 after which reading throws `IllegalStateException`.
+
+`input.next().charAt(0)` counts as one input call: `char c = input.next().charAt(0);` reads the
+next word and keeps its first character. Only position 0 is accepted, and nothing may be joined
+to it.
 
 ## 3. Stage 2: more of the basics
 
@@ -113,7 +118,7 @@ arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characte
 |---|---|
 | stops at the limits above; arrays have 0 to 100 elements; a typed line has at most 1,000 characters | limited by memory |
 | bodies need braces; a block or `;` on its own is rejected | allowed |
-| an input call must be the whole right-hand side, so `input.next().charAt(0)` is rejected | allowed |
+| an input call must be the whole right-hand side, so `input.next().charAt(0) == 'y'` or `switch (input.next().charAt(0))` is rejected | allowed |
 | the only calls that may stand on their own are `input.nextLine();` and `input.close();`, neither of them in a `for` header | any call may |
 | both choices of `?:` must be of one kind: two numbers, two `boolean`s, two `char`s or two `String`s | unrelated values are allowed in some places |
 | `switch` uses `case value:` and `default:` only | also arrows and several values in one case |

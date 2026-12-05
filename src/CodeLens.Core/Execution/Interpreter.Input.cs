@@ -105,9 +105,12 @@ public sealed partial class Interpreter
             return fault;
         }
 
-        var record = new InputRecord(instruction.Name, index, token, instruction.Span.Line, fromEarlierLine);
-        var answered = state with { Inputs = state.Inputs.Add(record), Received = record };
         var value = parsed.Value!;
+        var record = new InputRecord(instruction.Name, index, token, instruction.Span.Line, fromEarlierLine)
+        {
+            Kept = value as CharValue
+        };
+        var answered = state with { Inputs = state.Inputs.Add(record), Received = record };
 
         var stored = instruction.Name is not { } name
             ? answered

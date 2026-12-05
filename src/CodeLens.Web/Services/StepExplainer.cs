@@ -79,6 +79,11 @@ public static class StepExplainer
             _ => $"read {taken} from your line"
         };
 
+        if (read.Kept is { } kept && read.Text.Length > 1)
+        {
+            source = $"{source.TrimEnd(',')}, kept only its first character {ValueFormatter.Format(kept)},";
+        }
+
         // Spaces alone are not worth a mention here; the Input panel always shows what is left.
         return string.IsNullOrWhiteSpace(state.InputBuffer)
             ? source
@@ -92,7 +97,7 @@ public static class StepExplainer
             ScannerMethod.NextInt => "a whole number",
             ScannerMethod.NextDouble => "a number",
             ScannerMethod.NextBoolean => "true or false",
-            ScannerMethod.Next => "a word",
+            ScannerMethod.Next or ScannerMethod.NextChar => "a word",
             _ => "a line of text"
         };
         var ask = pending.Variable is { } variable

@@ -807,6 +807,24 @@ int n = s.size();
 - Message: The method 'size' is not supported.
 - Suggestion: Text has length, charAt, equals, equalsIgnoreCase, substring, indexOf, toUpperCase and toLowerCase.
 
+## CL2006: Reading another character than the first
+
+```
+char c = input.next().charAt(1);
+```
+
+- Message: Only input.next().charAt(0) can read a character.
+- Suggestion: For another position, read the word first: String word = input.next();
+
+## CL2006: A nextChar that does not exist
+
+```
+char c = input.nextChar();
+```
+
+- Message: The method 'nextChar' is not supported.
+- Suggestion: Java has no nextChar(). Read a word and keep its first letter: char c = input.next().charAt(0);
+
 ## CL2006: An unsupported Math method
 
 ```

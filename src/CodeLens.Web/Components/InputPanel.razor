@@ -65,6 +65,10 @@
                     else
                     {
                         <text><code>@entry.Target</code> read <code class="typed">@entry.Text</code></text>
+                        @if (entry.Kept is not null)
+                        {
+                            <text> and kept <code class="typed">@entry.Kept</code></text>
+                        }
                     }
                     @(entry.FromEarlierLine ? " (already typed)" : null)
                 </li>

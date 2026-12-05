@@ -127,6 +127,14 @@ public sealed class JdkComparisonTests
         Read("wrong kind", "System.out.println(\"go\");\nint a = input.nextInt();", "ten"),
         Read("too large for int", "int a = input.nextInt();", "2147483648"),
         Read("input before bounds", "int[] a = new int[2];\na[5] = input.nextInt();", "1"),
+        Read("first character of a word", """
+            char c = input.next().charAt(0);
+            int code = input.next().charAt(0);
+            double[] d = new double[1];
+            d[0] = input.next().charAt(0);
+            String rest = input.nextLine();
+            System.out.println(c + "|" + code + "|" + d[0] + "|" + rest);
+            """, "  yes A", "z left over"),
         Read("lone nextLine and close", """
             int n = input.nextInt();
             input.nextLine();
