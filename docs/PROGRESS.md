@@ -333,7 +333,9 @@ demo has been run by a test, not yet rehearsed by the presenter.
 
 ## Move to Java (approved 2026-12-03)
 
-Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier version is on `main`.
+Plan: [JAVA_PLAN.md](JAVA_PLAN.md). The work was done on branch `java` and merged into `main` on
+2026-12-05; the version before the move is commit `f93df9f`. The repository is at
+<https://github.com/AyhamTaha/CodeLens>.
 
 | Stage | State |
 |---|---|
