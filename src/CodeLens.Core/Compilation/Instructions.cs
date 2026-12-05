@@ -22,13 +22,26 @@ public sealed record AssignInstruction(string Name, Expression Value, SourceSpan
 /// <param name="Length">Set for "new T[n]"; null when Elements lists the contents.</param>
 /// <param name="IsDeclaration">False when an existing variable is pointed at the new array.</param>
 public sealed record NewArrayInstruction(
-    string Name, TypeSymbol Type, Expression? Length, ImmutableArray<Expression> Elements, bool IsDeclaration,
-    SourceSpan Span) : Instruction(Span);
+    string Name, TypeSymbol Type, Expression? Length, ImmutableArray<ValueSource> Elements, bool IsDeclaration,
+    SourceSpan Span) : Instruction(Span)
+{
+    /// <summary>For new int[a][b]: the length of each row.</summary>
+    public Expression? RowLength { get; init; }
+
+    /// <summary>Set when the new array goes into an element, as in a[i] = new int[3];</summary>
+    public Expression? Index { get; init; }
+
+    public SourceSpan TargetSpan { get; init; }
+}
 
 /// <param name="TargetSpan">The "a[i]" part, used to report an index outside the array.</param>
 public sealed record AssignElementInstruction(
     string Name, Expression Index, SourceSpan TargetSpan, Expression Value, SourceSpan Span)
-    : Instruction(Span);
+    : Instruction(Span)
+{
+    /// <summary>For a[i][j]: the row a[i], worked out before the place in it.</summary>
+    public IndexExpression? Row { get; init; }
+}
 
 /// <summary>A call on a line of its own. A call inside a larger statement is part of that statement.</summary>
 public sealed record CallInstruction(CallExpression Call, SourceSpan Span) : Instruction(Span);
@@ -45,7 +58,11 @@ public sealed record ReturnInstruction(Expression? Value, bool IsImplicit, Sourc
 /// <param name="TargetSpan">The name or "a[i]" part, used to report an index outside the array.</param>
 public sealed record ReadInputInstruction(
     string? Name, ScannerMethod Method, TypeSymbol? DeclaredType, Expression? Index, SourceSpan TargetSpan,
-    SourceSpan Span) : Instruction(Span);
+    SourceSpan Span) : Instruction(Span)
+{
+    /// <summary>For a[i][j]: the row a[i], worked out before the place in it.</summary>
+    public IndexExpression? Row { get; init; }
+}
 
 /// <summary>Scanner name = new Scanner(System.in);</summary>
 public sealed record CreateScannerInstruction(string Name, SourceSpan Span) : Instruction(Span);

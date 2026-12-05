@@ -352,6 +352,20 @@ public sealed partial class Parser
         var close = Expect(TokenKind.RightBracket, "]");
         var element = new IndexExpression(name.Text, index, name.Span.Through(close.Span));
         CheckDepth(element.Depth, element.Span);
-        return element;
+        if (!Match(TokenKind.LeftBracket))
+        {
+            return element;
+        }
+
+        var place = ParseExpression();
+        close = Expect(TokenKind.RightBracket, "]");
+        if (Current.Kind == TokenKind.LeftBracket)
+        {
+            throw TooManyDimensions();
+        }
+
+        var inRow = new RowElementExpression(element, place, name.Span.Through(close.Span));
+        CheckDepth(inRow.Depth, inRow.Span);
+        return inRow;
     }
 }

@@ -12,6 +12,12 @@ public abstract record ValueSource(SourceSpan Span) : SyntaxNode(Span);
 public sealed record InputSource(ScannerMethod Method, string Scanner, SourceSpan ScannerSpan, SourceSpan Span)
     : ValueSource(Span);
 
-public sealed record NewArraySource(ScalarType ElementType, Expression Length, SourceSpan Span) : ValueSource(Span);
+/// <param name="RowLength">Set for new int[a][b]: the length of each of the a rows.</param>
+public sealed record NewArraySource(
+    ScalarType ElementType, Expression Length, SourceSpan Span, Expression? RowLength = null) : ValueSource(Span)
+{
+    public int Rank => RowLength is null ? 1 : 2;
+}
 
-public sealed record ArrayListSource(IReadOnlyList<Expression> Elements, SourceSpan Span) : ValueSource(Span);
+/// <summary>Values between braces. In a two-dimensional list, a row may be another such list.</summary>
+public sealed record ArrayListSource(IReadOnlyList<ValueSource> Elements, SourceSpan Span) : ValueSource(Span);

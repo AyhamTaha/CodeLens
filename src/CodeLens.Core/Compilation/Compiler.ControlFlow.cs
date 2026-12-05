@@ -101,7 +101,7 @@ public sealed partial class Compiler
     {
         OpenScope(ScopeKind.ForLoop, statement.Span);
 
-        var type = new TypeSymbol(statement.Type.Element, statement.Type.IsArray);
+        var type = TypeSymbol.Of(statement.Type);
         var next = Emit(new ForEachInstruction(type, statement.Name, statement.Source, Unknown,
             statement.HeaderSpan));
 

@@ -181,7 +181,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         };
 
     private EvaluationResult Evaluate(CompiledProgram program, ExecutionState state, Expression expression,
-        StepLog log, CalculationRole role, int position = 0)
+        StepLog log, CalculationRole role, int position = 0, int? listRow = null)
     {
         // The parts are needed to explain the step, and to carry on after a call.
         var parts = log.Calculations is null && program.Methods.Count == 0 ? null : new List<Evaluated>();
@@ -190,7 +190,8 @@ public sealed partial class Interpreter(ExecutionLimits limits)
 
         if (parts is not null)
         {
-            log.Taken.AddRange(parts.Where(part => part.Node is CallExpression or IndexExpression));
+            log.Taken.AddRange(parts.Where(part =>
+                part.Node is CallExpression or IndexExpression or RowElementExpression));
         }
 
         // A literal on its own leaves nothing to explain.
@@ -199,6 +200,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             log.Calculations.Add(new Calculation(role, expression, [.. parts], result.Value)
             {
                 Position = position,
+                ListRow = listRow,
                 Waiting = result.Call?.Call
             });
         }

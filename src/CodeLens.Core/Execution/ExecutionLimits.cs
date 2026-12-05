@@ -16,6 +16,15 @@ public sealed record ExecutionLimits
 
     public int MaxArrayLength { get; init; } = 100;
 
+    /// <summary>The single values one new two-dimensional array may hold.</summary>
+    public int MaxArrayElements { get; init; } = 1_000;
+
+    /// <summary>
+    /// The elements of all arrays one run may create, because none is removed. One-dimensional
+    /// arrays cannot reach it within the step limit.
+    /// </summary>
+    public int MaxHeapElements { get; init; } = 500_000;
+
     /// <summary>How many calls may be waiting for each other at once.</summary>
     public int MaxCallDepth { get; init; } = 100;
 

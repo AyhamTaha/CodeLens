@@ -100,7 +100,7 @@ internal static class ErrorCatalogue
         new("Commas in a for header", "for (int i = 0, i < 3, i++) { }", "CL2006", "separated by ;"),
         new("Cast to String", "String s = (String) 5;", "CL2006", "join it to text"),
         new("Block on its own", "{ System.out.println(1); }", "CL2006", "Blocks belong"),
-        new("Two-dimensional array", "int[][] g;", "CL2006", "one pair of brackets"),
+        new("Three-dimensional array", "int[][][] g;", "CL2006", "two pairs of brackets"),
         new("Brackets after the name", "int a[] = new int[1];", "CL2006", "int[] a"),
         new("++ inside an expression", "int x = 1;\nint y = x++;", "CL2006", "own line"),
         new("new together with a list", "int[] a = new int[] { 1 };", "CL2006", "{ ... }"),

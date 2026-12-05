@@ -132,7 +132,7 @@ public sealed partial class SemanticAnalyzer
 
     private void CheckDeclaration(DeclarationStatement declaration)
     {
-        var type = new TypeSymbol(declaration.Type.Element, declaration.Type.IsArray);
+        var type = TypeSymbol.Of(declaration.Type);
 
         Value? constant = null;
 
@@ -190,23 +190,17 @@ public sealed partial class SemanticAnalyzer
 
     private void CheckArrayInitializer(DeclarationStatement declaration, TypeSymbol type)
     {
-        var element = new TypeSymbol(type.Scalar);
-
         switch (declaration.Initializer)
         {
             case null:
                 Report(DiagnosticCodes.ArrayMisuse, "An array must be created where it is declared.",
-                    declaration.NameSpan, $"For example: {type} {declaration.Name} = new {element}[5];");
+                    declaration.NameSpan, $"For example: {type} {declaration.Name} = {Creation(type, "5")};");
                 break;
             case NewArraySource created:
                 CheckNewArray(type, created);
                 break;
             case ArrayListSource list:
-                foreach (var item in list.Elements)
-                {
-                    RequireAssignable(element, TypeOf(item), item);
-                }
-
+                CheckList(type, list);
                 break;
             default:
                 RequireArray(type, TypeOf(declaration.Initializer), declaration.Initializer);
@@ -214,16 +208,56 @@ public sealed partial class SemanticAnalyzer
         }
     }
 
+    private void CheckList(TypeSymbol type, ArrayListSource list)
+    {
+        var element = type.Element;
+        foreach (var item in list.Elements)
+        {
+            if (item is ArrayListSource row)
+            {
+                if (element.IsArray)
+                {
+                    CheckList(element, row);
+                }
+                else
+                {
+                    Report(DiagnosticCodes.ArrayMisuse,
+                        $"{Capitalized(element.WithArticle())} cannot be written as a list between braces.",
+                        row.Span, "Remove the inner braces.");
+                }
+            }
+            else if (element.IsArray)
+            {
+                RequireArray(element, TypeOf(item), item);
+            }
+            else
+            {
+                RequireAssignable(element, TypeOf(item), item);
+            }
+        }
+    }
+
     private void CheckNewArray(TypeSymbol type, NewArraySource created)
     {
         RequireWholeNumber(TypeOf(created.Length), created.Length.Span, "An array length");
-        if (created.ElementType != type.Scalar)
+        if (created.RowLength is { } rowLength)
+        {
+            RequireWholeNumber(TypeOf(rowLength), rowLength.Span, "An array length");
+        }
+
+        var made = new TypeSymbol(created.ElementType, created.Rank);
+        if (made != type)
         {
             Report(DiagnosticCodes.TypeMismatch,
-                $"{Capitalized(type.WithArticle())} cannot hold a new {new TypeSymbol(created.ElementType, true)}.",
-                created.Span, $"Write new {new TypeSymbol(type.Scalar)}[...].");
+                $"{Capitalized(type.WithArticle())} cannot hold a new {made}.", created.Span,
+                $"Write {Creation(type, "...")}.");
         }
     }
+
+    /// <summary>How an array of this type is created, such as new int[5][5].</summary>
+    private static string Creation(TypeSymbol type, string length) => type.Rank == 1
+        ? $"new {new TypeSymbol(type.Scalar)}[{length}]"
+        : $"new {new TypeSymbol(type.Scalar)}[{length}][{length}]";
 
     /// <summary>An array variable can only refer to an array of its own type.</summary>
     private void RequireArray(TypeSymbol target, TypeSymbol? source, ValueSource value)
@@ -238,7 +272,7 @@ public sealed partial class SemanticAnalyzer
                 ? $"{Capitalized(target.WithArticle())} cannot refer to {type.WithArticle()}."
                 : $"{Capitalized(target.WithArticle())} cannot be filled from a single {type}.",
             value.Span,
-            type.IsArray ? "Both must be arrays of the same type." : $"Use new {new TypeSymbol(target.Scalar)}[...].");
+            type.IsArray ? "Both must be arrays of the same type." : $"Use {Creation(target, "...")}.");
     }
 
     private void ReportNotAnArray(string name, TypeSymbol type, ValueSource value) =>
@@ -339,9 +373,12 @@ public sealed partial class SemanticAnalyzer
             return null;
         }
 
-        return target.Index is not null
-            ? TypeOfElement(target.Name, target.Index, target.Span)
-            : Lookup(target.Name, target.Span);
+        return target switch
+        {
+            { Index: null } => Lookup(target.Name, target.Span),
+            { Row: null } => TypeOfElement(target.Name, target.Index, target.Span),
+            _ => TypeOfRowElement(target.Row, target.Index, target.Span)
+        };
     }
 
     private void CheckBlock(BlockStatement block)
@@ -388,7 +425,7 @@ public sealed partial class SemanticAnalyzer
 
     private void CheckForEach(ForEachStatement loop)
     {
-        var type = new TypeSymbol(loop.Type.Element, loop.Type.IsArray);
+        var type = TypeSymbol.Of(loop.Type);
 
         // The array is checked first: the new name is not visible in it.
         var source = TypeOf(loop.Source);
@@ -400,9 +437,9 @@ public sealed partial class SemanticAnalyzer
                     ? "To visit the characters, count with an index and use charAt(i)."
                     : "Write an array after the colon.");
         }
-        else if (source is { } array && !type.Accepts(new TypeSymbol(array.Scalar)))
+        else if (source is { } array && !type.Accepts(array.Element))
         {
-            var element = new TypeSymbol(array.Scalar);
+            var element = array.Element;
             Report(DiagnosticCodes.TypeMismatch,
                 $"{Capitalized(element.WithArticle())} cannot be stored in {type.WithArticle()}.", loop.NameSpan,
                 $"The elements of this array have type {element}. Declare the variable with that type.");

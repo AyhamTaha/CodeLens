@@ -99,7 +99,7 @@ public sealed partial class Parser
         name.Text == "main" && returnType is null && Current.Text == "String";
 
     private static string MethodShape(TypeSyntax? returnType) =>
-        (returnType is null ? "void" : new TypeSymbol(returnType.Element, returnType.IsArray).ToString()) +
+        (returnType is null ? "void" : TypeSymbol.Of(returnType).ToString()) +
         " name(...)";
 
     private MethodDeclaration ParseMethod(Token start, TypeSyntax? returnType, Token name)

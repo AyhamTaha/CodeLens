@@ -126,9 +126,13 @@ public static class CalculationDescriber
         CalculationRole.Printed => "Text to print",
         CalculationRole.Selector => "Switch value",
         CalculationRole.Length => "Array length",
+        CalculationRole.RowLength => "Length of each row",
+        CalculationRole.Row => "Row",
         CalculationRole.Returned => "Value to return",
         CalculationRole.Source => "Array to go through",
-        CalculationRole.Element => string.Create(CultureInfo.InvariantCulture, $"Element {calculation.Position}"),
+        CalculationRole.Element => calculation.ListRow is { } row
+            ? string.Create(CultureInfo.InvariantCulture, $"Row {row}, element {calculation.Position}")
+            : string.Create(CultureInfo.InvariantCulture, $"Element {calculation.Position}"),
         _ => throw new InvalidOperationException($"{calculation.Role} has no title.")
     };
 
@@ -138,8 +142,9 @@ public static class CalculationDescriber
         (_, { Error: not null }) => null,
         (CalculationRole.Returned, { Returned.Value: { } returned }) => returned,
         (CalculationRole.Value, { Change.NewValue: { } stored }) => stored,
-        (CalculationRole.Element, { Change.NewValue: ArrayReference array }) =>
-            state.ArrayOf(array).Elements[calculation.Position],
+        (CalculationRole.Element, { Change.NewValue: ArrayReference array }) => calculation.ListRow is { } row
+            ? state.ArrayOf((ArrayReference)state.ArrayOf(array).Elements[row]).Elements[calculation.Position]
+            : state.ArrayOf(array).Elements[calculation.Position],
         _ => null
     };
 

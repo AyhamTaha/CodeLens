@@ -4,7 +4,7 @@ An educational tool that shows beginners what their code does, one step at a tim
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
 **Current state:** CodeLens now runs a subset of **Java** ([plan](docs/JAVA_PLAN.md)); all stages, J1 to J7, are done. In
-the browser you can write a Java program for a first course (variables including `char`, arrays,
+the browser you can write a Java program for a first course (variables including `char`, arrays with one or two dimensions,
 `Scanner` input, output, `if`, `?:`, `switch`, loops (with for-each), casts, `Math` and `String` methods, your own
 `static` methods and recursion), run it or step through it forwards and backwards, and watch the
 current line, memory by block, the call stack, arrays and `String` objects in the heap, output, an

@@ -3,7 +3,8 @@
 > **Approved on 2026-12-03. Stages 1 to 3 (sections 2 to 4) are implemented.**
 > `input.nextLine();` and `input.close();` on their own lines, `input.next().charAt(0)`, and the
 > restrictions in section 8, those of J2 and those of stage 3, were approved on 2026-12-05.
-> The for-each loop (end of section 4) was approved on 2026-12-05 and is implemented.
+> The for-each loop and two-dimensional arrays (end of section 4) were approved on 2026-12-05 and
+> are implemented.
 > This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
 > the earlier teaching language and is kept for history.
 
@@ -40,7 +41,7 @@ public class Main {
 | Output | `System.out.println(x)`, `System.out.println()`, `System.out.print(x)` |
 | Input | `Scanner`: `nextInt`, `nextDouble`, `nextBoolean`, `next`, `nextLine` |
 | Control | `if` / `else if` / `else`, `while`, `do`-`while`, `for`, `break`, `continue` |
-| Arrays | one dimension: `new int[n]`, `{ ... }`, `a[i]`, `a.length` |
+| Arrays | `new int[n]`, `{ ... }`, `a[i]`, `a.length` (two dimensions: end of section 4) |
 | Comments | `//` and `/* */` |
 
 As today: braces are required for bodies, and an input call must be the whole right-hand side
@@ -105,6 +106,33 @@ for (int x : numbers) {
 - Each round is one step, and so is finding that no element is left.
 - Not included: going through a `String` (Java refuses it too), `var`, and collections.
 
+### Added after stage 3: two-dimensional arrays
+
+```java
+int[][] grid = new int[2][3];
+int[][] table = { { 1, 2 }, { 3, 4, 5 } };
+grid[1][2] = 7;
+for (int[] row : table) {
+    for (int x : row) {
+        System.out.print(x + " ");
+    }
+}
+```
+
+As in Java, a two-dimensional array is an array whose elements are references to rows, and each row
+is an array of its own.
+
+| Included | |
+|---|---|
+| Element types | `int`, `double`, `boolean`, `char`, `String` |
+| Creating | `new T[r][c]`, or braces, where the rows may have different lengths and may be existing arrays |
+| Elements | read, assign, `+=` and the others, `++ --`, read from the `Scanner` |
+| Lengths | `a.length` (rows) and `a[i].length` |
+| Rows | `int[] row = a[0];` and `a[1] = row;` copy the reference; `a[1] = new int[4];` replaces a row |
+| Methods and loops | parameters, return values, for-each over the rows and along a row |
+
+Not included: `new int[r][]` (rows that are `null`), three or more dimensions, `Arrays.toString`.
+
 ## 5. Java behaviour to reproduce
 
 Checked with JDK 21 on 2026-12-03.
@@ -142,6 +170,11 @@ Checked with JDK 21 on 2026-12-03.
 | `a = new int[1];` inside `for (int x : a)` | the loop still goes through the first array |
 | `a[2] = 100;` before a for-each reaches index 2 | the loop reads `100` |
 | a variable assigned only inside a for-each, read after it | compile error: might not have been initialized |
+| `int[] row = g[0]; row[0] = 9;` | `g[0][0]` is `9` too |
+| `a[5][0] = f();` where `a` has 2 rows | fails before `f` is called |
+| `a[0][5] = f();` where the row has 2 elements | `f` is called, then it fails |
+| `a[0][0] += f(a)`, where `f` replaces row 0 | stores into the row that was read |
+| `new int[0][-1]` | `NegativeArraySizeException` |
 
 ## 6. Runtime errors
 
@@ -152,6 +185,9 @@ student can step back from the failure.
 
 Unchanged from the current specification: 10,000 characters of source, nesting 64, 5,000 steps,
 arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characters of stored text.
+A new two-dimensional array may have at most 1,000 elements in all of its rows together, and one
+run may create arrays with at most 500,000 elements, because Previous keeps every one. A program
+with one-dimensional arrays cannot reach the second number within 5,000 steps.
 Stage 3 adds one: at most 100 calls may be waiting for each other, then `StackOverflowError`.
 
 ## 8. Differences from Java
@@ -186,6 +222,8 @@ Stage 3 restrictions, approved on 2026-12-05:
 | only `main` can create a `Scanner` and read from it | a Scanner can be passed on or shared |
 | `new int[n]` stands in a declaration or an assignment, not after `return` or as an argument; `{ ... }` only in a declaration | `return new int[3];` and `new int[] { 1 }` are allowed |
 | a whole array cannot be printed | prints a type code and a number |
+| `new int[r][c]` needs both lengths | the second may be left out |
+| arrays have one or two dimensions | up to 255 |
 | at most 100 waiting calls | thousands |
 | your methods cannot be called in a `for` header | allowed |
 
@@ -193,7 +231,7 @@ Stage 3 restrictions, approved on 2026-12-05:
 
 Objects and your own classes, interfaces, inheritance, generics, collections such as `ArrayList`,
 `long`, `float`, `byte`, `short`, `var`, exceptions you can catch, `printf`, other imports,
-two-dimensional arrays (can be added if the course needs them), files and threads.
+arrays with three or more dimensions, files and threads.
 
 ## 10. How we will check it
 

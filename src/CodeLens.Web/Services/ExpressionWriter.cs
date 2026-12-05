@@ -126,6 +126,16 @@ public sealed class ExpressionWriter
                 Append(element.Index, Loosest, wrapNegative: false);
                 _text.Append(']');
                 break;
+            case RowElementExpression element:
+                AppendRow(element.Row);
+                _text.Append('[');
+                Append(element.Index, Loosest, wrapNegative: false);
+                _text.Append(']');
+                break;
+            case RowLengthExpression length:
+                AppendRow(length.Row);
+                _text.Append(".length");
+                break;
             case UnaryExpression unary:
                 _text.Append(unary.Operator == UnaryOperator.Not ? '!' : '-');
                 // "--a" would be a different operator, so a second sign is always enclosed.
@@ -165,6 +175,16 @@ public sealed class ExpressionWriter
             default:
                 throw new InvalidOperationException($"Unknown expression {expression.GetType().Name}.");
         }
+    }
+
+    /// <summary>
+    /// The row in a[i][j] keeps its name even once it is known: "array #2[0]" would say less.
+    /// </summary>
+    private void AppendRow(IndexExpression row)
+    {
+        _text.Append(row.ArrayName).Append('[');
+        Append(row.Index, Loosest, wrapNegative: false);
+        _text.Append(']');
     }
 
     private void AppendArguments(IReadOnlyList<Expression> arguments)

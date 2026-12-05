@@ -34,7 +34,7 @@ internal static class AstPrinter
 
     private static string Optional(Statement? statement) => statement is null ? "_" : Statement(statement);
 
-    private static string Type(TypeSyntax type) => new TypeSymbol(type.Element, type.IsArray).ToString();
+    private static string Type(TypeSyntax type) => TypeSymbol.Of(type).ToString();
 
     private static string Target(AssignmentTarget target) =>
         target.Index is null ? target.Name : $"(index {target.Name} {Value(target.Index)})";

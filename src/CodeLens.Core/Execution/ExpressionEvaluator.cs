@@ -95,6 +95,9 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
         LengthExpression length =>
             new IntValue(ArrayAt(ReadReference(length.ArrayName, length.Span, memory), memory).Elements.Count),
         IndexExpression index => Element(index, memory),
+        RowElementExpression element => InRow(element, memory),
+        RowLengthExpression length =>
+            new IntValue(ArrayAt((ArrayReference)Visit(length.Row, memory), memory).Elements.Count),
         UnaryExpression unary => Unary(unary, Visit(unary.Operand, memory)),
         BinaryExpression binary => Binary(binary, memory),
         _ => throw new InvalidOperationException($"Unknown expression {expression.GetType().Name}.")
@@ -113,16 +116,41 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     {
         var reference = ReadReference(expression.ArrayName, expression.Span, memory);
         var index = Visit(expression.Index, memory).AsWholeNumber();
+        return ElementAt(reference, expression.ArrayName, index, expression.Span, memory);
+    }
+
+    /// <summary>
+    /// a[i][j] in Java's order: i, the row a[i], j. The row is read here and not through Visit,
+    /// because its number is needed for its name and i must not be worked out twice at every level.
+    /// </summary>
+    private Value InRow(RowElementExpression expression, Memory memory)
+    {
+        var row = expression.Row;
+        var number = Visit(row.Index, memory).AsWholeNumber();
+
+        if (memory.Known is not { } known || !known.TryGetValue(row, out var found))
+        {
+            found = ElementAt(ReadReference(row.ArrayName, row.Span, memory), row.ArrayName, number, row.Span,
+                memory);
+            memory.Parts?.Add(new Evaluated(row, found));
+        }
+
+        var index = Visit(expression.Index, memory).AsWholeNumber();
+        var name = string.Create(CultureInfo.InvariantCulture, $"{row.ArrayName}[{number}]");
+        return ElementAt((ArrayReference)found, name, index, expression.Span, memory);
+    }
+
+    private static Value ElementAt(ArrayReference reference, string name, int index, SourceSpan span, Memory memory)
+    {
         var array = ArrayAt(reference, memory);
         var length = array.Elements.Count;
 
         if (index < 0 || index >= length)
         {
-            throw new RuntimeFaultException(
-                IndexOutOfRange(expression.ArrayName, index, length, expression.Span));
+            throw new RuntimeFaultException(IndexOutOfRange(name, index, length, span));
         }
 
-        memory.ElementsRead?.Add(new ElementRead(expression.ArrayName, index, reference.Object));
+        memory.ElementsRead?.Add(new ElementRead(name, index, reference.Object));
         return array.Elements[index];
     }
 

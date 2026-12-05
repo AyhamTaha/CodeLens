@@ -172,7 +172,7 @@ internal sealed class FlowAnalyzer
             return ReadSource(assignment.Value, point);
         }
 
-        point = Read(target.Index, point);
+        point = Read(target.Index, Read(target.Row, point));
         point = ReadSource(assignment.Value, point);
         return target.Index is null ? point with { Assigned = point.Assigned?.Add(target.Name) } : point;
     }
@@ -181,7 +181,7 @@ internal sealed class FlowAnalyzer
     {
         if (target.Index is not null)
         {
-            return Read(target.Index, point);
+            return Read(target.Index, Read(target.Row, point));
         }
 
         Require(target.Name, target.Span, point);
@@ -306,9 +306,9 @@ internal sealed class FlowAnalyzer
             case Expression expression:
                 return Read(expression, point);
             case NewArraySource created:
-                return Read(created.Length, point);
+                return Read(created.RowLength, Read(created.Length, point));
             case ArrayListSource list:
-                return list.Elements.Aggregate(point, (current, element) => Read(element, current));
+                return list.Elements.Aggregate(point, (current, element) => ReadSource(element, current));
             default:
                 return point;
         }
@@ -324,6 +324,13 @@ internal sealed class FlowAnalyzer
                 break;
             case IndexExpression index:
                 Read(index.Index, point);
+                break;
+            case RowElementExpression element:
+                Read(element.Row, point);
+                Read(element.Index, point);
+                break;
+            case RowLengthExpression length:
+                Read(length.Row, point);
                 break;
             case UnaryExpression unary:
                 Read(unary.Operand, point);

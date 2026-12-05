@@ -357,7 +357,7 @@ arrays, challenges. Work is on branch `additions`.
 | Saved code | **Done** (2026-12-05) |
 | for-each | **Done** (2026-12-05) |
 | Array examples and exercises | **Done** (2026-12-05) |
-| Two-dimensional arrays | not started |
+| Two-dimensional arrays | **Done** (2026-12-05) |
 | Challenges | not started |
 
 Saved code: the editor's code and lesson are kept in `localStorage` (`storage.js`, `WorkStorage`,
@@ -390,6 +390,23 @@ Verified: `dotnet build CodeLens.slnx` 0 warnings, 0 errors. `dotnet test CodeLe
 `CODELENS_BROWSER_TESTS=1`: 1128 engine, 378 interface and 18 browser tests passed, 0 failed, 2
 skipped (JDK comparison). With `CODELENS_JDK_TESTS=1` the comparison, which includes every new
 program and test case, passed: 2 of 2, about nine minutes.
+
+Two-dimensional arrays, as in [JAVA_SPECIFICATION.md](JAVA_SPECIFICATION.md), end of section 4
+(approved 2026-12-05). The heap model did not change: the outer array holds references to row
+arrays. The heap draws the rows as objects of their own, reached as `grid[0]`, and explanations
+name rows and places. Two examples, two checked exercises and a part of the language guide.
+Limits: 100 rows, 100 in a row, 1,000 elements in one new array, and 500,000 array elements in one
+run; the last one was added while implementing, to bound the memory of the history, and
+one-dimensional programs cannot reach it. Two earlier expectations changed: `int[][]` is no longer
+rejected, and `a[0].length` on a `String[]` is now reported as "not an array" with advice to write
+`length()`.
+
+Verified: `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+`dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1197 engine, 409 interface and 18
+browser tests passed, 0 failed, 2 skipped (JDK comparison). With `CODELENS_JDK_TESTS=1` the
+comparison with JDK 21, with new programs that use two dimensions, passed: 2 of 2. One example was
+stepped through in the browser, with no console errors. The engine tests were written first and
+seen to fail; most interface tests were run only together with their code.
 
 ### J7: final
 

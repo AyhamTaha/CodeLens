@@ -136,23 +136,26 @@ public sealed record NullValue : Value
 /// variables with an equal reference share one array, and == compares exactly this.
 /// </summary>
 /// <param name="Object">The number of the array in <see cref="ExecutionState.Heap"/>, from 1.</param>
-public sealed record ArrayReference(int Object, ScalarType ElementType) : Value
+/// <param name="ElementType">The type of the single values, also for an array of arrays.</param>
+/// <param name="Rank">2 for an array whose elements are references to rows.</param>
+public sealed record ArrayReference(int Object, ScalarType ElementType, int Rank = 1) : Value
 {
-    public override TypeSymbol Type => new(ElementType, IsArray: true);
+    public override TypeSymbol Type => new(ElementType, Rank);
 
     public override string ToText() => string.Create(CultureInfo.InvariantCulture, $"array #{Object}");
 }
 
 /// <summary>The contents of one array. It lives in the heap; variables hold references to it.</summary>
-public sealed record ArrayValue(ScalarType ElementType, ImmutableList<Value> Elements) : Value
+public sealed record ArrayValue(ScalarType ElementType, ImmutableList<Value> Elements, int Rank = 1) : Value
 {
-    public override TypeSymbol Type => new(ElementType, IsArray: true);
+    public override TypeSymbol Type => new(ElementType, Rank);
 
     public override string ToText() => "{ " + string.Join(", ", Elements.Select(element => element.ToText())) + " }";
 
     // Records compare lists by reference; two arrays with the same contents should be equal.
     public bool Equals(ArrayValue? other) =>
-        other is not null && ElementType == other.ElementType && Elements.SequenceEqual(other.Elements);
+        other is not null && ElementType == other.ElementType && Rank == other.Rank
+        && Elements.SequenceEqual(other.Elements);
 
     public override int GetHashCode()
     {

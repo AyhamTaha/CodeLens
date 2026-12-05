@@ -73,13 +73,14 @@ public sealed class LibraryTests
     [Fact]
     public void Examples_OfArrays_IncludeCountingSearchingReversingAndSorting() =>
         Assert.Equal(
-            ["largest", "average", "counting", "searching", "reversing", "sorting"],
+            ["largest", "average", "counting", "searching", "reversing", "sorting", "rows", "times-table"],
             CodeExamples.All.Where(example => example.Topic == "Arrays").Select(example => example.Id));
 
     [Fact]
     public void Exercises_OfArrays_IncludeCountingSearchingReversingAndSorting() =>
         Assert.Equal(
-            ["smallest", "backwards", "count-passing", "find-position", "reverse-array", "sort-five"],
+            ["smallest", "backwards", "count-passing", "find-position", "reverse-array", "sort-five", "row-totals",
+                "diagonal"],
             Exercises.All.Where(exercise => exercise.Topic == "Arrays").Select(exercise => exercise.Id));
 
     /// <summary>The usual wrong turns of each task must be caught, or the check teaches nothing.</summary>
@@ -88,6 +89,8 @@ public sealed class LibraryTests
     [InlineData("find-position", "break;", "")]
     [InlineData("reverse-array", "i < values.length / 2", "i < values.length")]
     [InlineData("sort-five", "pass < a.length - 1", "pass < 1")]
+    [InlineData("row-totals", "for (int x : row)", "for (int x : grid[0])")]
+    [InlineData("diagonal", "grid[i][i]", "grid[0][i]")]
     public void Exercise_ACommonMistake_DoesNotPass(string id, string right, string wrong)
     {
         var exercise = ExerciseById(id);

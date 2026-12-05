@@ -181,6 +181,21 @@ A `String` value is immutable, so it is held directly. Java's `==` on two `Strin
 equality of the two .NET objects: the checker keeps one object for each distinct constant text,
 and joining text always makes a new object.
 
+### Two-dimensional arrays
+
+An array of rows is an ordinary `ArrayValue` of rank 2 whose elements are references to other
+arrays in the heap. `new int[2][3]` therefore adds three objects: the outer array, then its rows.
+Nothing else is new in the memory model, so aliasing a row, replacing one and Previous work as they
+do for any array.
+
+Writing `a[i][j] = v` follows Java: the row `a[i]` first (which checks `i`), then `j`, then `v`,
+and only then is `j` checked. The row that was found is kept (in `Known` across a call, in
+`PendingInput` while waiting), so a method that replaces `a[i]` in the meantime does not move the
+write. `a[i][j] += v` uses the same syntax node for the row it reads and the row it writes.
+
+A run also counts the elements it has allocated (`HeapElements`, at most 500,000), because rows
+let one step create far more than before and no array is ever removed from the history.
+
 ### Methods and the call stack
 
 Expressions are still evaluated recursively, but a method takes many steps. When the evaluator
@@ -265,7 +280,8 @@ or `Infinity`; `nextBoolean` takes `true` or `false` in any capitals. `next` tak
   message, position and optional suggestion.
 - Runtime errors produce a `Faulted` state that stays in history, so the student can step back
   and inspect what led there. Where Java would throw, the message starts with the exception name.
-- An array length is checked (0 to 100, `CL4008`) before anything is allocated, and every index
+- Array lengths are checked (0 to 100, and 1,000 elements in all for a new two-dimensional array,
+  `CL4008`) before anything is allocated, and every index
   is checked (`CL4004`), in the order Java evaluates.
 - Text methods are checked the same way (`CL4013` for `null`, `CL4014` for a position outside
   the text), and reading from a closed Scanner is `CL4012`.

@@ -186,14 +186,20 @@ public static class GuideContent
 
         new("arrays", "Arrays",
             [
-                "An array has one dimension and a fixed length. It is created in a declaration or an " +
-                "assignment.",
+                "An array has a fixed length. It is created in a declaration or an assignment.",
                 "new int[3] starts with zeros (0.0, false, the character number 0 or null for the other types).",
                 "Elements are numbered from 0 to length - 1. Any other index throws " +
                 "ArrayIndexOutOfBoundsException.",
                 "A variable holds a reference to an array. See References.",
                 "for (int x : a) { } runs its body once for each element, in order. x is a copy: assigning " +
                 "to it does not change the array.",
+                "int[][] grid = new int[2][3]; makes a two-dimensional array: an array of 2 rows, each an " +
+                "array of its own with 3 elements. grid[1][2] is element 2 of row 1, and grid[1].length is the " +
+                "length of that row.",
+                "Between braces the rows may have different lengths: { { 1, 2 }, { 3 } }. A row is an array, so " +
+                "int[] row = grid[0]; leads to the row itself, not to a copy.",
+                "An array holds at most 100 elements, and a new two-dimensional one at most 100 rows and " +
+                "1,000 elements in all.",
                 "Printing a whole array is not supported: print its elements one by one."
             ],
             JavaTemplate.Program("""
@@ -205,6 +211,9 @@ public static class GuideContent
             for (String day : days) {
                 System.out.println(day);
             }
+            int[][] grid = new int[2][3];
+            grid[1][2] = 7;
+            System.out.println(grid[1][2] + grid[0].length);
             """), []),
 
         new("methods", "Methods",
@@ -257,8 +266,8 @@ public static class GuideContent
                 "CodeLens runs the beginning of Java, not the whole language. It reads your program itself; it " +
                 "does not use a Java compiler.",
                 "Not yet: your own classes and objects, two methods with the same name, variables outside " +
-                "methods, ArrayList, long, float, var, printf, two-dimensional arrays and exception " +
-                "handling.",
+                "methods, ArrayList, long, float, var, printf, arrays with three or more dimensions, " +
+                "new int[3][] without a length for the rows, and exception handling.",
                 "Programs cannot reach files, the network or other programs."
             ],
             null, [])

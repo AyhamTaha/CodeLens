@@ -2,9 +2,19 @@ using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Semantics;
 
-/// <summary>The type of a variable or value, for example int or double[].</summary>
-public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false)
+/// <summary>The type of a variable or value, for example int, double[] or int[][].</summary>
+/// <param name="Rank">0 for a single value, 1 for an array, 2 for an array of arrays.</param>
+public readonly record struct TypeSymbol(ScalarType Scalar, int Rank = 0)
 {
+    public bool IsArray => Rank > 0;
+
+    /// <summary>The type of one element of an array.</summary>
+    public TypeSymbol Element => IsArray
+        ? new(Scalar, Rank - 1)
+        : throw new InvalidOperationException($"{this} has no elements.");
+
+    public static TypeSymbol Of(TypeSyntax type) => new(type.Element, type.Rank);
+
     public static TypeSymbol Int { get; } = new(ScalarType.Int);
 
     public static TypeSymbol Double { get; } = new(ScalarType.Double);
@@ -41,5 +51,12 @@ public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false
         ScalarType.Char => "char",
         ScalarType.Long => "long",
         _ => "String"
-    } + (IsArray ? "[]" : string.Empty);
+    } + Brackets(Rank);
+
+    private static string Brackets(int rank) => rank switch
+    {
+        0 => string.Empty,
+        1 => "[]",
+        _ => "[][]"
+    };
 }

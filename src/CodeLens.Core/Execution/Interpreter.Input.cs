@@ -15,6 +15,18 @@ public sealed partial class Interpreter
     private ExecutionState RequestInput(CompiledProgram program, ExecutionState state,
         ReadInputInstruction instruction, StepLog log)
     {
+        RowPlace? row = null;
+        if (instruction.Row is not null)
+        {
+            var (found, stopped) = FindRow(program, state, instruction, instruction.Row, log);
+            if (found is null)
+            {
+                return stopped!;
+            }
+
+            row = found;
+        }
+
         int? index = null;
         if (instruction.Index is not null)
         {
@@ -37,7 +49,7 @@ public sealed partial class Interpreter
         var (token, remaining) = ScannerText.Take(state.InputBuffer, instruction.Method);
         if (token is not null)
         {
-            return Complete(program, state with { InputBuffer = remaining }, instruction, index, token,
+            return Complete(program, state with { InputBuffer = remaining }, instruction, row, index, token,
                 fromEarlierLine: true);
         }
 
@@ -46,7 +58,7 @@ public sealed partial class Interpreter
             Status = ExecutionStatus.WaitingForInput,
             NextLine = instruction.Span.Line,
             InputBuffer = null,
-            Pending = new PendingInput(instruction.Name, instruction.Method, index)
+            Pending = new PendingInput(instruction.Name, instruction.Method, index) { Row = row }
         };
     }
 
@@ -81,8 +93,8 @@ public sealed partial class Interpreter
             return Refuse(state, ScannerText.Nothing(instruction.Span));
         }
 
-        return Complete(program, state with { Pending = null, InputBuffer = remaining }, instruction, pending.Index,
-            token, fromEarlierLine: false);
+        return Complete(program, state with { Pending = null, InputBuffer = remaining }, instruction, pending.Row,
+            pending.Index, token, fromEarlierLine: false);
     }
 
     private static ExecutionState Refuse(ExecutionState state, Diagnostic why) =>
@@ -90,7 +102,7 @@ public sealed partial class Interpreter
 
     /// <summary>Turns the text taken into a value, stores it, and ends the step.</summary>
     private ExecutionState Complete(CompiledProgram program, ExecutionState state, ReadInputInstruction instruction,
-        int? index, string token, bool fromEarlierLine)
+        RowPlace? row, int? index, string token, bool fromEarlierLine)
     {
         var parsed = ScannerText.Parse(token, instruction.Method, instruction.Span);
         if (parsed.Error is not null)
@@ -99,15 +111,19 @@ public sealed partial class Interpreter
         }
 
         // Java reads first and checks the index afterwards.
-        if (index is { } element &&
-            CheckIndex(state, instruction, instruction.Name!, element, instruction.TargetSpan) is { } fault)
+        if (index is { } element)
         {
-            return fault;
+            var (shown, array) = Written(state, instruction.Name!, row);
+            if (CheckIndex(state, instruction, shown, array, element, instruction.TargetSpan) is { } fault)
+            {
+                return fault;
+            }
         }
 
         var value = parsed.Value!;
         var record = new InputRecord(instruction.Name, index, token, instruction.Span.Line, fromEarlierLine)
         {
+            Row = row?.Number,
             Kept = value as CharValue
         };
         var answered = state with { Inputs = state.Inputs.Add(record), Received = record };
@@ -117,7 +133,7 @@ public sealed partial class Interpreter
             : instruction.DeclaredType is { } type
                 ? AddVariable(answered, new Variable(name, type, value.ConvertTo(type.Scalar)))
                 : index is { } at
-                    ? StoreElement(answered, name, at, value)
+                    ? StoreElement(answered, name, row, at, value)
                     : StoreVariable(answered, name, value);
 
         var completed = MoveTo(program, stored, instruction, state.InstructionPointer + 1);

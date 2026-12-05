@@ -117,7 +117,8 @@ public static class StepExplainer
             _ => "a line of text"
         };
         var ask = pending.Variable is { } variable
-            ? $"Type {wanted} for {WorkspaceViewBuilder.TargetOf(variable, pending.Index)} in the Input panel, " +
+            ? $"Type {wanted} for " +
+                $"{WorkspaceViewBuilder.TargetOf(variable, pending.Index, pending.Row?.Number)} in the Input panel, " +
                 "then press Send."
             : $"Type {wanted} in the Input panel, then press Send. It will be thrown away.";
 
@@ -141,7 +142,7 @@ public static class StepExplainer
             };
         }
 
-        var target = WorkspaceViewBuilder.TargetOf(change.Name, change.Index);
+        var target = WorkspaceViewBuilder.TargetOf(change.Name, change.Index, change.Row);
 
         if (change.OldValue is null)
         {
@@ -152,7 +153,9 @@ public static class StepExplainer
             ? $"assigned {target} the value it already had, {value}."
             : $"changed {target} from {ValueFormatter.Format(change.OldValue, MaxQuotedLength)} to {value}.";
 
-        return change.Object is { } written ? description + SharedWith(state, written, change.Name) : description;
+        // The way the array was reached: a, or the row a[1].
+        var through = change.Row is { } row ? WorkspaceViewBuilder.TargetOf(change.Name, row) : change.Name;
+        return change.Object is { } written ? description + SharedWith(state, written, through) : description;
     }
 
     private static string DescribeNewReference(ExecutionState state, TypeSymbol type, string name,
@@ -165,6 +168,17 @@ public static class StepExplainer
         }
 
         var array = state.ArrayOf(reference);
+        if (array.Rank == 2)
+        {
+            return array.Elements.Count switch
+            {
+                0 => $"declared {type} {name} with no rows.",
+                var rows => $"declared {type} {name} with {(rows == 1 ? "1 row" : $"{rows} rows")}. Each row is " +
+                    $"an array of its own in the heap, and {name} refers to them: " +
+                    $"{ValueFormatter.Format(array, MaxQuotedLength)}."
+            };
+        }
+
         var count = array.Elements.Count == 1 ? "1 element" : $"{array.Elements.Count} elements";
         return $"declared {type} {name} with {count}: {ValueFormatter.Format(array, MaxQuotedLength)}.";
     }
@@ -259,9 +273,15 @@ public static class StepExplainer
             $"{round.Index}, and declared {type} {change.Name} with the value " +
             $"{ValueFormatter.Format(change.NewValue!, MaxQuotedLength)}.";
 
-        return round.Index == 0
-            ? $"{taken} {change.Name} holds a copy: changing {change.Name} leaves the array as it is."
-            : taken;
+        if (round.Index > 0)
+        {
+            return taken;
+        }
+
+        return change.NewValue is ArrayReference
+            ? $"{taken} {change.Name} refers to that row itself, so changing an element of {change.Name} " +
+                $"changes it in {array} too."
+            : $"{taken} {change.Name} holds a copy: changing {change.Name} leaves the array as it is.";
     }
 
     private static string DescribeSwitch(ControlOutcome control)

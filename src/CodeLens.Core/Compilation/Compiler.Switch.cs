@@ -43,7 +43,7 @@ public sealed partial class Compiler
                 Lower(inner);
                 if (inner is DeclarationStatement declaration)
                 {
-                    var type = new TypeSymbol(declaration.Type.Element, declaration.Type.IsArray);
+                    var type = TypeSymbol.Of(declaration.Type);
                     declared = declared.Add(new Variable(declaration.Name, type, null));
                 }
             }

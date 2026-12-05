@@ -49,6 +49,9 @@ public sealed record ExecutionState
 
     public ArrayValue ArrayOf(ArrayReference reference) => Heap[reference.Object - 1];
 
+    /// <summary>The elements of all arrays in <see cref="Heap"/> together.</summary>
+    public int HeapElements { get; init; }
+
     /// <summary>The pieces written so far, in order.</summary>
     public ImmutableList<string> Output { get; init; } = [];
 

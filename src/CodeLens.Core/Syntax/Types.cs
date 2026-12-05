@@ -14,5 +14,9 @@ public enum ScalarType
     Long
 }
 
-/// <summary>A type as written in a declaration, for example "int" or "double[]".</summary>
-public sealed record TypeSyntax(ScalarType Element, bool IsArray, SourceSpan Span) : SyntaxNode(Span);
+/// <summary>A type as written in a declaration, for example "int", "double[]" or "int[][]".</summary>
+/// <param name="Rank">The pairs of brackets: 0, 1 or 2.</param>
+public sealed record TypeSyntax(ScalarType Element, int Rank, SourceSpan Span) : SyntaxNode(Span)
+{
+    public bool IsArray => Rank > 0;
+}

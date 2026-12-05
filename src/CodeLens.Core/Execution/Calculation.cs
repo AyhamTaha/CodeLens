@@ -23,6 +23,12 @@ public enum CalculationRole
     /// <summary>The length of a new array.</summary>
     Length,
 
+    /// <summary>The length of each row of a new two-dimensional array.</summary>
+    RowLength,
+
+    /// <summary>Which row of a two-dimensional array is meant, before a place in it is written.</summary>
+    Row,
+
     /// <summary>One value of a list between braces.</summary>
     Element,
 
@@ -47,6 +53,9 @@ public sealed record Calculation(
 {
     /// <summary>For a list element: its index in the list.</summary>
     public int Position { get; init; }
+
+    /// <summary>For an element of a list inside a list: the index of that row.</summary>
+    public int? ListRow { get; init; }
 
     /// <summary>The call that has to run before the rest can be worked out.</summary>
     public CallExpression? Waiting { get; init; }

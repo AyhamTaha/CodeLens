@@ -55,8 +55,8 @@ public sealed partial class Compiler
         compiler.Emit(new ReturnInstruction(null, IsImplicit: true, method.ClosingBrace));
 
         return new CompiledMethod(method.Name,
-            [.. method.Parameters.Select(p => new MethodParameter(p.Name, new TypeSymbol(p.Type.Element, p.Type.IsArray)))],
-            method.ReturnType is { } type ? new TypeSymbol(type.Element, type.IsArray) : null,
+            [.. method.Parameters.Select(p => new MethodParameter(p.Name, TypeSymbol.Of(p.Type)))],
+            method.ReturnType is { } type ? TypeSymbol.Of(type) : null,
             [.. compiler._instructions]);
     }
 
@@ -77,7 +77,10 @@ public sealed partial class Compiler
                 break;
             case AssignmentStatement { Value: InputSource input } assignment:
                 Emit(new ReadInputInstruction(assignment.Target.Name, input.Method, null,
-                    assignment.Target.Index, assignment.Target.Span, assignment.Span));
+                    assignment.Target.Index, assignment.Target.Span, assignment.Span)
+                {
+                    Row = assignment.Target.Row
+                });
                 break;
             case DiscardInputStatement discard:
                 Emit(new ReadInputInstruction(null, discard.Input.Method, null, null, discard.Input.Span,
@@ -90,16 +93,19 @@ public sealed partial class Compiler
                 Emit(NewArray(declaration.Name, created, isDeclaration: true, declaration.Span));
                 break;
             case DeclarationStatement { Initializer: ArrayListSource list } declaration:
-                Emit(new NewArrayInstruction(declaration.Name, new TypeSymbol(declaration.Type.Element, IsArray: true),
+                Emit(new NewArrayInstruction(declaration.Name, TypeSymbol.Of(declaration.Type),
                     null, [.. list.Elements], IsDeclaration: true, declaration.Span));
                 break;
             case DeclarationStatement declaration:
                 Emit(new DeclareInstruction(declaration.Name,
-                    new TypeSymbol(declaration.Type.Element, declaration.Type.IsArray),
-                    (Expression?)declaration.Initializer, declaration.Span));
+                    TypeSymbol.Of(declaration.Type), (Expression?)declaration.Initializer, declaration.Span));
                 break;
             case AssignmentStatement { Value: NewArraySource created } assignment:
-                Emit(NewArray(assignment.Target.Name, created, isDeclaration: false, assignment.Span));
+                Emit(NewArray(assignment.Target.Name, created, isDeclaration: false, assignment.Span) with
+                {
+                    Index = assignment.Target.Index,
+                    TargetSpan = assignment.Target.Span
+                });
                 break;
             case AssignmentStatement assignment:
                 LowerAssignment(assignment);
@@ -169,21 +175,28 @@ public sealed partial class Compiler
 
     private static NewArrayInstruction NewArray(string name, NewArraySource created, bool isDeclaration,
         SourceSpan span) =>
-        new(name, new TypeSymbol(created.ElementType, IsArray: true), created.Length, [], isDeclaration, span);
+        new(name, new TypeSymbol(created.ElementType, created.Rank), created.Length, [], isDeclaration, span)
+        {
+            RowLength = created.RowLength
+        };
 
     /// <summary>Emits target = target op operand. Reading an index twice is safe: it changes nothing.</summary>
     private void EmitUpdate(AssignmentTarget target, BinaryOperator op, Expression operand, SourceSpan span)
     {
-        Expression current = target.Index is null
-            ? new NameExpression(target.Name, target.Span)
-            : new IndexExpression(target.Name, target.Index, target.Span);
+        Expression current = target switch
+        {
+            { Index: null } => new NameExpression(target.Name, target.Span),
+            { Row: null } => new IndexExpression(target.Name, target.Index, target.Span),
+            // The same row node as the target's, so a call in the operand cannot change which row it is.
+            _ => new RowElementExpression(target.Row, target.Index, target.Span)
+        };
         EmitStore(target, new BinaryExpression(op, current, operand, span), span);
     }
 
     private void EmitStore(AssignmentTarget target, Expression value, SourceSpan span) =>
         Emit(target.Index is null
             ? new AssignInstruction(target.Name, value, span)
-            : new AssignElementInstruction(target.Name, target.Index, target.Span, value, span));
+            : new AssignElementInstruction(target.Name, target.Index, target.Span, value, span) { Row = target.Row });
 
     /// <returns>The index of the new instruction, so that a jump target can be filled in later.</returns>
     private int Emit(Instruction instruction)

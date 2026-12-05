@@ -40,6 +40,8 @@ public sealed partial class SemanticAnalyzer
         NameExpression name => Lookup(name.Name, name.Span),
         IndexExpression index => TypeOfElement(index.ArrayName, index.Index, index.Span),
         LengthExpression length => TypeOfLength(length),
+        RowElementExpression element => TypeOfRowElement(element.Row, element.Index, element.Span),
+        RowLengthExpression length => TypeOfRowLength(length),
         UnaryExpression unary => TypeOfUnary(unary),
         BinaryExpression binary => TypeOfBinary(binary),
         _ => throw new InvalidOperationException($"Unexpected value {value.GetType().Name}.")
@@ -166,11 +168,51 @@ public sealed partial class SemanticAnalyzer
 
         if (type.IsArray)
         {
-            return new TypeSymbol(type.Scalar);
+            return type.Element;
         }
 
         Report(DiagnosticCodes.NotAnArray, $"'{name}' is {type.WithArticle()}, not an array, so it has no elements.",
             span, "Remove the brackets, or declare it as an array.");
+        return null;
+    }
+
+    private TypeSymbol? TypeOfRowElement(IndexExpression row, Expression index, SourceSpan span)
+    {
+        RequireWholeNumber(TypeOf(index), index.Span, "An index");
+
+        if (TypeOf(row) is not { } type)
+        {
+            return null;
+        }
+
+        if (type.IsArray)
+        {
+            return type.Element;
+        }
+
+        Report(DiagnosticCodes.NotAnArray,
+            $"'{row.ArrayName}[...]' is {type.WithArticle()}, not an array, so it has no elements.", span,
+            "Remove the second pair of brackets.");
+        return null;
+    }
+
+    private TypeSymbol? TypeOfRowLength(RowLengthExpression length)
+    {
+        if (TypeOf(length.Row) is not { } type)
+        {
+            return null;
+        }
+
+        if (type.IsArray)
+        {
+            return TypeSymbol.Int;
+        }
+
+        Report(DiagnosticCodes.NotAnArray,
+            $"Only arrays have .length, and '{length.Row.ArrayName}[...]' is {type.WithArticle()}.", length.Span,
+            type == TypeSymbol.String
+                ? "The length of a String is a method: write length()."
+                : "Only an array has .length.");
         return null;
     }
 

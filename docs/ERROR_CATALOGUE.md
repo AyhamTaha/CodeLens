@@ -469,14 +469,14 @@ String s = (String) 5;
 - Message: A block on its own is not supported.
 - Suggestion: Blocks belong to if, else, while, do or for.
 
-## CL2006: Two-dimensional array
+## CL2006: Three-dimensional array
 
 ```
-int[][] g;
+int[][][] g;
 ```
 
-- Message: Only one-dimensional arrays are supported.
-- Suggestion: Use one pair of brackets, for example: int[] a
+- Message: Arrays with more than two dimensions are not supported.
+- Suggestion: Use at most two pairs of brackets, for example: int[][] grid
 
 ## CL2006: Brackets after the name
 

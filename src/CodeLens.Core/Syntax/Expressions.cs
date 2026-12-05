@@ -48,6 +48,13 @@ public sealed record LengthExpression(string ArrayName, SourceSpan Span) : Expre
 public sealed record IndexExpression(string ArrayName, Expression Index, SourceSpan Span)
     : Expression(Span, Index.Depth + 1);
 
+/// <summary>a[i][j]: an element of the row a[i].</summary>
+public sealed record RowElementExpression(IndexExpression Row, Expression Index, SourceSpan Span)
+    : Expression(Span, Math.Max(Row.Depth, Index.Depth) + 1);
+
+/// <summary>a[i].length</summary>
+public sealed record RowLengthExpression(IndexExpression Row, SourceSpan Span) : Expression(Span, Row.Depth + 1);
+
 public sealed record UnaryExpression(UnaryOperator Operator, Expression Operand, SourceSpan Span)
     : Expression(Span, Operand.Depth + 1);
 

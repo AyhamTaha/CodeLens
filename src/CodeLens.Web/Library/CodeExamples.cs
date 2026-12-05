@@ -375,6 +375,36 @@ public static class CodeExamples
             """),
             [], "1\n2\n5\n6\n9\n"),
 
+        new("rows", "Arrays", "A table of rows",
+            "A two-dimensional array is an array of rows, and each row is an array of its own. The rows may " +
+            "have different lengths. In the Heap panel, marks refers to the rows, and each row holds numbers.",
+            JavaTemplate.Program("""
+            int[][] marks = { { 70, 80 }, { 55, 65, 90 } };
+            for (int[] row : marks) {
+                int total = 0;
+                for (int mark : row) {
+                    total += mark;
+                }
+                System.out.println(total);
+            }
+            """),
+            [], "150\n210\n"),
+
+        new("times-table", "Arrays", "A times table",
+            "new int[3][4] makes 3 rows of 4 zeros. table[i][j] is element j of row i, so the outer loop " +
+            "goes down the rows and the inner one along them.",
+            JavaTemplate.Program("""
+            int[][] table = new int[3][4];
+            for (int i = 0; i < table.length; i++) {
+                for (int j = 0; j < table[i].length; j++) {
+                    table[i][j] = (i + 1) * (j + 1);
+                    System.out.print(table[i][j] + " ");
+                }
+                System.out.println();
+            }
+            """),
+            [], "1 2 3 4 \n2 4 6 8 \n3 6 9 12 \n"),
+
         new("methods", "Methods", "Calling a method",
             "A call stops the current line, runs the method with its own variables, and comes back with the " +
             "returned value. In the Memory panel, the running method is on top of the call stack and the " +

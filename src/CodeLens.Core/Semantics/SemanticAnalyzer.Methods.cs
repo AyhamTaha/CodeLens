@@ -43,7 +43,7 @@ public sealed partial class SemanticAnalyzer
         }
     }
 
-    private static TypeSymbol TypeOf(TypeSyntax type) => new(type.Element, type.IsArray);
+    private static TypeSymbol TypeOf(TypeSyntax type) => TypeSymbol.Of(type);
 
     private TypeSymbol? TypeOfCall(CallExpression call)
     {

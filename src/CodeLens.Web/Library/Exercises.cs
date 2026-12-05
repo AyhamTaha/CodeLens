@@ -292,6 +292,80 @@ public static class Exercises
                 Case("1\n2\n3\n4\n5\n", "1", "2", "3", "4", "5")
             ]),
 
+        new("row-totals", "Arrays", "Total of each row",
+            "The program reads six numbers into a table of 2 rows and 3 columns. Print the total of each row, " +
+            "one per line.",
+            "Go through the rows with one loop and along a row with a second one. Each row starts its own total.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[][] grid = new int[2][3];
+            for (int i = 0; i < grid.length; i++) {
+                for (int j = 0; j < grid[i].length; j++) {
+                    grid[i][j] = input.nextInt();
+                }
+            }
+            // Print the total of each row.
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[][] grid = new int[2][3];
+            for (int i = 0; i < grid.length; i++) {
+                for (int j = 0; j < grid[i].length; j++) {
+                    grid[i][j] = input.nextInt();
+                }
+            }
+            for (int[] row : grid) {
+                int total = 0;
+                for (int x : row) {
+                    total += x;
+                }
+                System.out.println(total);
+            }
+            """),
+            ["1", "2", "3", "4", "5", "6"], "6\n15\n",
+            [
+                Case("10\n7\n", "10", "0", "0", "0", "0", "7"),
+                Case("-6\n6\n", "-1", "-2", "-3", "3", "2", "1"),
+                Case("15\n3\n", "5", "5", "5", "1", "1", "1")
+            ]),
+
+        new("diagonal", "Arrays", "Add up the diagonal",
+            "The program reads nine numbers into a table of 3 rows and 3 columns. Print the total of the diagonal " +
+            "that goes from the top left to the bottom right.",
+            "On the diagonal, the row and the column have the same number. One loop is enough.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[][] grid = new int[3][3];
+            for (int i = 0; i < grid.length; i++) {
+                for (int j = 0; j < grid[i].length; j++) {
+                    grid[i][j] = input.nextInt();
+                }
+            }
+            int total = 0;
+            // Add up the diagonal: the top left, the middle and the bottom right.
+            System.out.println(total);
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[][] grid = new int[3][3];
+            for (int i = 0; i < grid.length; i++) {
+                for (int j = 0; j < grid[i].length; j++) {
+                    grid[i][j] = input.nextInt();
+                }
+            }
+            int total = 0;
+            for (int i = 0; i < grid.length; i++) {
+                total += grid[i][i];
+            }
+            System.out.println(total);
+            """),
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9"], "15\n",
+            [
+                Case("27\n", "9", "0", "0", "0", "9", "0", "0", "0", "9"),
+                Case("0\n", "0", "1", "1", "1", "0", "1", "1", "1", "0"),
+                Case("5\n", "-4", "8", "8", "8", "2", "8", "8", "8", "7")
+            ]),
+
         new("larger", "Methods", "Write a method",
             "The program reads two numbers. Finish the method larger so that it returns the bigger one.",
             "Compare a with b, and use return in both cases.",

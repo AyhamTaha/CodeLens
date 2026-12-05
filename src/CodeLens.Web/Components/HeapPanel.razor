@@ -11,7 +11,7 @@
     @foreach (var array in Arrays)
     {
         <h3 @key="array.Label">
-            <code>array @array.Label</code> <span class="muted">@(array.ElementType)[@array.Cells.Count]</span>
+            <code>array @array.Label</code> <span class="muted">@(array.ElementType)[@array.Cells.Count]@(array.HoldsRows ? "[]" : "")</span>
         </h3>
         <p class="users">
             @(array.UsedBy.Count == 0 && array.HeldByLoop

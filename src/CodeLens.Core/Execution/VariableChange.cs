@@ -7,4 +7,7 @@ public sealed record VariableChange(
 {
     /// <summary>The number of the array that was written into, when one element changed.</summary>
     public int? Object { get; init; }
+
+    /// <summary>For an element of a two-dimensional array: the row, and Index is the place in it.</summary>
+    public int? Row { get; init; }
 }

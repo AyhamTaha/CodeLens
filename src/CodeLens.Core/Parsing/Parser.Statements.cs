@@ -302,20 +302,23 @@ public sealed partial class Parser
         var keyword = Advance();
         var element = ToScalarType(keyword.Kind);
 
-        if (!Match(TokenKind.LeftBracket))
+        var rank = 0;
+        var end = keyword.Span;
+        while (Match(TokenKind.LeftBracket))
         {
-            return new TypeSyntax(element, false, keyword.Span);
+            end = Expect(TokenKind.RightBracket, "]").Span;
+            if (++rank == 2 && Current.Kind == TokenKind.LeftBracket)
+            {
+                throw TooManyDimensions();
+            }
         }
 
-        var close = Expect(TokenKind.RightBracket, "]");
-        if (Current.Kind == TokenKind.LeftBracket)
-        {
-            throw Fail(DiagnosticCodes.NotSupported, "Only one-dimensional arrays are supported.",
-                suggestion: "Use one pair of brackets, for example: int[] a");
-        }
-
-        return new TypeSyntax(element, true, keyword.Span.Through(close.Span));
+        return new TypeSyntax(element, rank, keyword.Span.Through(end));
     }
+
+    private SyntaxErrorException TooManyDimensions() => Fail(DiagnosticCodes.NotSupported,
+        "Arrays with more than two dimensions are not supported.",
+        suggestion: "Use at most two pairs of brackets, for example: int[][] grid");
 
     private static ScalarType ToScalarType(TokenKind kind) => kind switch
     {
@@ -381,16 +384,42 @@ public sealed partial class Parser
 
         var length = ParseExpression();
         var close = Expect(TokenKind.RightBracket, "]");
-        return new NewArraySource(element, length, keyword.Span.Through(close.Span));
+        if (!Match(TokenKind.LeftBracket))
+        {
+            return new NewArraySource(element, length, keyword.Span.Through(close.Span));
+        }
+
+        if (Current.Kind == TokenKind.RightBracket)
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "Give the length of the rows too.",
+                suggestion: "For example: new int[3][4]. Rows of different lengths are written between braces.");
+        }
+
+        var rowLength = ParseExpression();
+        close = Expect(TokenKind.RightBracket, "]");
+        if (Current.Kind == TokenKind.LeftBracket)
+        {
+            throw TooManyDimensions();
+        }
+
+        return new NewArraySource(element, length, keyword.Span.Through(close.Span), rowLength);
     }
 
-    private ArrayListSource ParseArrayList()
+    /// <param name="isRow">True for a list inside a list, which may not contain another.</param>
+    private ArrayListSource ParseArrayList(bool isRow = false)
     {
         var open = Advance();
-        var elements = new List<Expression>();
+        var elements = new List<ValueSource>();
         while (Current.Kind != TokenKind.RightBrace)
         {
-            elements.Add(ParseExpression());
+            if (Current.Kind == TokenKind.LeftBrace)
+            {
+                elements.Add(isRow ? throw TooManyDimensions() : ParseArrayList(isRow: true));
+            }
+            else
+            {
+                elements.Add(ParseExpression());
+            }
 
             // Java allows a comma after the last element.
             if (!Match(TokenKind.Comma))
@@ -467,7 +496,21 @@ public sealed partial class Parser
 
         var index = ParseExpression();
         var close = Expect(TokenKind.RightBracket, "]");
-        return new AssignmentTarget(name.Text, index, name.Span.Through(close.Span));
+        var span = name.Span.Through(close.Span);
+        if (!Match(TokenKind.LeftBracket))
+        {
+            return new AssignmentTarget(name.Text, index, span);
+        }
+
+        var row = new IndexExpression(name.Text, index, span);
+        var place = ParseExpression();
+        close = Expect(TokenKind.RightBracket, "]");
+        if (Current.Kind == TokenKind.LeftBracket)
+        {
+            throw TooManyDimensions();
+        }
+
+        return new AssignmentTarget(name.Text, place, name.Span.Through(close.Span)) { Row = row };
     }
 
     /// <summary>A line such as input.nextLine(); or list.add(x); that only calls something.</summary>

@@ -23,7 +23,10 @@ public static class ValueFormatter
         _ => value.ToText()
     };
 
-    public static string FormatElement(Value element) => Format(element, MaxElementTextLength);
+    /// <summary>A row inside an array of rows is shown by its number alone, such as #2.</summary>
+    public static string FormatElement(Value element) => element is ArrayReference row
+        ? string.Create(CultureInfo.InvariantCulture, $"#{row.Object}")
+        : Format(element, MaxElementTextLength);
 
     private static string List(ArrayValue array)
     {

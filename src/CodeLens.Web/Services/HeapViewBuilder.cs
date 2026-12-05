@@ -48,16 +48,20 @@ public static class HeapViewBuilder
     private static SortedSet<int> Reached(ExecutionState state, Dictionary<int, List<string>> users)
     {
         var reached = new SortedSet<int>(users.Keys);
-        reached.UnionWith(HeldByLoops(state));
+        reached.UnionWith(WithoutVariable(state));
+        return reached;
+    }
 
+    /// <summary>
+    /// The arrays that are in use even if no variable refers to them: held by a for-each loop, or on
+    /// their way into or out of a method.
+    /// </summary>
+    private static IEnumerable<int> WithoutVariable(ExecutionState state)
+    {
         var passing = state.Known.Concat(state.Callers.SelectMany(frame => frame.Known)).Select(part => part.Value)
             .Append(state.Returned?.Value);
-        foreach (var reference in passing.OfType<ArrayReference>())
-        {
-            reached.Add(reference.Object);
-        }
 
-        return reached;
+        return HeldByLoops(state).Concat(passing.OfType<ArrayReference>().Select(reference => reference.Object));
     }
 
     /// <summary>The arrays that the started for-each loops of every method on the stack are going through.</summary>
@@ -93,7 +97,10 @@ public static class HeapViewBuilder
         return drawn;
     }
 
-    /// <summary>Which variables refer to each array, main first.</summary>
+    /// <summary>
+    /// Which variables refer to each array, main first. A row of a two-dimensional array is also
+    /// referred to by its place in it, such as g[0], or #1[0] if no variable holds the outer array.
+    /// </summary>
     public static Dictionary<int, List<string>> Users(ExecutionState state)
     {
         var users = new Dictionary<int, List<string>>();
@@ -102,6 +109,24 @@ public static class HeapViewBuilder
             if (value is ArrayReference reference)
             {
                 Add(users, reference.Object, name);
+            }
+        }
+
+        var outer = users.Keys.Concat(WithoutVariable(state)).Distinct()
+            .Where(number => state.Heap[number - 1].Rank == 2)
+            .Order()
+            .ToList();
+        foreach (var number in outer)
+        {
+            IReadOnlyList<string> names = users.TryGetValue(number, out var found) ? [.. found] : [LabelOf(number)];
+            var rows = state.Heap[number - 1].Elements;
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var row = ((ArrayReference)rows[i]).Object;
+                foreach (var name in names)
+                {
+                    Add(users, row, WorkspaceViewBuilder.TargetOf(name, i));
+                }
             }
         }
 
@@ -188,6 +213,9 @@ public static class HeapViewBuilder
             : new ArrayCellView(ValueFormatter.FormatElement(element), WasRead: read.Contains(index)));
 
         return new ArrayView(LabelOf(number),
-            new TypeSymbol(array.ElementType).ToString(), users, cells.ToList());
+            new TypeSymbol(array.ElementType).ToString(), users, cells.ToList())
+        {
+            HoldsRows = array.Rank == 2
+        };
     }
 }

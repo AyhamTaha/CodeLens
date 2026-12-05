@@ -45,7 +45,8 @@ public static class WorkspaceViewBuilder
             Texts = HeapViewBuilder.TextsOf(state),
             Input = RequestOf(state),
             InputHistory = state.Inputs
-                .Select(input => new InputEntryView(input.Line, TargetOfInput(input.Variable, input.Index),
+                .Select(input => new InputEntryView(input.Line,
+                    TargetOfInput(input.Variable, input.Index, input.Row),
                     ValueFormatter.Quote(input.Text), input.FromEarlierLine)
                 {
                     Kept = input.Kept is { } kept && input.Text.Length > 1 ? ValueFormatter.Format(kept) : null
@@ -68,7 +69,7 @@ public static class WorkspaceViewBuilder
 
     private static InputRequest? RequestOf(ExecutionState state) => state.Pending is { } pending
         ? new InputRequest(
-            TargetOfInput(pending.Variable, pending.Index),
+            TargetOfInput(pending.Variable, pending.Index, pending.Row?.Number),
             new TypeSymbol(TypeRead(pending.Method)).ToString(),
             ReadingOf(pending.Method),
             pending.Rejection?.Message,
@@ -94,12 +95,17 @@ public static class WorkspaceViewBuilder
         _ => "nextLine() takes the whole rest of the line, spaces included."
     };
 
-    private static string? TargetOfInput(string? variable, int? index) =>
-        variable is null ? null : TargetOf(variable, index);
+    private static string? TargetOfInput(string? variable, int? index, int? row) =>
+        variable is null ? null : TargetOf(variable, index, row);
 
     /// <summary>How a variable or element is written in code.</summary>
-    public static string TargetOf(string variable, int? index) =>
-        index is null ? variable : string.Create(CultureInfo.InvariantCulture, $"{variable}[{index}]");
+    /// <param name="row">For a[row][index].</param>
+    public static string TargetOf(string variable, int? index, int? row = null) => (index, row) switch
+    {
+        (null, _) => variable,
+        (_, null) => string.Create(CultureInfo.InvariantCulture, $"{variable}[{index}]"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{variable}[{row}][{index}]")
+    };
 
     private static List<ScopeView> ScopesOf(IEnumerable<Scope> scopes, bool inCall, VariableChange? change) =>
         scopes
@@ -134,6 +140,10 @@ public static class WorkspaceViewBuilder
         _ => throw new InvalidOperationException($"{kind} has no name.")
     };
 
+    private static string PlaceOf(int index, int? row) => row is null
+        ? index.ToString(CultureInfo.InvariantCulture)
+        : string.Create(CultureInfo.InvariantCulture, $"[{row}][{index}]");
+
     private static VariableView View(Variable variable, VariableChange? change) => new(
         variable.Name,
         variable.Type.ToString(),
@@ -143,9 +153,8 @@ public static class WorkspaceViewBuilder
     private static string Note(VariableChange change) => change switch
     {
         { IsDeclaration: true } => "new",
-        { Index: { } index } => change.OldValue!.Equals(change.NewValue)
-            ? $"element {index} assigned, same value"
-            : $"element {index} changed",
+        { Index: { } index } => $"element {PlaceOf(index, change.Row)} " +
+            (change.OldValue!.Equals(change.NewValue) ? "assigned, same value" : "changed"),
         { OldValue: null } => "first value",
         _ when change.OldValue.Equals(change.NewValue) => "assigned, same value",
         _ => $"changed, was {ValueFormatter.Format(change.OldValue)}"

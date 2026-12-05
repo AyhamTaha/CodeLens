@@ -18,7 +18,11 @@ public sealed record DiscardInputStatement(InputSource Input, SourceSpan Span) :
 public sealed record CloseScannerStatement(string Scanner, SourceSpan ScannerSpan, SourceSpan Span) : Statement(Span);
 
 /// <summary>The left side of an assignment: a variable, or one element when Index is set.</summary>
-public sealed record AssignmentTarget(string Name, Expression? Index, SourceSpan Span) : SyntaxNode(Span);
+public sealed record AssignmentTarget(string Name, Expression? Index, SourceSpan Span) : SyntaxNode(Span)
+{
+    /// <summary>For a[i][j]: the row a[i]. Index is then the place j in that row.</summary>
+    public IndexExpression? Row { get; init; }
+}
 
 public sealed record AssignmentStatement(
     AssignmentTarget Target, AssignmentOperator Operator, ValueSource Value, SourceSpan Span)

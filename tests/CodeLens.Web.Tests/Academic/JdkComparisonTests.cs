@@ -356,12 +356,96 @@ public sealed class JdkComparisonTests
                 }
                 return -1;
             }
-            """)
+            """),
+        Methods("two-dimensional arrays", """
+            int[][] g = { { 1, 2, 3 }, { 4, 5 } };
+            g[0][0] += 10;
+            g[0][1]++;
+            g[1][0]--;
+            g[1][1] *= 3;
+            for (int[] row : g) {
+                for (int x : row) {
+                    System.out.print(x + " ");
+                }
+                System.out.print(row.length + "; ");
+            }
+            int[] first = g[0];
+            first[0] = 7;
+            System.out.print(g[0][0] + " " + (first == g[0]) + " " + (g[0] == g[1]) + " ");
+            g[1] = first;
+            g[1][2] = 8;
+            System.out.print(g[0][2] + " " + g.length + " ");
+            g[1] = new int[4];
+            System.out.print(g[1].length + " " + g[1][3] + " ");
+            int[] shared = { 5 };
+            int[][] a = { shared, { 1 }, {} };
+            shared[0] = 50;
+            int[][] none = new int[0][5];
+            System.out.print(a[0][0] + " " + a[2].length + " " + none.length + " ");
+            double[][] d = { { 1, 'a' } };
+            d[0][0] = 3;
+            System.out.print(d[0][0] + " " + d[0][1] + " ");
+            char[][] c = new char[1][2];
+            c[0][0] = 'h';
+            boolean[][] b = new boolean[1][1];
+            String[][] s = new String[1][2];
+            s[0][0] = "ab";
+            System.out.print(c[0][0] + " " + b[0][0] + " " + s[0][0].length() + " " + s[0][1] + " ");
+            int[][] made = new int[one() + 1][one() + 2];
+            made[one()][2] += 5;
+            System.out.print(made.length + " " + made[0].length + " " + made[1][2] + " ");
+            int[][] one = { { 1 } };
+            int[] kept = one[0];
+            one[0][0] += swap(one);
+            System.out.print(one[0][0] + " " + kept[0] + " ");
+            int[][] two = { { 1 } };
+            System.out.println(two[0][0] + swap(two) + " " + two[0][0]);
+            """, """
+            static int one() {
+                System.out.print("one ");
+                return 1;
+            }
+
+            static int swap(int[][] a) {
+                a[0] = new int[1];
+                a[0][0] = 100;
+                return 10;
+            }
+            """),
+        Methods("bad row before the value", "int[][] a = new int[2][2];\na[5][0] = loud();", """
+            static int loud() {
+                System.out.println("called");
+                return 1;
+            }
+            """),
+        Methods("bad element after the value", "int[][] a = new int[2][2];\na[0][5] = loud();", """
+            static int loud() {
+                System.out.println("called");
+                return 1;
+            }
+            """),
+        Body("read past a row", "int[][] g = { { 1 }, {} };\nSystem.out.println(g[1][0]);"),
+        Body("compound past a row", "int[][] g = { { 1 } };\nint zero = 0;\ng[0][3] += 1 / zero;"),
+        Body("negative row length", "int[][] a = new int[2][-1];"),
+        Body("negative row length without rows", "int[][] a = new int[0][-1];"),
+        Body("missing row for a new array", "int[][] a = new int[1][1];\na[4] = new int[-1];")
     ];
 
     /// <summary>Programs that neither Java nor CodeLens may run.</summary>
     private static IEnumerable<Sample> RejectedSamples() =>
     [
+        Body("values where rows belong", "int[][] a = { 1, 2 };"),
+        Body("rows where values belong", "int[] a = { { 1 } };"),
+        Body("a row as a number", "int[][] a = new int[2][2];\nint x = a[0];"),
+        Body("compound on a row", "int[][] a = new int[2][2];\na[0] += 1;"),
+        Body("increment of a row", "int[][] a = new int[2][2];\na[0]++;"),
+        Body("number as a row", "int[][] a = new int[2][2];\na[0] = 5;"),
+        Body("wrong rank", "int[][] a = new int[3];"),
+        Body("row of another type", "int[][] a = new int[2][2];\ndouble[] d = a[0];"),
+        Body("two indexes on one dimension", "int[] a = new int[2];\na[0][0] = 1;"),
+        Body("length of a number", "int[] a = new int[2];\nint x = a[0].length;"),
+        Body("for-each of numbers over rows", "int[][] a = new int[2][2];\nfor (int x : a) { }"),
+        Body("row length never assigned", "int k;\nint[][] a = new int[1][k];"),
         Body("for-each over a String", "String s = \"hi\";\nfor (char c : s) { }"),
         Body("for-each narrowing", "double[] d = { 1 };\nfor (int x : d) { }"),
         Body("for-each without a new variable", "int[] a = { 1 };\nint x;\nfor (x : a) { }"),

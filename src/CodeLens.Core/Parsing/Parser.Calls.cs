@@ -56,6 +56,10 @@ public sealed partial class Parser
             {
                 value = new LengthExpression(array.Name, array.Span.Through(Advance().Span));
             }
+            else if (member is { Kind: TokenKind.Identifier, Text: "length" } && value is IndexExpression row)
+            {
+                value = new RowLengthExpression(row, row.Span.Through(Advance().Span));
+            }
             else
             {
                 throw Fail(DiagnosticCodes.NotSupported, "Only '.length' of an array can be written without ().",

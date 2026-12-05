@@ -38,7 +38,7 @@ public sealed class ParserErrorTests
     [InlineData("Console.WriteLine(1);", "CL2006")]
     [InlineData("x = (boolean)y;", "CL2006")]
     [InlineData("int a[5];", "CL2006")]
-    [InlineData("int[][] a;", "CL2006")]
+    [InlineData("int[][][] a;", "CL2006")]
     [InlineData("int x, y;", "CL2006")]
     [InlineData("x = ++y;", "CL2006")]
     [InlineData("x = y++;", "CL2006")]

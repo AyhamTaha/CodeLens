@@ -96,7 +96,7 @@ public sealed class MethodTests
     [InlineData("String s = \"a\"; boolean b = s.equals('a');", "CL3013")]
     [InlineData("int n = 1; boolean b = n.equals(1);", "CL3013")]
     [InlineData("int[] a = { 1 }; int n = a.length();", "CL3013")]
-    [InlineData("String[] a = { \"x\" }; int n = a[0].length;", "CL2006")]
+    [InlineData("String[] a = { \"x\" }; int n = a[0].length;", "CL3008")]
     [InlineData("String s; int n = s.length();", "CL3010")]
     [InlineData("int x; int y = Math.abs(x);", "CL3010")]
     [InlineData("char c = input.nextChar();", "CL2006")]
