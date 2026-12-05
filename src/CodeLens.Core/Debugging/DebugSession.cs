@@ -32,6 +32,24 @@ public sealed class DebugSession
 
     public int HistoryLength => _history.Count;
 
+    /// <summary>
+    /// How the expressions of the step that led to <see cref="Current"/> were worked out. Nothing is
+    /// stored for this: the step is repeated from the state before it, which gives the same result.
+    /// </summary>
+    public IReadOnlyList<Calculation> Calculations
+    {
+        get
+        {
+            var calculations = new List<Calculation>();
+            if (_cursor > 0)
+            {
+                _interpreter.Step(_program, _history[_cursor - 1], calculations);
+            }
+
+            return calculations;
+        }
+    }
+
     /// <summary>True while the newest state is waiting for the user.</summary>
     public bool CanSubmitInput =>
         _cursor == _history.Count - 1 && Current.Status == ExecutionStatus.WaitingForInput;

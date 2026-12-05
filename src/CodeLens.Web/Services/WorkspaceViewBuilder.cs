@@ -11,7 +11,9 @@ namespace CodeLens.Web.Services;
 public static class WorkspaceViewBuilder
 {
     /// <param name="state">The state being shown, or null when no run has been prepared.</param>
-    public static WorkspaceView Build(ExecutionState? state, IReadOnlyList<Diagnostic> compileErrors, bool isRunning)
+    /// <param name="calculations">How the last step worked out its expressions, if known.</param>
+    public static WorkspaceView Build(ExecutionState? state, IReadOnlyList<Diagnostic> compileErrors, bool isRunning,
+        IReadOnlyList<Calculation>? calculations = null)
     {
         if (state is null)
         {
@@ -34,6 +36,7 @@ public static class WorkspaceViewBuilder
             ErrorLine = state.Error?.Span.Line,
             Diagnostics = state.Error is null ? [] : [state.Error],
             Explanation = StepExplainer.Explain(state),
+            Calculations = CalculationDescriber.Describe(calculations ?? [], state),
             Scopes = ScopesOf(state),
             Arrays = ArraysOf(state),
             Input = RequestOf(state),

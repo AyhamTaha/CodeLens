@@ -3,6 +3,7 @@ using CodeLens.Core.Debugging;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Web.Library;
+using CodeLens.Web.Services;
 
 namespace CodeLens.Web.Tests.Library;
 
@@ -17,7 +18,8 @@ public sealed class LibraryTests
 
     private static Exercise ExerciseById(string id) => Exercises.All.Single(exercise => exercise.Id == id);
 
-    private static ExecutionState Run(string source, IReadOnlyList<string> inputs)
+    private static ExecutionState Run(string source, IReadOnlyList<string> inputs,
+        Action<DebugSession>? afterStep = null)
     {
         var compiled = Compiler.Compile(source);
         Assert.Empty(compiled.Diagnostics);
@@ -35,6 +37,8 @@ public sealed class LibraryTests
             {
                 session.StepForward();
             }
+
+            afterStep?.Invoke(session);
         }
 
         // A program that runs to its end must have used every sample input.
@@ -75,6 +79,33 @@ public sealed class LibraryTests
         Assert.Equal(
             example.ExpectedError is null ? ExecutionStatus.Completed : ExecutionStatus.Faulted, state.Status);
         Assert.Equal(example.ExpectedOutput, state.OutputText);
+    }
+
+    public static TheoryData<string> ProgramIds =>
+        new(CodeExamples.All.Select(e => e.Id).Concat(Exercises.All.Select(e => e.Id)));
+
+    [Theory]
+    [MemberData(nameof(ProgramIds))]
+    public void EveryCalculationShown_EndsInTheValueTheEngineGot(string id)
+    {
+        var entry = CodeExamples.All.Cast<LibraryEntry>().Concat(Exercises.All).Single(e => e.Id == id);
+        var source = entry is Exercise exercise ? exercise.Solution : entry.Source;
+
+        Run(source, entry.SampleInputs, session =>
+        {
+            var calculations = session.Calculations;
+            var views = CalculationDescriber.Describe(calculations, session.Current);
+            foreach (var (calculation, view) in calculations.Zip(views))
+            {
+                if (calculation.Result is { } result)
+                {
+                    // The last line is the result, or what it became when it was stored.
+                    var shown = ExpressionWriter.TextOf(result);
+                    Assert.True(view.Lines[^1] == shown || view.Lines.Count > 1 && view.Lines[^2] == shown,
+                        $"{string.Join(" | ", view.Lines)} should reach {shown}");
+                }
+            }
+        });
     }
 
     [Theory]

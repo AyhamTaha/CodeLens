@@ -3,12 +3,12 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
-**Current state:** moving to **Java** ([plan](docs/JAVA_PLAN.md)); stages J1 and J2 are done. In
+**Current state:** moving to **Java** ([plan](docs/JAVA_PLAN.md)); stages J1 to J3 are done. In
 the browser you can write a Java program for a first course (variables including `char`, arrays,
 `Scanner` input, output, `if`, `?:`, `switch`, loops, casts, `Math` and `String` methods), run it
 or step through it forwards and backwards, and watch the current line, memory by block, array
-elements, output and an
-explanation of each step. There are built-in examples, exercises and a language guide.
+elements, output, an explanation of each step and how its expressions were worked out, line by
+line. There are built-in examples, exercises and a language guide.
 Mistakes are reported with advice, listed in the
 [error catalogue](docs/ERROR_CATALOGUE.md). Keys: F10 next step, F9 previous,
 Ctrl+Enter run or pause. See [docs/PROGRESS.md](docs/PROGRESS.md).

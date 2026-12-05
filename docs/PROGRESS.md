@@ -339,7 +339,30 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier versio
 |---|---|
 | J1 Java core | **Done** (2026-12-03) |
 | J2 More basics | **Done** (2026-12-05) |
-| J3 to J7 | not started |
+| J3 Deeper explanation | **Done** (2026-12-05) |
+| J4 to J7 | not started |
+
+### J3: deeper explanation
+
+Delivered:
+- A panel "How it was worked out": each expression of the last step rewritten line by line, from
+  the source to its value. It follows Previous.
+- Notes on whole-number division, `int` wrap-around, `char` used as a number, a side of `&&` or
+  `||` that was not worked out, a value changed by being stored, and where a failure happened.
+- The engine lists the evaluated parts; the history stores nothing new, because the step is
+  repeated from the state before it. Study notes in
+  [notes/J3-deeper-explanation.md](notes/J3-deeper-explanation.md).
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1200 passed, 0 failed, 2 skipped
+  (947 engine, 239 interface, 14 browser). The 2 skipped are the JDK comparison.
+- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed.
+- The panel was looked at in the built-in browser at desktop and mobile widths, with no console
+  errors and no sideways scrolling.
+
+Not verified: screen readers, other browsers, real touch devices. The browser tests do not look
+at the new panel. Whether the lines help a student has not been tried with students.
 
 ### J2: more basics
 

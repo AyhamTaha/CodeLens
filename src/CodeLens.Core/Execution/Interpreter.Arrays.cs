@@ -10,14 +10,14 @@ namespace CodeLens.Core.Execution;
 public sealed partial class Interpreter
 {
     private ExecutionState DeclareArray(CompiledProgram program, ExecutionState state,
-        DeclareArrayInstruction instruction, List<ElementRead> reads)
+        DeclareArrayInstruction instruction, StepLog log)
     {
         var elementType = instruction.Type.Scalar;
         var length = instruction.Elements.Length;
 
         if (instruction.Length is not null)
         {
-            var result = Evaluate(program, state, instruction.Length, reads);
+            var result = Evaluate(program, state, instruction.Length, log, CalculationRole.Length);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -49,7 +49,7 @@ public sealed partial class Interpreter
         {
             foreach (var expression in instruction.Elements)
             {
-                var result = Evaluate(program, state, expression, reads);
+                var result = Evaluate(program, state, expression, log, CalculationRole.Element, elements.Count);
                 if (result.Error is not null)
                 {
                     return Fault(state, instruction, result.Error);
@@ -69,15 +69,15 @@ public sealed partial class Interpreter
     /// the value reads a[i] first, so there a bad index is found before v is worked out.)
     /// </summary>
     private ExecutionState AssignElement(CompiledProgram program, ExecutionState state,
-        AssignElementInstruction instruction, List<ElementRead> reads)
+        AssignElementInstruction instruction, StepLog log)
     {
-        var position = Evaluate(program, state, instruction.Index, reads);
+        var position = Evaluate(program, state, instruction.Index, log, CalculationRole.Index);
         if (position.Error is not null)
         {
             return Fault(state, instruction, position.Error);
         }
 
-        var result = Evaluate(program, state, instruction.Value, reads);
+        var result = Evaluate(program, state, instruction.Value, log, CalculationRole.Value);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);

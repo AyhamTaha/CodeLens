@@ -14,13 +14,16 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     /// <param name="read">Returns the value of a declared variable, or null if it is unassigned.</param>
     /// <param name="elementsRead">If given, receives every array element whose value was used.</param>
     /// <param name="conditionalTypes">The type each ?: gives; without it the chosen value is kept as it is.</param>
+    /// <param name="parts">If given, receives every part evaluated, except literals, in order.</param>
     public EvaluationResult Evaluate(Expression expression, Func<string, Value?> read,
         ICollection<ElementRead>? elementsRead = null,
-        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? conditionalTypes = null)
+        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? conditionalTypes = null,
+        ICollection<Evaluated>? parts = null)
     {
         try
         {
-            return new EvaluationResult(Visit(expression, new Memory(read, elementsRead, conditionalTypes)), null);
+            var memory = new Memory(read, elementsRead, conditionalTypes, parts);
+            return new EvaluationResult(Visit(expression, memory), null);
         }
         catch (RuntimeFaultException fault)
         {
@@ -39,7 +42,20 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
                 _ => string.Create(CultureInfo.InvariantCulture, $"Valid indexes are 0 to {length - 1}.")
             });
 
-    private Value Visit(Expression expression, Memory memory) => expression switch
+    private Value Visit(Expression expression, Memory memory)
+    {
+        var value = Compute(expression, memory);
+
+        if (expression is not (IntLiteralExpression or DoubleLiteralExpression or BoolLiteralExpression
+            or StringLiteralExpression or CharLiteralExpression))
+        {
+            memory.Parts?.Add(new Evaluated(expression, value));
+        }
+
+        return value;
+    }
+
+    private Value Compute(Expression expression, Memory memory) => expression switch
     {
         IntLiteralExpression literal => new IntValue(literal.Value),
         DoubleLiteralExpression literal => new DoubleValue(literal.Value),
@@ -258,7 +274,7 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     /// <summary>What an evaluation may look at, and where it notes the elements it used.</summary>
     private readonly record struct Memory(
         Func<string, Value?> Read, ICollection<ElementRead>? ElementsRead,
-        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? ConditionalTypes);
+        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? ConditionalTypes, ICollection<Evaluated>? Parts);
 
     /// <summary>Leaves a deeply nested evaluation. It never escapes <see cref="Evaluate"/>.</summary>
     private sealed class RuntimeFaultException(Diagnostic diagnostic) : Exception

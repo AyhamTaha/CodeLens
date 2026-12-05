@@ -1,7 +1,8 @@
 # Interpreter and Execution Design
 
 > Implemented, now for [Java stages 1 and 2](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md)
-> and the notes on [J1](notes/J1-java-core.md) and [J2](notes/J2-more-basics.md).
+> and the notes on [J1](notes/J1-java-core.md), [J2](notes/J2-more-basics.md) and
+> [J3](notes/J3-deeper-explanation.md).
 
 ## 1. Approaches considered
 
@@ -167,6 +168,13 @@ A bound on states is not a bound on memory: each step may create new text. So th
 adds up the characters every step stores (`Change.NewValue`) and stops the run past 1,000,000
 (`CL4010`). The count is simple and repeatable rather than exact: a copy is counted although it
 shares the original's memory. Output has its own limit.
+
+### How the last step was worked out
+
+`Step` can be given a list to fill with one `Calculation` per expression it evaluates: what the
+expression was for, every part except literals with its value in evaluation order, and the
+result. The history does not keep this. `DebugSession.Calculations` repeats the step from the
+state before the one shown, which gives the same result because `Step` is pure.
 
 ## 7. Input
 

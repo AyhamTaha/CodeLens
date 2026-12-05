@@ -25,6 +25,7 @@
     <!-- The same helpers the engine tests use to put statements inside a Java class. -->
     <Compile Include="..\CodeLens.Core.Tests\Java\JavaSource.cs" Link="Java\JavaSource.cs" />
     <Compile Include="..\CodeLens.Core.Tests\Java\Wrapped.cs" Link="Java\Wrapped.cs" />
+    <Compile Include="..\CodeLens.Core.Tests\Java\RandomSource.cs" Link="Java\RandomSource.cs" />
   </ItemGroup>
 
 </Project>

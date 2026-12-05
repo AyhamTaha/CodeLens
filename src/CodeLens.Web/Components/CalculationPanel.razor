@@ -1,0 +1,30 @@
+@if (Calculations.Count > 0)
+{
+    <section class="panel calculations" aria-labelledby="calculations-title">
+        <div class="panel-header">
+            <h2 id="calculations-title">How it was worked out</h2>
+        </div>
+
+        @foreach (var calculation in Calculations)
+        {
+            <h3>@calculation.Title</h3>
+            @if (calculation.Lines.Count > 0)
+            {
+                <ol class="stages" tabindex="0" aria-label="@calculation.Title, step by step">
+                    @foreach (var line in calculation.Lines)
+                    {
+                        <li><code>@line</code></li>
+                    }
+                </ol>
+            }
+            @foreach (var note in calculation.Notes)
+            {
+                <p class="note">@note</p>
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<CalculationView> Calculations { get; set; } = [];
+}

@@ -29,7 +29,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     /// <summary>Returns the state after the next step, or the same state if the run is over.</summary>
-    public ExecutionState Step(CompiledProgram program, ExecutionState state)
+    /// <param name="calculations">
+    /// If given, receives how each expression of the step was worked out. The history does not keep
+    /// this: because a step is pure, it can be repeated to find out.
+    /// </param>
+    public ExecutionState Step(CompiledProgram program, ExecutionState state,
+        ICollection<Calculation>? calculations = null)
     {
         if (state.Status is ExecutionStatus.Completed or ExecutionStatus.Faulted
             or ExecutionStatus.WaitingForInput)
@@ -57,20 +62,20 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             return Fault(ready, instruction, error) with { StepCount = ready.StepCount };
         }
 
-        var reads = new List<ElementRead>();
+        var log = new StepLog([], calculations);
         var next = instruction switch
         {
-            DeclareInstruction declare => Declare(program, ready, declare, reads),
-            DeclareArrayInstruction array => DeclareArray(program, ready, array, reads),
-            AssignInstruction assign => Assign(program, ready, assign, reads),
-            AssignElementInstruction element => AssignElement(program, ready, element, reads),
-            ReadInputInstruction read => RequestInput(program, ready, read, reads),
+            DeclareInstruction declare => Declare(program, ready, declare, log),
+            DeclareArrayInstruction array => DeclareArray(program, ready, array, log),
+            AssignInstruction assign => Assign(program, ready, assign, log),
+            AssignElementInstruction element => AssignElement(program, ready, element, log),
+            ReadInputInstruction read => RequestInput(program, ready, read, log),
             CreateScannerInstruction scanner => MoveTo(program, ready with { CreatedScanner = scanner.Name }, scanner,
                 ready.InstructionPointer + 1),
             CloseScannerInstruction close => CloseScanner(program, ready, close),
-            OutputInstruction output => Write(program, ready, output, reads),
-            BranchInstruction branch => Branch(program, ready, branch, reads),
-            SwitchInstruction choice => Switch(program, ready, choice, reads),
+            OutputInstruction output => Write(program, ready, output, log),
+            BranchInstruction branch => Branch(program, ready, branch, log),
+            SwitchInstruction choice => Switch(program, ready, choice, log),
             FallThroughInstruction fall => MoveTo(program,
                 ready with { Control = new ControlOutcome(ControlKind.FallThrough, null) { Label = fall.Label } },
                 fall, ready.InstructionPointer + 1),
@@ -83,7 +88,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             return next;
         }
 
-        next = next with { Reads = [.. reads.Distinct()] };
+        next = next with { Reads = [.. log.Reads.Distinct()] };
 
         // A reading step counts its own stored text, because it can also be finished by ProvideInput.
         return instruction is ReadInputInstruction ? next : CountStoredText(ready, next, instruction);
@@ -168,16 +173,34 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         };
 
     private EvaluationResult Evaluate(CompiledProgram program, ExecutionState state, Expression expression,
-        List<ElementRead> reads) =>
-        _evaluator.Evaluate(expression, name => state.Find(name)?.Value, reads, program.ConditionalTypes);
+        StepLog log, CalculationRole role, int position = 0)
+    {
+        var parts = log.Calculations is null ? null : new List<Evaluated>();
+        var result = _evaluator.Evaluate(expression, name => state.Find(name)?.Value, log.Reads,
+            program.ConditionalTypes, parts);
+
+        // A literal on its own leaves nothing to explain.
+        if (parts is not null && (parts.Count > 0 || result.Error is not null))
+        {
+            log.Calculations!.Add(new Calculation(role, expression, [.. parts], result.Value)
+            {
+                Position = position
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>What one step notes while it evaluates expressions.</summary>
+    private sealed record StepLog(List<ElementRead> Reads, ICollection<Calculation>? Calculations);
 
     private ExecutionState Declare(CompiledProgram program, ExecutionState state, DeclareInstruction instruction,
-        List<ElementRead> reads)
+        StepLog log)
     {
         Value? value = null;
         if (instruction.Initializer is not null)
         {
-            var result = Evaluate(program, state, instruction.Initializer, reads);
+            var result = Evaluate(program, state, instruction.Initializer, log, CalculationRole.Value);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -229,9 +252,9 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     private ExecutionState Assign(CompiledProgram program, ExecutionState state, AssignInstruction instruction,
-        List<ElementRead> reads)
+        StepLog log)
     {
-        var result = Evaluate(program, state, instruction.Value, reads);
+        var result = Evaluate(program, state, instruction.Value, log, CalculationRole.Value);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
@@ -242,12 +265,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     private ExecutionState Write(CompiledProgram program, ExecutionState state, OutputInstruction instruction,
-        List<ElementRead> reads)
+        StepLog log)
     {
         var shown = string.Empty;
         if (instruction.Value is not null)
         {
-            var result = Evaluate(program, state, instruction.Value, reads);
+            var result = Evaluate(program, state, instruction.Value, log, CalculationRole.Printed);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -276,12 +299,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     private ExecutionState Branch(CompiledProgram program, ExecutionState state, BranchInstruction instruction,
-        List<ElementRead> reads)
+        StepLog log)
     {
         bool? value = null;
         if (instruction.Condition is not null)
         {
-            var result = Evaluate(program, state, instruction.Condition, reads);
+            var result = Evaluate(program, state, instruction.Condition, log, CalculationRole.Condition);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -296,9 +319,9 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     private ExecutionState Switch(CompiledProgram program, ExecutionState state, SwitchInstruction instruction,
-        List<ElementRead> reads)
+        StepLog log)
     {
-        var result = Evaluate(program, state, instruction.Selector, reads);
+        var result = Evaluate(program, state, instruction.Selector, log, CalculationRole.Selector);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);

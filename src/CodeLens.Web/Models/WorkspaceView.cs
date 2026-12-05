@@ -19,6 +19,9 @@ public sealed record WorkspaceView
 
     public string? Explanation { get; init; }
 
+    /// <summary>How the expressions of the last step were worked out.</summary>
+    public IReadOnlyList<CalculationView> Calculations { get; init; } = [];
+
     public IReadOnlyList<ScopeView> Scopes { get; init; } = [];
 
     public IReadOnlyList<ArrayView> Arrays { get; init; } = [];

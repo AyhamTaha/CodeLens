@@ -13,12 +13,12 @@ namespace CodeLens.Core.Execution;
 public sealed partial class Interpreter
 {
     private ExecutionState RequestInput(CompiledProgram program, ExecutionState state,
-        ReadInputInstruction instruction, List<ElementRead> reads)
+        ReadInputInstruction instruction, StepLog log)
     {
         int? index = null;
         if (instruction.Index is not null)
         {
-            var position = Evaluate(program, state, instruction.Index, reads);
+            var position = Evaluate(program, state, instruction.Index, log, CalculationRole.Index);
             if (position.Error is not null)
             {
                 return Fault(state, instruction, position.Error);

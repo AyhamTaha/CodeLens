@@ -51,6 +51,7 @@ App → MainLayout → WorkspacePage
   MemoryPanel → VariableRow
   ArrayPanel  → ArrayView → ArrayCell
   StepExplanation
+  CalculationPanel    (how the last step's expressions were worked out)
   OutputConsole
   InputPanel
   LibraryDrawer

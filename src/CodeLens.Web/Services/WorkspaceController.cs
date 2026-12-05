@@ -52,7 +52,8 @@ public sealed class WorkspaceController(ExecutionLimits limits)
     /// <summary>True when the editor holds something the application did not put there.</summary>
     public bool HasOwnCode => Source != _suppliedSource;
 
-    public WorkspaceView View => WorkspaceViewBuilder.Build(_session?.Current, _errors, IsRunning);
+    public WorkspaceView View =>
+        WorkspaceViewBuilder.Build(_session?.Current, _errors, IsRunning, _session?.Calculations);
 
     private bool IsRunning => _run is not null;
 
