@@ -127,6 +127,7 @@ public static class CalculationDescriber
         CalculationRole.Selector => "Switch value",
         CalculationRole.Length => "Array length",
         CalculationRole.Returned => "Value to return",
+        CalculationRole.Source => "Array to go through",
         CalculationRole.Element => string.Create(CultureInfo.InvariantCulture, $"Element {calculation.Position}"),
         _ => throw new InvalidOperationException($"{calculation.Role} has no title.")
     };

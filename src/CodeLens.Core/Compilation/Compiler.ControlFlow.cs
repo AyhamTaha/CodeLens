@@ -1,5 +1,6 @@
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
+using CodeLens.Core.Semantics;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Compilation;
@@ -7,7 +8,7 @@ namespace CodeLens.Core.Compilation;
 /// <summary>
 /// Turns blocks, if and loops into jumps. A jump forward is emitted before its target is known
 /// and is filled in afterwards (backpatching).
-/// Every cycle passes through a Branch, so a loop can never repeat without taking a step.
+/// Every cycle passes through a Branch or a ForEach, so a loop can never repeat without taking a step.
 /// </summary>
 public sealed partial class Compiler
 {
@@ -90,6 +91,37 @@ public sealed partial class Compiler
 
         PatchFalseTarget(test);
         PatchLoopControls(loop, continueTarget: test, breakTarget: _instructions.Count);
+    }
+
+    /// <summary>
+    /// The outer scope holds the loop's place in the array. The header opens the body scope itself,
+    /// because the loop variable belongs to it.
+    /// </summary>
+    private void LowerForEach(ForEachStatement statement)
+    {
+        OpenScope(ScopeKind.ForLoop, statement.Span);
+
+        var type = new TypeSymbol(statement.Type.Element, statement.Type.IsArray);
+        var next = Emit(new ForEachInstruction(type, statement.Name, statement.Source, Unknown,
+            statement.HeaderSpan));
+
+        var loop = new LoopContext(_scopeDepth);
+        _loops.Push(loop);
+        _scopeDepth++;
+        foreach (var inner in statement.Body.Statements)
+        {
+            Lower(inner);
+        }
+
+        CloseScope(statement.Body.Span);
+        _loops.Pop();
+        Emit(new JumpInstruction(next, statement.Span));
+
+        // break arrives here. The header leaves the scope itself, in the step that finds no element.
+        var broken = _instructions.Count;
+        CloseScope(statement.Span);
+        _instructions[next] = (ForEachInstruction)_instructions[next] with { ExitTarget = _instructions.Count };
+        PatchLoopControls(loop, continueTarget: next, breakTarget: broken);
     }
 
     private void LowerFor(ForStatement statement)

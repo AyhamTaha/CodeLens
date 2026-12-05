@@ -355,7 +355,7 @@ arrays, challenges. Work is on branch `additions`.
 | Addition | State |
 |---|---|
 | Saved code | **Done** (2026-12-05) |
-| for-each | waiting for approval of its specification |
+| for-each | **Done** (2026-12-05) |
 | Array examples and exercises | not started |
 | Two-dimensional arrays | not started |
 | Challenges | not started |
@@ -367,6 +367,18 @@ Verified: `dotnet build CodeLens.slnx` 0 warnings, 0 errors. `dotnet test CodeLe
 engine and 331 interface tests passed, 0 failed, 2 skipped (JDK comparison). Browser tests with
 `CODELENS_BROWSER_TESTS=1`: 18 passed, including one that reloads the published page. The new
 interface tests did not compile or failed before their code; the browser test was added after it.
+
+for-each: `for (int x : a)` over any array, as in
+[JAVA_SPECIFICATION.md](JAVA_SPECIFICATION.md), end of section 4. One new instruction
+(`ForEachInstruction`); the loop's place in the array is part of its scope, so Previous restores it
+and each method on the call stack keeps its own. The heap draws an array that only a loop still
+holds. The language guide shows the loop.
+
+Verified: `dotnet build CodeLens.slnx` 0 warnings, 0 errors. `dotnet test CodeLens.slnx` with
+`CODELENS_BROWSER_TESTS=1`: 1128 engine, 344 interface and 18 browser tests passed, 0 failed, 2
+skipped (JDK comparison). With `CODELENS_JDK_TESTS=1` the comparison with JDK 21, now with
+for-each programs, passed: 2 of 2. A method-returned array was stepped through in the browser.
+Engine and interface tests were written first and seen to fail.
 
 ### J7: final
 

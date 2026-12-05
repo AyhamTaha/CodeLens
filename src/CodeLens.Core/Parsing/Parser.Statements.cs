@@ -27,7 +27,7 @@ public sealed partial class Parser
         ["protected"] = MethodExample,
         ["def"] = MethodExample,
         ["function"] = MethodExample,
-        ["foreach"] = "Count with an index: for (int i = 0; i < a.length; i++).",
+        ["foreach"] = "Java writes this loop with for, for example: for (int x : numbers)",
         ["try"] = NoExceptions,
         ["throw"] = NoExceptions
     };
@@ -614,10 +614,27 @@ public sealed partial class Parser
         return new DoWhileStatement(body, condition, keyword.Span.Through(semicolon.Span));
     }
 
-    private ForStatement ParseFor()
+    private Statement ParseFor()
     {
         var keyword = Advance();
         Expect(TokenKind.LeftParen, "(");
+
+        if (AtForEachVariable())
+        {
+            return ParseForEach(keyword);
+        }
+
+        if (Current.Kind == TokenKind.Identifier && Next.Kind == TokenKind.Identifier &&
+            Ahead(2).Kind == TokenKind.Colon && UnsupportedWords.TryGetValue(Current.Text, out var instead))
+        {
+            throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' is not supported in CodeLens.",
+                suggestion: instead);
+        }
+
+        if (Current.Kind == TokenKind.Identifier && Next.Kind == TokenKind.Colon)
+        {
+            throw ForEachShapeError();
+        }
 
         Statement? initializer = Current.Kind switch
         {
@@ -627,8 +644,7 @@ public sealed partial class Parser
         };
         if (Current.Kind == TokenKind.Colon)
         {
-            throw Fail(DiagnosticCodes.NotSupported, "A for-each loop is not supported yet.",
-                suggestion: "Count with an index: for (int i = 0; i < a.length; i++).");
+            throw ForEachShapeError();
         }
 
         Expect(TokenKind.Semicolon, ";");
@@ -642,4 +658,39 @@ public sealed partial class Parser
         var body = ParseBlock();
         return new ForStatement(initializer, condition, update, body, keyword.Span.Through(body.Span));
     }
+
+    /// <summary>True at "int x :" and its variations, which only a for-each loop starts with.</summary>
+    private bool AtForEachVariable()
+    {
+        var start = Current.Kind == TokenKind.FinalKeyword ? 1 : 0;
+        if (!IsTypeKeyword(Ahead(start).Kind))
+        {
+            return false;
+        }
+
+        var name = start + 1;
+        if (Ahead(name).Kind == TokenKind.LeftBracket && Ahead(name + 1).Kind == TokenKind.RightBracket)
+        {
+            name += 2;
+        }
+
+        return Ahead(name).Kind == TokenKind.Identifier && Ahead(name + 1).Kind == TokenKind.Colon;
+    }
+
+    private ForEachStatement ParseForEach(Token keyword)
+    {
+        var isFinal = Match(TokenKind.FinalKeyword);
+        var type = ParseType();
+        var name = ExpectName();
+        Expect(TokenKind.Colon, ":");
+        var source = ParseExpression();
+        var close = Expect(TokenKind.RightParen, ")");
+        var body = ParseBlock();
+        return new ForEachStatement(type, name.Text, name.Span, source, body, keyword.Span.Through(close.Span),
+            keyword.Span.Through(body.Span), isFinal);
+    }
+
+    private SyntaxErrorException ForEachShapeError() => Fail(DiagnosticCodes.ExpectedToken,
+        "A for-each loop declares a new variable and gives it no value.",
+        suggestion: "For example: for (int x : numbers)");
 }

@@ -41,6 +41,12 @@ public sealed record WhileStatement(Expression Condition, BlockStatement Body, S
 
 public sealed record DoWhileStatement(BlockStatement Body, Expression Condition, SourceSpan Span) : Statement(Span);
 
+/// <summary>for (int x : values): runs the body once for each element of an array.</summary>
+/// <param name="HeaderSpan">From for to the closing parenthesis, which is what each round runs.</param>
+public sealed record ForEachStatement(
+    TypeSyntax Type, string Name, SourceSpan NameSpan, Expression Source, BlockStatement Body,
+    SourceSpan HeaderSpan, SourceSpan Span, bool IsFinal = false) : Statement(Span);
+
 public sealed record ForStatement(
     Statement? Initializer, Expression? Condition, Statement? Update, BlockStatement Body, SourceSpan Span)
     : Statement(Span);

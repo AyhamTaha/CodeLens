@@ -5,7 +5,7 @@ University project for Concepts of Programming, written in C# with .NET 10 and B
 
 **Current state:** CodeLens now runs a subset of **Java** ([plan](docs/JAVA_PLAN.md)); all stages, J1 to J7, are done. In
 the browser you can write a Java program for a first course (variables including `char`, arrays,
-`Scanner` input, output, `if`, `?:`, `switch`, loops, casts, `Math` and `String` methods, your own
+`Scanner` input, output, `if`, `?:`, `switch`, loops (with for-each), casts, `Math` and `String` methods, your own
 `static` methods and recursion), run it or step through it forwards and backwards, and watch the
 current line, memory by block, the call stack, arrays and `String` objects in the heap, output, an
 explanation of each step and how its expressions were worked out, line by line. There are built-in examples, a language guide, and exercises that CodeLens checks by running your

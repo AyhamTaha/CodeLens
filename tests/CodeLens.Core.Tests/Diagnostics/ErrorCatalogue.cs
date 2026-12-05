@@ -84,7 +84,7 @@ internal static class ErrorCatalogue
         new("Small-letter string", "string s = \"a\";", "CL2006", "Write String"),
         new("bool", "bool b = true;", "CL2006", "Write boolean"),
         new("float", "float f = 1.5;", "CL2006", "Use double"),
-        new("For-each loop", "int[] a = { 1 };\nfor (int x : a) { }", "CL2006", "Count with an index"),
+        new("For-each over a String", "String s = \"hi\";\nfor (char c : s) { }", "CL3008", "charAt"),
         new("Arrow in a switch", "switch (1) { case 1 -> System.out.println(1); }", "CL2006", "break;"),
         new("case outside a switch", "case 1: break;", "CL2003", "braces of a switch"),
         new("Defining a function", "def f()", "CL2006", "outside main"),

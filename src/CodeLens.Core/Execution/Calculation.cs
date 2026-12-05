@@ -26,6 +26,9 @@ public enum CalculationRole
     /// <summary>One value of a list between braces.</summary>
     Element,
 
+    /// <summary>The array a for-each loop is about to go through.</summary>
+    Source,
+
     /// <summary>The value a method gives back.</summary>
     Returned
 }

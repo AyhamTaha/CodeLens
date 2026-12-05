@@ -61,6 +61,14 @@ public sealed record OutputInstruction(Expression? Value, bool AppendsNewLine, S
 public sealed record BranchInstruction(ControlKind Kind, Expression? Condition, int FalseTarget, SourceSpan Span)
     : Instruction(Span);
 
+/// <summary>
+/// The header of a for-each loop. It takes the next element into a new variable of the body, or
+/// ends the loop when none is left. The first time, it also works out which array to go through.
+/// </summary>
+/// <param name="ExitTarget">Where to go when no element is left.</param>
+public sealed record ForEachInstruction(
+    TypeSymbol Type, string Name, Expression Source, int ExitTarget, SourceSpan Span) : Instruction(Span);
+
 /// <summary>Compares the value of a switch with its cases and continues at the one that matches.</summary>
 /// <param name="NoMatchTarget">Where to go when no case matches and there is no default.</param>
 public sealed record SwitchInstruction(

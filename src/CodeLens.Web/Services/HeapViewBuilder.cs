@@ -22,14 +22,19 @@ public static class HeapViewBuilder
     private const int MinArrayCost = 10;
 
     /// <summary>
-    /// The arrays to draw, of those some variable refers to or that are on their way into or out of a
-    /// method. One that nothing refers to any more is left out; Java would free its memory.
+    /// The arrays to draw, of those some variable refers to, a for-each loop is going through, or that
+    /// are on their way into or out of a method. One that nothing refers to any more is left out; Java
+    /// would free its memory.
     /// </summary>
     public static IReadOnlyList<ArrayView> ArraysOf(ExecutionState state)
     {
         var users = Users(state);
+        var looped = HeldByLoops(state);
         return Drawn(state, Reached(state, users))
-            .Select(number => View(number, users.GetValueOrDefault(number) ?? [], state))
+            .Select(number => View(number, users.GetValueOrDefault(number) ?? [], state) with
+            {
+                HeldByLoop = looped.Contains(number)
+            })
             .ToList();
     }
 
@@ -43,6 +48,7 @@ public static class HeapViewBuilder
     private static SortedSet<int> Reached(ExecutionState state, Dictionary<int, List<string>> users)
     {
         var reached = new SortedSet<int>(users.Keys);
+        reached.UnionWith(HeldByLoops(state));
 
         var passing = state.Known.Concat(state.Callers.SelectMany(frame => frame.Known)).Select(part => part.Value)
             .Append(state.Returned?.Value);
@@ -53,6 +59,15 @@ public static class HeapViewBuilder
 
         return reached;
     }
+
+    /// <summary>The arrays that the started for-each loops of every method on the stack are going through.</summary>
+    private static HashSet<int> HeldByLoops(ExecutionState state) => state.Callers
+        .SelectMany(frame => frame.Scopes)
+        .Concat(state.Scopes)
+        .Select(scope => scope.Place)
+        .OfType<ForEachPlace>()
+        .Select(place => place.Array.Object)
+        .ToHashSet();
 
     /// <summary>The arrays the last step used come first, so what it did can be seen; then the oldest.</summary>
     private static SortedSet<int> Drawn(ExecutionState state, SortedSet<int> reached)

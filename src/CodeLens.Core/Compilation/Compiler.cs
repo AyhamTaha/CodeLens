@@ -118,6 +118,9 @@ public sealed partial class Compiler
             case WhileStatement loop:
                 LowerWhile(loop);
                 break;
+            case ForEachStatement loop:
+                LowerForEach(loop);
+                break;
             case ForStatement loop:
                 LowerFor(loop);
                 break;

@@ -81,6 +81,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             CloseScannerInstruction close => CloseScanner(program, ready, close),
             OutputInstruction output => Write(program, ready, output, log),
             BranchInstruction branch => Branch(program, ready, branch, log),
+            ForEachInstruction each => ForEach(program, ready, each, log),
             SwitchInstruction choice => Switch(program, ready, choice, log),
             FallThroughInstruction fall => MoveTo(program,
                 ready with { Control = new ControlOutcome(ControlKind.FallThrough, null) { Label = fall.Label } },
@@ -102,7 +103,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
 
     /// <summary>
     /// Ends when it reaches a visible instruction. It cannot cycle, because every loop in a
-    /// compiled program contains a Branch.
+    /// compiled program contains a Branch or a ForEach.
     /// </summary>
     private static ExecutionState RunSilentInstructions(ImmutableArray<Instruction> code, ExecutionState state)
     {

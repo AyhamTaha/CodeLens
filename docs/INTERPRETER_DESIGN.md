@@ -37,6 +37,7 @@
 | `AssignInstruction` | name, value expression | yes | implemented |
 | `OutputInstruction` | value, append newline | yes | implemented |
 | `BranchInstruction` | kind, optional condition, false target | yes | implemented |
+| `ForEachInstruction` | element type, variable name, array expression, exit target | yes | implemented |
 | `LoopControlInstruction` | break or continue, scopes to close, target | yes | implemented |
 | `JumpInstruction` | target | silent | implemented |
 | `EnterScopeInstruction` | scope kind | silent | implemented |
@@ -80,6 +81,19 @@ EnterScope (for loop) · initializer · Branch else → X · EnterScope (for bod
 ExitScope · update · Jump → Branch · X: ExitScope
 ```
 
+A for-each loop needs no condition or update. Its outer scope remembers the array and the next
+index (`ForEachPlace`), not in a variable the program could see:
+
+```
+EnterScope (for loop) · T: ForEach, if none left → past · body · ExitScope · Jump → T ·
+X: ExitScope
+```
+
+`ForEach` works out the array the first time (a call there is run like any other). If an element
+is left, it opens the body scope and declares the loop variable in it, in the same step; if not,
+it closes the loop scope and goes past X. `continue` closes the body scope and returns to T;
+`break` goes to X. Each round is O(1), apart from the O(log v) of the immutable updates.
+
 A `do`-`while` loop has its body first: `EnterScope · body · ExitScope · Branch else → past ·
 Jump → start`.
 
@@ -115,8 +129,8 @@ Silent work is deliberately done late. A variable declared on the last line of a
 on screen after its step, and disappears when execution moves on. At the end of a program the
 remaining silent work is never needed, so the last blocks' variables stay visible.
 
-**Termination:** every cycle in a compiled program passes through a `Branch` (a `for` without a
-condition gets one that is always true). So a loop cannot repeat without taking a step, the
+**Termination:** every cycle in a compiled program passes through a `Branch` or a `ForEach` (a
+`for` without a condition gets a `Branch` that is always true). So a loop cannot repeat without taking a step, the
 silent run before a step always ends, and the step limit stops every endless loop.
 
 ## 5. State model
@@ -129,14 +143,14 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `InstructionPointer` | Where the next step starts (possibly silent work); after a fault, the failing instruction |
 | `NextLine` | Line to highlight; null when completed |
 | `StepCount` | Steps taken; used by the step limit |
-| `Scopes` | Immutable stack of scopes (outermost first); each has a kind, lists variables in declaration order and maps name → position |
+| `Scopes` | Immutable stack of scopes (outermost first); each has a kind, lists variables in declaration order and maps name → position. The scope of a started for-each loop also has its `Place`: the array and the next index |
 | `Output`, `OutputLength` | Immutable list of output chunks and their total length |
 | `StoredTextLength` | Characters of text stored by all steps so far; bounds the history |
 | `ExecutedSpan` | Source of the last step, for explanations |
 | `Change` | What the last step wrote: name, old value, new value, whether it declared, and the index for an array element |
 | `Reads` | Array elements the last step read, without repeats; used for highlighting |
 | `Written` | Text the last step added to the output; null for other steps |
-| `Control` | For a condition, `break` or `continue`: its kind and the condition's value |
+| `Control` | For a condition, `break` or `continue`: its kind and the condition's value. For a for-each header: also which element of which array |
 | `Pending` | While waiting: the variable, Scanner method, index, and why the last line was not accepted |
 | `InputBuffer` | What the Scanner has not yet taken from the last typed line; null if no line |
 | `CreatedScanner` | The name, if the last step created the Scanner |

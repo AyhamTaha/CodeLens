@@ -13,7 +13,11 @@
         <h3 @key="array.Label">
             <code>array @array.Label</code> <span class="muted">@(array.ElementType)[@array.Cells.Count]</span>
         </h3>
-        <p class="users">@UsersOf(array.UsedBy)</p>
+        <p class="users">
+            @(array.UsedBy.Count == 0 && array.HeldByLoop
+                ? "held by a for-each loop that is going through it"
+                : UsersOf(array.UsedBy))
+        </p>
         <ol class="cells" tabindex="0" aria-label="Elements of array @array.Label">
             @for (var index = 0; index < array.Cells.Count; index++)
             {

@@ -204,6 +204,7 @@ public sealed class ExecutionTraceTests
                 ExitScopeInstruction => "close scope",
                 JumpInstruction jump => $"jump to {jump.Target}",
                 BranchInstruction branch => $"test{code}; if false go to {branch.FalseTarget}",
+                ForEachInstruction each => $"next element{code}; if none is left go to {each.ExitTarget}",
                 DeclareInstruction => $"declare{code}",
                 AssignInstruction => $"assign{code}",
                 OutputInstruction => $"output{code}",

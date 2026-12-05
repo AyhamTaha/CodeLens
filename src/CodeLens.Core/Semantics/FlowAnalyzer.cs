@@ -107,6 +107,7 @@ internal sealed class FlowAnalyzer
         IfStatement branch => If(branch, point),
         WhileStatement loop => While(loop.Condition, loop.Body, null, point),
         DoWhileStatement loop => DoWhile(loop, point),
+        ForEachStatement loop => ForEach(loop, point),
         ForStatement loop => For(loop, point),
         SwitchStatement choice => Switch(choice, point),
         BreakStatement => Leave(point, _loops.Peek().Breaks),
@@ -240,6 +241,19 @@ internal sealed class FlowAnalyzer
         var (_, whenFalse) = Split(statement.Condition, atCondition.Assigned);
         var passes = reachesCondition && ConditionValue(statement.Condition) != true;
         return new Point(loop.Breaks.Aggregate(whenFalse, Meet), passes || loop.Breaks.Count > 0);
+    }
+
+    /// <summary>The body may run no times, so only the array is sure to have been worked out afterwards.</summary>
+    private Point ForEach(ForEachStatement statement, Point point)
+    {
+        point = Read(statement.Source, point);
+
+        var loop = new Loop();
+        _loops.Push(loop);
+        Statements(statement.Body.Statements, new Point(point.Assigned?.Add(statement.Name), true));
+        _loops.Pop();
+
+        return Forget(new Point(loop.Breaks.Aggregate(point.Assigned, Meet), true), [statement.Name]);
     }
 
     private Point For(ForStatement statement, Point point)

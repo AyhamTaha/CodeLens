@@ -48,6 +48,11 @@ public static class StepExplainer
             return DescribeReturn(state, outcome);
         }
 
+        if (state.Control is { Round: { } round })
+        {
+            return DescribeRound(state, round);
+        }
+
         if (state.Control is { } control)
         {
             return DescribeControl(control);
@@ -228,6 +233,36 @@ public static class StepExplainer
             $"was reached without a break, so execution falls through into {control.Label}.",
         _ => throw new InvalidOperationException($"{control.Kind} cannot be described.")
     };
+
+    /// <summary>One run of a for-each header: an element is taken, or none is left.</summary>
+    private static string DescribeRound(ExecutionState state, ForEachRound round)
+    {
+        // The variable of the header may have been pointed elsewhere since the loop began.
+        var array = round.Array is { } name && state.Find(name)?.Value is ArrayReference now &&
+            now.Object == round.Object
+                ? name
+                : $"array #{round.Object}";
+
+        if (round.Index == round.Length)
+        {
+            return round.Length switch
+            {
+                0 => $"found that {array} has no elements, so the loop body never runs.",
+                1 => $"found no element left in {array} (its only one was taken), so the loop ends.",
+                _ => $"found no element left in {array} (all {round.Length} were taken), so the loop ends."
+            };
+        }
+
+        var change = state.Change!;
+        var type = state.Find(change.Name)!.Type;
+        var taken = $"took element {round.Index + 1} of {round.Length} from {array}, the one at index " +
+            $"{round.Index}, and declared {type} {change.Name} with the value " +
+            $"{ValueFormatter.Format(change.NewValue!, MaxQuotedLength)}.";
+
+        return round.Index == 0
+            ? $"{taken} {change.Name} holds a copy: changing {change.Name} leaves the array as it is."
+            : taken;
+    }
 
     private static string DescribeSwitch(ControlOutcome control)
     {

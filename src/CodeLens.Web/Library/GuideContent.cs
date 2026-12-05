@@ -192,6 +192,8 @@ public static class GuideContent
                 "Elements are numbered from 0 to length - 1. Any other index throws " +
                 "ArrayIndexOutOfBoundsException.",
                 "A variable holds a reference to an array. See References.",
+                "for (int x : a) { } runs its body once for each element, in order. x is a copy: assigning " +
+                "to it does not change the array.",
                 "Printing a whole array is not supported: print its elements one by one."
             ],
             JavaTemplate.Program("""
@@ -200,7 +202,9 @@ public static class GuideContent
             a[0] = 5;
             a[1] += a[0];
             System.out.println(a[1] + a.length);
-            System.out.println(days[1]);
+            for (String day : days) {
+                System.out.println(day);
+            }
             """), []),
 
         new("methods", "Methods",

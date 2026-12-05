@@ -331,15 +331,15 @@ float f = 1.5;
 - Message: 'float' is not supported in CodeLens.
 - Suggestion: Use double for numbers with decimals.
 
-## CL2006: For-each loop
+## CL3008: For-each over a String
 
 ```
-int[] a = { 1 };
-for (int x : a) { }
+String s = "hi";
+for (char c : s) { }
 ```
 
-- Message: A for-each loop is not supported yet.
-- Suggestion: Count with an index: for (int i = 0; i < a.length; i++).
+- Message: A for-each loop goes through an array, but this is a String.
+- Suggestion: To visit the characters, count with an index and use charAt(i).
 
 ## CL2006: Arrow in a switch
 

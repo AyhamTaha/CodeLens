@@ -294,11 +294,83 @@ public sealed class JdkComparisonTests
                 return x == y;
             }
             """)
+    ,
+        Methods("for-each", """
+            int[] a = { 3, 9, 4 };
+            for (int x : a) {
+                x = x * 10;
+                System.out.print(x + " " + a[0] + " ");
+            }
+            for (double x : a) {
+                a[2] = 100;
+                System.out.print(x + " ");
+            }
+            for (final int x : a) {
+                switch (x) {
+                    case 9: continue;
+                    case 100: break;
+                    default: System.out.print("-");
+                }
+                System.out.print(x + " ");
+            }
+            for (int x : a) {
+                a = new int[1];
+                if (x == 100) {
+                    break;
+                }
+                System.out.print(x + " ");
+            }
+            System.out.println(a.length);
+            char[] letters = { 'h', 'i' };
+            for (int code : letters) {
+                System.out.print(code + " ");
+            }
+            String[] words = { "ab", "cd" };
+            for (String word : words) {
+                System.out.print(word + (word == words[0]));
+            }
+            int[] empty = new int[0];
+            for (int x : empty) {
+                System.out.print(x);
+            }
+            for (int x : make()) {
+                for (int y : make()) {
+                    System.out.print(x * y + " ");
+                }
+            }
+            System.out.println(find(make(), 6) + " " + find(make(), 7));
+            """, """
+            static int[] make() {
+                System.out.print("make ");
+                int[] r = { 5, 6 };
+                return r;
+            }
+
+            static int find(int[] r, int wanted) {
+                int i = 0;
+                for (int x : r) {
+                    if (x == wanted) {
+                        return i;
+                    }
+                    i++;
+                }
+                return -1;
+            }
+            """)
     ];
 
     /// <summary>Programs that neither Java nor CodeLens may run.</summary>
     private static IEnumerable<Sample> RejectedSamples() =>
     [
+        Body("for-each over a String", "String s = \"hi\";\nfor (char c : s) { }"),
+        Body("for-each narrowing", "double[] d = { 1 };\nfor (int x : d) { }"),
+        Body("for-each without a new variable", "int[] a = { 1 };\nint x;\nfor (x : a) { }"),
+        Body("for-each name taken", "int[] a = { 1 };\nfor (int a : a) { }"),
+        Body("for-each final changed", "int[] a = { 1 };\nfor (final int x : a) {\n    x = 2;\n}"),
+        Body("assigned only in a for-each",
+            "int[] a = { 1 };\nint y;\nfor (int x : a) {\n    y = x;\n}\nSystem.out.println(y);"),
+        Methods("return only in a for-each", "int[] a = { 1 };\nSystem.out.println(f(a));",
+            "static int f(int[] a) {\n    for (int x : a) {\n        return x;\n    }\n}"),
         Body("never assigned", "int x;\nSystem.out.println(x);"),
         Body("assigned on one path", "int n = 1;\nint x;\nif (n > 0) {\n    x = 1;\n}\nSystem.out.println(x);"),
         Body("assigned only in a loop", "int n = 1;\nint x;\nwhile (n < 0) {\n    x = 1;\n}\nSystem.out.println(x);"),

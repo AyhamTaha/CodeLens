@@ -3,6 +3,7 @@
 > **Approved on 2026-12-03. Stages 1 to 3 (sections 2 to 4) are implemented.**
 > `input.nextLine();` and `input.close();` on their own lines, `input.next().charAt(0)`, and the
 > restrictions in section 8, those of J2 and those of stage 3, were approved on 2026-12-05.
+> The for-each loop (end of section 4) was approved on 2026-12-05 and is implemented.
 > This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
 > the earlier teaching language and is kept for history.
 
@@ -86,6 +87,24 @@ How they were implemented:
   while running is a new one, and `substring`, `toUpperCase` and `toLowerCase` give the same
   object back when nothing changes.
 
+### Added after stage 3: for-each
+
+```java
+int[] numbers = { 3, 9, 4 };
+for (int x : numbers) {
+    System.out.println(x);
+}
+```
+
+- Goes through any array: a variable, or a method that returns one.
+- The loop variable has the element type or a wider one (`double x` over an `int[]`). It may be
+  `final`. `break` and `continue` work as in other loops.
+- Each round declares a new variable holding a copy of the element.
+- The array is worked out once. Pointing the variable at another array inside the loop does not
+  change what the loop goes through; changing a later element does.
+- Each round is one step, and so is finding that no element is left.
+- Not included: going through a `String` (Java refuses it too), `var`, and collections.
+
 ## 5. Java behaviour to reproduce
 
 Checked with JDK 21 on 2026-12-03.
@@ -119,6 +138,10 @@ Checked with JDK 21 on 2026-12-03.
 | a method that calls itself without an end | `StackOverflowError` |
 | reading a variable not assigned on every path | compile error: might not have been initialized |
 | a statement after `while (true) { }` | compile error: unreachable statement |
+| `for (int x : a) { x = 0; }` | the array is unchanged |
+| `a = new int[1];` inside `for (int x : a)` | the loop still goes through the first array |
+| `a[2] = 100;` before a for-each reaches index 2 | the loop reads `100` |
+| a variable assigned only inside a for-each, read after it | compile error: might not have been initialized |
 
 ## 6. Runtime errors
 

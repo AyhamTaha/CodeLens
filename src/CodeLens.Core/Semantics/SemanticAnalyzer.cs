@@ -100,6 +100,9 @@ public sealed partial class SemanticAnalyzer
                 CheckCondition(loop.Condition);
                 CheckLoopBody(loop.Body);
                 break;
+            case ForEachStatement loop:
+                CheckForEach(loop);
+                break;
             case ForStatement loop:
                 CheckFor(loop);
                 break;
@@ -379,6 +382,34 @@ public sealed partial class SemanticAnalyzer
             CheckStatement(loop.Update);
         }
 
+        CheckLoopBody(loop.Body);
+        _scopes.Pop();
+    }
+
+    private void CheckForEach(ForEachStatement loop)
+    {
+        var type = new TypeSymbol(loop.Type.Element, loop.Type.IsArray);
+
+        // The array is checked first: the new name is not visible in it.
+        var source = TypeOf(loop.Source);
+        if (source is { IsArray: false } single)
+        {
+            Report(DiagnosticCodes.NotAnArray,
+                $"A for-each loop goes through an array, but this is {single.WithArticle()}.", loop.Source.Span,
+                single == TypeSymbol.String
+                    ? "To visit the characters, count with an index and use charAt(i)."
+                    : "Write an array after the colon.");
+        }
+        else if (source is { } array && !type.Accepts(new TypeSymbol(array.Scalar)))
+        {
+            var element = new TypeSymbol(array.Scalar);
+            Report(DiagnosticCodes.TypeMismatch,
+                $"{Capitalized(element.WithArticle())} cannot be stored in {type.WithArticle()}.", loop.NameSpan,
+                $"The elements of this array have type {element}. Declare the variable with that type.");
+        }
+
+        _scopes.Push();
+        Declare(loop.Name, new Symbol(type, loop.IsFinal), loop.NameSpan);
         CheckLoopBody(loop.Body);
         _scopes.Pop();
     }
