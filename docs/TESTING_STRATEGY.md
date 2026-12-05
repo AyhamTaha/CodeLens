@@ -57,7 +57,7 @@ dotnet build CodeLens.slnx
 dotnet test CodeLens.slnx
 ```
 
-The comparison with Java needs a JDK (21 was used) and takes about four and a half minutes. It
+The comparison with Java needs a JDK (21 was used) and takes a few minutes. It
 compiles and runs only programs written in this repository:
 
 ```powershell

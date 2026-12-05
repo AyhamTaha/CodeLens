@@ -343,7 +343,32 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier versio
 | J4 Methods and memory drawing | **Done** (2026-12-05) |
 | J5 Checked exercises | **Done** (2026-12-05) |
 | J6 New design | **Done** (2026-12-05) |
-| J7 Final | not started |
+| J7 Final | **Done** (2026-12-05), except the student's own rehearsal |
+
+### J7: final
+
+Delivered:
+- A code and security review of the Java version with hostile programs
+  ([academic/REVIEW.md](academic/REVIEW.md)). Two findings fixed: the heap panel now draws about
+  600 elements at a time and says how many arrays it leaves out; finding the values already known
+  after a call is no longer quadratic.
+- The demo script rewritten with scenes for the call stack, a shared array and a checked
+  exercise; two more execution traces (a method that calls itself, two names for one array).
+- The academic pack rewritten for Java; study notes in [notes/J7-final.md](notes/J7-final.md).
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1412 passed, 0 failed, 2 skipped
+  (1078 engine, 317 interface, 17 browser). The 2 skipped are the JDK comparison.
+- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed.
+- Coverage: engine 97.55% of lines and 93.90% of branches by its own tests; interface 96.22% and
+  90.68%.
+- No vulnerable NuGet or npm package reported.
+- The heap tests did not compile before the fix. The browser test for the heap was added after it.
+
+Not verified: other browser engines, real touch devices, screen readers, a hosting service, time
+and memory of heavy programs in the browser, the real course syllabus. The demo has been run by a
+test, not rehearsed by the student.
 
 ### J6: a clearer design
 

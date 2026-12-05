@@ -1,9 +1,6 @@
 # Testing summary
 
-> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
-> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
-
-## Final run (after the history size limit, 2026-12-02)
+## Final run (stage J7, 2026-12-05)
 
 `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
 
@@ -11,46 +8,53 @@
 
 | Suite | What it exercises | Passed | Failed | Skipped |
 |---|---|---|---|---|
-| `CodeLens.Core.Tests` | lexer, parser, semantics, compiler, interpreter, history, limits | 625 | 0 | 0 |
-| `CodeLens.Web.Tests` | controller, view builder, explanations, components, CSP, contrast, examples | 159 | 0 | 0 |
-| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 14 | 0 | 0 |
-| **Total** | | **798** | **0** | **0** |
+| `CodeLens.Core.Tests` | lexer, parser, semantics, flow, compiler, interpreter, history, checking, limits | 1078 | 0 | 0 |
+| `CodeLens.Web.Tests` | controller, view builders, explanations, components, CSP, contrast, examples | 317 | 0 | 2 |
+| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 17 | 0 | 0 |
+| **Total** | | **1412** | **0** | **2** |
 
-Without the environment variable the 14 browser tests are reported as skipped.
+The 2 skipped are the comparison with a JDK, run separately. Without the environment variable the
+browser tests are reported as skipped too.
+
+Comparison with Java (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed, about two minutes.
+It runs every example, every guide sample, every exercise starter that ends and every solution
+with all its cases, and programs written for particular Java behaviours, and compares the output.
+A second test checks that Java refuses programs that CodeLens refuses for a Java rule.
 
 ## Coverage
 
-Measured with `--collect:"XPlat Code Coverage"` in the same run. Browser tests are not measured.
+Measured with `--collect:"XPlat Code Coverage"` in the same stage. Browser tests are not measured.
 
 | Code | Measured by | Lines | Branches |
 |---|---|---|---|
-| `CodeLens.Core` | engine tests | 98.99% | 96.39% |
-| `CodeLens.Web` | interface tests | 96.01% | 90.58% |
+| `CodeLens.Core` | engine tests | 97.55% | 93.90% |
+| `CodeLens.Web` | interface tests | 96.22% | 90.68% |
 
 Coverage says a line ran, not that its result was checked well.
 
-Size at this point: about 5,900 lines of application C# and Razor (about 3,900 of them the
-engine) and about 5,100 lines of test C#.
+Size at this point, counting every line: about 7,300 lines of engine C#, 3,600 of interface C#
+and Razor, and 8,500 of test C#.
 
 ## Kinds of test
 
 | Kind | Example |
 |---|---|
 | Unit | one rule of the lexer, parser or interpreter |
-| Whole program | source text in, final state and key steps checked |
+| Whole program | Java source in, final state and key steps checked |
+| Java behaviour | wrapping, printing of doubles, `Scanner`, `==` on `String`s |
 | State restoration | step forward, step back, compare |
-| Limits | endless loop, huge array, long text, deep nesting |
-| Robustness | 3,000 random programs from fixed seeds; none may throw |
+| Limits | endless loop, endless recursion, huge array, long text, deep nesting |
+| Robustness | thousands of random programs from fixed seeds; none may throw |
 | Golden documents | the error catalogue and execution traces must match real runs |
+| Against a JDK | the same programs run by Java and by CodeLens |
 | Architecture | `Core` has no ASP.NET reference |
-| Interface (bUnit) | buttons, panels, input, keyboard, accessibility attributes |
-| Browser (Playwright) | editor, keys, narrow screen, content security policy, the demo script |
+| Interface (bUnit) | buttons, panels, input, keyboard, themes, accessibility attributes |
+| Browser (Playwright) | editor, keys, narrow screen, theme, content security policy, the demo script |
 
 ## Method
 
-Engine behaviour was written test first. In the final review the tests for the three fixed
-problems were run before the fixes and failed: 3 engine tests, 1 interface test and 1 browser
-test. For the history size limit, 16 engine tests and 1 interface test failed first.
+Engine behaviour was mostly written test first. Where a test was not seen to fail before its code,
+[PROGRESS.md](../PROGRESS.md) or [REVIEW.md](REVIEW.md) says so for the later stages.
 
 ## Repeat it
 
@@ -59,7 +63,11 @@ dotnet test CodeLens.slnx
 ```
 
 ```powershell
-$env:CODELENS_BROWSER_TESTS = "1"; dotnet test CodeLens.slnx
+$env:CODELENS_BROWSER_TESTS = "1"; dotnet test CodeLens.slnx; Remove-Item Env:CODELENS_BROWSER_TESTS
+```
+
+```powershell
+$env:CODELENS_JDK_TESTS = "1"; dotnet test tests/CodeLens.Web.Tests; Remove-Item Env:CODELENS_JDK_TESTS
 ```
 
 ## Not tested
@@ -68,6 +76,7 @@ $env:CODELENS_BROWSER_TESTS = "1"; dotnet test CodeLens.slnx
 - Real phones, tablets or touch input; narrow screens were emulated.
 - Screen readers.
 - A real hosting service.
-- Performance in WebAssembly under load; the timing and memory figures in
-  [REVIEW.md](REVIEW.md) were measured on desktop .NET.
-- Whether students learn better with it.
+- Time and memory in WebAssembly under heavy programs; the figures in [REVIEW.md](REVIEW.md) were
+  measured on desktop .NET.
+- Java programs beyond those written for the comparison.
+- The real course syllabus, and whether students learn better with CodeLens.

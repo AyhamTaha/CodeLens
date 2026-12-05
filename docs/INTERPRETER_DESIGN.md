@@ -2,7 +2,8 @@
 
 > Implemented, now for [Java stages 1 to 3](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md)
 > and the notes on [J1](notes/J1-java-core.md), [J2](notes/J2-more-basics.md),
-> [J3](notes/J3-deeper-explanation.md) and [J4](notes/J4-methods-and-memory.md).
+> [J3](notes/J3-deeper-explanation.md), [J4](notes/J4-methods-and-memory.md),
+> [J5](notes/J5-checked-exercises.md) and [J7](notes/J7-final.md).
 
 ## 1. Approaches considered
 
@@ -159,7 +160,8 @@ is never read in that condition. Java's `null`, found in a new `String[]`, is a 
 An array lives in `Heap`; a variable holds an `ArrayReference` with the array's number and element
 type. Assigning or passing it copies the reference only. Writing an element replaces that one
 array in the heap, so every variable referring to it shows the change. Nothing is removed from the
-heap during a run; the interface draws only what can still be reached.
+heap during a run; the interface draws only what can still be reached, and of that about 600
+elements at a time, starting with the arrays the last step used.
 
 A `String` value is immutable, so it is held directly. Java's `==` on two `String`s is reference
 equality of the two .NET objects: the checker keeps one object for each distinct constant text,

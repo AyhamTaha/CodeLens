@@ -1,84 +1,75 @@
-# Final code review and security review (Milestone 12)
-
-> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
-> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
+# Final code review and security review (stage J7, 2026-12-05)
 
 ## Scope and method
 
-The engine and interface source was read through, and the engine was probed with hostile
-programs through temporary tests. It is a review by the project's own AI assistant, not an
-independent audit or a penetration test.
+The security-relevant parts of the engine and interface were searched and read again after the
+move to Java, and the engine was probed with hostile programs through temporary tests. It is a
+review by the project's own AI assistant, not a line-by-line audit, an independent review or a
+penetration test.
 
-## Findings
+## Findings of this review
 
 | # | Finding | Effect | State |
 |---|---|---|---|
-| F1 | After **Previous** back to the start, **Reset** was disabled | recorded input could not be asked again | fixed, with a test |
-| F2 | Very long tokens were copied whole into messages (about 9,000 characters) | unreadable problem list | fixed: quoted text is cut at 40 characters |
-| F3 | Long names or text widened the page on a narrow screen (636 px on 375 px) | sideways scrolling | fixed, with a browser test |
-| F4 | The history had a limit on steps but not on size | see below | fixed after the review, with approval |
+| R1 | The heap panel drew every array in use. Within the limits, a recursion declaring 45 arrays of 100 in each of 100 calls keeps 4,500 arrays (450,000 elements) alive | the page would have had to draw them all; not tried in a browser | fixed: about 600 elements are drawn, the arrays the last step used first, and the panel says how many are left out |
+| R2 | After a call, finding which values were already known searched a list for each value | a line with 1,024 calls took 4.6 s to run on desktop .NET | fixed: a dictionary the step already had is used; the same program took 0.3 to 0.5 s |
 
-### F4: history memory
+The unit and component tests for R1 were written first and did not compile before the fix; its
+browser test was added afterwards. R2 changes no behaviour and is covered by the existing method
+tests; its effect was measured, not tested.
 
-A loop that declares a `string[100]` array and fills it with different texts of about 700
-characters reached the 5,000-step limit using about **368 MB** (3.6 s on desktop .NET).
-Browsers give WebAssembly less room than a desktop process, so such a program could have crashed
-its own tab.
+## Probes after the fixes
 
-**Fix:** a run may store at most 1,000,000 characters of text (specification section 9, error
-`CL4010`). Measured again on desktop .NET with the whole history kept:
+Desktop .NET, Release build, whole history kept. "Check" is four test cases, as an exercise would
+run them. Times vary between runs.
 
-| Program | Stops with | Memory |
-|---|---|---|
-| a loop declaring arrays of 100 long, different texts | `CL4010` at step 53 | 2 MB |
-| long texts written element by element | `CL4006` at 5,000 steps | 4 MB |
-| arrays of 100 short, different texts | `CL4006` at 5,000 steps | 20 MB |
-| arrays of 100 computed numbers | `CL4006` at 5,000 steps | 20 MB |
-| `new int[100]` or `new string[100]` in a loop | `CL4006` at 5,000 steps | 14 MB |
+| Program | Ends with | Run | Memory | Check x4 |
+|---|---|---|---|---|
+| a chain of thousands of `1+1+...` | `CL2010` before running | - | - | - |
+| recursion to depth 100, an `int[100]` in each call, repeated | `CL4006` | 72 ms | 10 MB | 156 ms |
+| the same with `String[100]` | `CL4006` | 124 ms | 10 MB | 305 ms |
+| 45 arrays of 100 in each of 100 calls | completes | 166 ms | 30 MB | 553 ms |
+| 600 variables and an endless loop | `CL4006` | 21 ms | 4 MB | 48 ms |
+| 300 methods calling each other in a circle | `CL4015` | under 5 ms | under 1 MB | 4 ms |
+| `switch` with 400 cases in an endless loop | `CL4006` | 74 ms | 3 MB | 287 ms |
+| long text passed to a method in a loop | `CL4010` | 20 ms | 2 MB | 45 ms |
+| one line with 1,024 calls | completes | 456 ms | 1 MB | 1.3 s |
+| one line with 512 element reads and a call, repeated | `CL4006` | 1.5 s | 55 MB | 4.0 s |
+| recursion with 512 calls on each line | `CL4006` | 867 ms | 5 MB | 1.8 s |
 
-These are the heaviest shapes tried, not a proof of a maximum. A browser test checks that the
-published site stops such a program; its memory use in the browser was not measured.
-
-The count is deliberately simple: a copied string counts again although it shares memory, so a
-program can be stopped while using less than the limit suggests.
-
-## Security probes
-
-| Probe | Result |
-|---|---|
-| deeply nested brackets, 9,000 `!`, 900 blocks, 600 `else if`, long index chain | one message, CL2010 |
-| 9,999 `{` | one message, CL2006 |
-| `for (;;) {}`, also with `continue` | CL4006 at 5,000 steps, about 120 to 155 ms |
-| `new int[2147483647]` | CL4008 at the first step |
-| many arrays | finished within limits, 31 MB |
-| many unknown names (suggestions) | 870 ms |
-| markup in a printed string | shown as text |
+These are the heaviest shapes tried, not a proof of a maximum. WebAssembly is slower than desktop
+.NET, and neither time nor memory was measured in the browser for these programs.
 
 ## Security checklist
 
 | Question | Answer |
 |---|---|
-| Can student code run as C# or JavaScript? | No: no reflection, scripting, `eval` or processes in the source |
-| Can it reach files or the network? | The language has no such construct; the engine has no `HttpClient` |
+| Can student code run as Java, C# or JavaScript? | No: Java text is read only by our parser. A search of the source found no scripting, `eval`, process start or reflection over student input |
+| Can it reach files or the network? | The subset has no such construct; the source has no `HttpClient` or file access |
 | Can it inject markup? | No `MarkupString` or `innerHTML` in the source; Razor encodes text |
-| Script policy | meta CSP without inline script; see [ARCHITECTURE.md](../ARCHITECTURE.md) |
-| Secrets in the repository | none found among tracked files |
-| Vulnerable packages | `dotnet list package --vulnerable --include-transitive` and `npm audit`: none reported at review time |
+| Script policy | meta CSP without inline script, checked by a test; see [ARCHITECTURE.md](../ARCHITECTURE.md) |
+| What is stored in the browser? | only the chosen theme, one word |
+| Secrets in the repository | a pattern search of the tracked files found none |
+| Vulnerable packages | `dotnet list package --vulnerable --include-transitive` and `npm audit`: none reported on 2026-12-05 |
+| The JDK comparison test | compiles and runs only programs written in this repository, and only when switched on |
 | Server side | there is none |
-
-## Code review notes
-
-- Recursion over student input is bounded by the nesting limit; `int` arithmetic is checked.
-- The engine has no dependency on the interface, and a test keeps it so.
-- Minor, left as is: input for a `double` also accepts `1.` and `.5`, slightly wider than the
-  design text.
-- The exact input formats are not written in the language specification.
 
 ## Residual risks and limits
 
-- Memory is bounded indirectly, by counting steps and text, not measured while running.
-- Execution shares the browser's one thread with the interface, so each operation must stay
-  bounded.
+- Memory is bounded indirectly, by counting steps, calls and text, not measured while running.
+- Execution shares the browser's one thread with the interface. A program written to put several
+  hundred operations on one line can make stepping slow and can freeze the page for seconds,
+  or longer in a browser, during an exercise check. There is no way to cancel a check.
+- The memory panel draws every variable of every waiting call; a program made to declare
+  thousands would make it slow. The list of notes under a calculation is not cut either.
 - A meta tag cannot set `frame-ancestors`; a host should send that header.
 - A static host needs a fallback to `index.html` and should make the browser revalidate
   `blazor.webassembly.js` and `dotnet.js`.
+
+## Earlier review (Milestone 12, before the move to Java)
+
+Four findings, all fixed then and still covered by tests: **Reset** was disabled after stepping
+back to the start; very long tokens were copied whole into messages; long names widened the page
+on a narrow screen; and the history had a limit on steps but not on size. For the last, a loop
+creating long texts reached about 368 MB on desktop .NET, and a run may now store at most
+1,000,000 characters of text (error `CL4010`).

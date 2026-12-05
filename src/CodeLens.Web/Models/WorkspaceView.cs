@@ -32,6 +32,9 @@ public sealed record WorkspaceView
 
     public IReadOnlyList<ArrayView> Arrays { get; init; } = [];
 
+    /// <summary>Arrays in use that are not in <see cref="Arrays"/> because there are too many to draw.</summary>
+    public int HiddenArrays { get; init; }
+
     /// <summary>The String objects in use.</summary>
     public IReadOnlyList<TextObjectView> Texts { get; init; } = [];
 

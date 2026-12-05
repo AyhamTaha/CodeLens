@@ -13,14 +13,35 @@ public sealed class DemoScriptTests(PublishedSite site)
 {
     private static readonly LocatorAssertionsToContainTextOptions Patient = new() { Timeout = 30_000 };
 
+    /// <summary>The answer typed during scene 6, as the script prints it.</summary>
+    private const string EvenOrOdd = """
+        import java.util.Scanner;
+
+        public class Main {
+            public static void main(String[] args) {
+                Scanner input = new Scanner(System.in);
+                System.out.println("Enter a number:");
+                int n = input.nextInt();
+                if (n % 2 == 0) {
+                    System.out.println("even");
+                } else {
+                    System.out.println("odd");
+                }
+            }
+        }
+        """;
+
     [BrowserFact]
     public async Task Demo_AllScenes_ShowWhatTheScriptSays()
     {
         await using var demo = await WorkspacePage.OpenAsync(site);
 
         await StepThroughTheSearch(demo);
+        await WatchTheCallStack(demo);
+        await ShareAnArray(demo);
         await FindARuntimeError(demo);
         await AskAndAnswer(demo);
+        await CheckAnExercise(demo);
         await ReportMistakesBeforeRunning(demo);
         await StayWithinLimits(demo);
         await ShowTextAsText(demo);
@@ -41,6 +62,54 @@ public sealed class DemoScriptTests(PublishedSite site)
 
         await demo.Button("Previous").ClickAsync();
         await Expect(demo.Variable("largest").Locator(".value")).ToHaveTextAsync("12");
+    }
+
+    private static async Task WatchTheCallStack(WorkspacePage demo)
+    {
+        await LoadAsync(demo, "A method that calls itself");
+        var frames = demo.Page.Locator(".stack .frame");
+
+        await demo.NextAsync(8);
+        await Expect(frames).ToHaveCountAsync(5);
+        await Expect(demo.Explanation).ToContainTextAsync("called factorial(n = 1)");
+
+        await demo.NextAsync(2);
+        await Expect(demo.Explanation).ToContainTextAsync("returned 1 from factorial");
+        await Expect(frames).ToHaveCountAsync(4);
+
+        await demo.NextAsync(3);
+        await Expect(demo.Explanation).ToContainTextAsync("returned 24 from factorial");
+        await Expect(frames).ToHaveCountAsync(0);
+    }
+
+    private static async Task ShareAnArray(WorkspacePage demo)
+    {
+        await LoadAsync(demo, "Two names, one array");
+
+        await demo.NextAsync(4);
+        await Expect(demo.Explanation).ToContainTextAsync("changed b[0] from 1 to 10. a refers to the same array.");
+
+        await demo.NextAsync(2);
+        await Expect(demo.Explanation)
+            .ToContainTextAsync("changed values[0] from 10 to 11. main: a and main: b refer to the same array.");
+
+        await demo.NextAsync(8);
+        await Expect(demo.Output).ToContainTextAsync("false");
+        await Expect(demo.Page.Locator(".calculations"))
+            .ToContainTextAsync("These are two arrays, whatever their elements.");
+    }
+
+    private static async Task CheckAnExercise(WorkspacePage demo)
+    {
+        await LoadAsync(demo, "Even or odd");
+        var results = demo.Page.Locator(".check-results");
+
+        await demo.Button("Check my solution").ClickAsync();
+        await Expect(results).ToContainTextAsync("0 of 4 checks passed.", Patient);
+
+        await demo.WriteAsync(EvenOrOdd);
+        await demo.Button("Check my solution").ClickAsync();
+        await Expect(results).ToContainTextAsync("All 4 checks passed.", Patient);
     }
 
     private static async Task FindARuntimeError(WorkspacePage demo)

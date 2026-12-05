@@ -36,6 +36,14 @@
         </ol>
     }
 
+    @if (HiddenArrays > 0)
+    {
+        <p class="muted">
+            @HiddenArrays more @(HiddenArrays == 1 ? "array is" : "arrays are") in use but not drawn: the panel
+            draws about @HeapViewBuilder.MaxDrawnElements elements at a time, starting with those the last step used.
+        </p>
+    }
+
     @if (Texts.Count > 0)
     {
         <h3>String objects</h3>
@@ -52,6 +60,8 @@
     private const int MaxUsersNamed = 8;
 
     [Parameter, EditorRequired] public IReadOnlyList<ArrayView> Arrays { get; set; } = [];
+
+    [Parameter] public int HiddenArrays { get; set; }
 
     [Parameter] public IReadOnlyList<TextObjectView> Texts { get; set; } = [];
 

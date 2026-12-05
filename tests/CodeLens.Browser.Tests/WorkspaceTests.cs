@@ -69,6 +69,35 @@ public sealed class WorkspaceTests(PublishedSite site)
     }
 
     [BrowserFact]
+    public async Task Run_ARecursionKeepingManyArrays_DrawsOnlySomeOfThem()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.WriteAsync("""
+            public class Main {
+                public static void main(String[] args) {
+                    fill(20);
+                    System.out.println("done");
+                }
+                static void fill(int n) {
+                    int[] a = new int[100];
+                    if (n > 0) {
+                        fill(n - 1);
+                    }
+                }
+            }
+            """);
+        await workspace.Page.GetByLabel("Speed").SelectOptionAsync("Fast");
+
+        await workspace.Button("Run").ClickAsync();
+
+        // Seen while the calls are deepest; the run then returns and the arrays are let go.
+        await Expect(workspace.Page.GetByText("more arrays are in use but not drawn"))
+            .ToBeVisibleAsync(new() { Timeout = 60_000 });
+        await Expect(workspace.Output).ToContainTextAsync("done", new() { Timeout = 60_000 });
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
     public async Task Previous_AfterAChange_RestoresMemory()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);

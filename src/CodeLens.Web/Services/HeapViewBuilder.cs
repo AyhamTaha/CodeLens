@@ -13,12 +13,35 @@ public static class HeapViewBuilder
     private const int MaxTextLength = 60;
 
     /// <summary>
-    /// The arrays some variable refers to, or that are on their way into or out of a method. One that
-    /// nothing refers to any more is left out; Java would free its memory.
+    /// How many elements are drawn at once. A recursion that makes arrays can keep hundreds of
+    /// thousands alive within the limits, and drawing them all would freeze the page.
+    /// </summary>
+    public const int MaxDrawnElements = 600;
+
+    /// <summary>A short array still takes room for its heading.</summary>
+    private const int MinArrayCost = 10;
+
+    /// <summary>
+    /// The arrays to draw, of those some variable refers to or that are on their way into or out of a
+    /// method. One that nothing refers to any more is left out; Java would free its memory.
     /// </summary>
     public static IReadOnlyList<ArrayView> ArraysOf(ExecutionState state)
     {
         var users = Users(state);
+        return Drawn(state, Reached(state, users))
+            .Select(number => View(number, users.GetValueOrDefault(number) ?? [], state))
+            .ToList();
+    }
+
+    /// <summary>How many arrays are in use but left out of <see cref="ArraysOf"/> to keep the page quick.</summary>
+    public static int HiddenArraysOf(ExecutionState state)
+    {
+        var reached = Reached(state, Users(state));
+        return reached.Count - Drawn(state, reached).Count;
+    }
+
+    private static SortedSet<int> Reached(ExecutionState state, Dictionary<int, List<string>> users)
+    {
         var reached = new SortedSet<int>(users.Keys);
 
         var passing = state.Known.Concat(state.Callers.SelectMany(frame => frame.Known)).Select(part => part.Value)
@@ -28,7 +51,31 @@ public static class HeapViewBuilder
             reached.Add(reference.Object);
         }
 
-        return reached.Select(number => View(number, users.GetValueOrDefault(number) ?? [], state)).ToList();
+        return reached;
+    }
+
+    /// <summary>The arrays the last step used come first, so what it did can be seen; then the oldest.</summary>
+    private static SortedSet<int> Drawn(ExecutionState state, SortedSet<int> reached)
+    {
+        var used = state.Reads.Select(read => read.Object).ToHashSet();
+        if (state.Change?.Object is { } changed)
+        {
+            used.Add(changed);
+        }
+
+        var drawn = new SortedSet<int>();
+        var room = MaxDrawnElements;
+        foreach (var number in reached.OrderByDescending(used.Contains))
+        {
+            var cost = Math.Max(state.Heap[number - 1].Elements.Count, MinArrayCost);
+            if (cost <= room)
+            {
+                drawn.Add(number);
+                room -= cost;
+            }
+        }
+
+        return drawn;
     }
 
     /// <summary>Which variables refer to each array, main first.</summary>
@@ -75,12 +122,12 @@ public static class HeapViewBuilder
             Note(value, name);
         }
 
-        foreach (var array in ArraysOf(state))
+        foreach (var number in Drawn(state, Reached(state, Users(state))))
         {
-            var elements = state.Heap[int.Parse(array.Label.AsSpan(1), CultureInfo.InvariantCulture) - 1].Elements;
+            var elements = state.Heap[number - 1].Elements;
             for (var i = 0; i < elements.Count; i++)
             {
-                Note(elements[i], WorkspaceViewBuilder.TargetOf(array.Label, i));
+                Note(elements[i], WorkspaceViewBuilder.TargetOf(LabelOf(number), i));
             }
         }
 
@@ -100,6 +147,8 @@ public static class HeapViewBuilder
             .SelectMany(scope => scope.Variables)
             .Select(variable => (alone ? variable.Name : $"{frame.Method}: {variable.Name}", variable.Value)));
     }
+
+    private static string LabelOf(int number) => string.Create(CultureInfo.InvariantCulture, $"#{number}");
 
     private static void Add<TKey>(Dictionary<TKey, List<string>> users, TKey key, string name) where TKey : notnull
     {
@@ -123,7 +172,7 @@ public static class HeapViewBuilder
                 PreviousValue: ValueFormatter.FormatElement(written.OldValue!))
             : new ArrayCellView(ValueFormatter.FormatElement(element), WasRead: read.Contains(index)));
 
-        return new ArrayView(string.Create(CultureInfo.InvariantCulture, $"#{number}"),
+        return new ArrayView(LabelOf(number),
             new TypeSymbol(array.ElementType).ToString(), users, cells.ToList());
     }
 }

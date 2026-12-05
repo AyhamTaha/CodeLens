@@ -85,7 +85,8 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
   compares with a JDK compiles only programs written in this repository.
 - Resource limits ([JAVA_SPECIFICATION.md §7](JAVA_SPECIFICATION.md)) bound time and memory:
   steps, the size of each value, output, and the text stored over a whole run, because the
-  history keeps every state ([review, F4](academic/REVIEW.md)).
+  history keeps every state ([review](academic/REVIEW.md)). The heap panel has its own bound: it
+  draws about 600 elements at a time.
 - Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`
   must never be used with student data.
 - The only thing CodeLens keeps in the browser is the chosen theme (`localStorage`, one word).

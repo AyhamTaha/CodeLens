@@ -37,6 +37,8 @@ values that just changed. Everything else stays quiet.
 The left column says what happened and shows the code that did it; the right column shows what
 the program holds now. Below 900px the right column moves under the left one, in the same order.
 
+The heap draws about 600 elements at a time and says how many arrays are not drawn.
+
 ## 4. Component hierarchy
 
 ```

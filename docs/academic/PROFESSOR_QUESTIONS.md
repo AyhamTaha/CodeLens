@@ -1,22 +1,29 @@
 # Likely questions, with answers
 
-> **Not yet rewritten for Java.** This describes the version before the move to Java (commit
-> `f93df9f`). It is rewritten in stage J7 of the [plan](../JAVA_PLAN.md).
-
 ## Design
 
-**Why write an interpreter instead of running real C#?**
-Running C# would need a compiler in the browser or on a server, would execute arbitrary code,
-and could not easily stop after each step with the memory visible. Our own interpreter gives
-exact control of every step and can do nothing we did not write. The price is a small language.
+**Why write an interpreter instead of running real Java?**
+Running Java would need a Java compiler and virtual machine on a server or in the browser, would
+execute arbitrary code, and could not easily stop after each step with the memory visible. Our own
+interpreter gives exact control of every step and can do nothing we did not write. The price is
+that only a subset of Java works.
+
+**Why is it written in C# if it teaches Java?**
+The language a tool is written in and the language it interprets are separate. CodeLens reads Java
+as text with its own parser.
+
+**How do you know it behaves like Java?**
+A developer test runs programs written in this project with a real JDK 21 and with CodeLens and
+compares the output, and checks that Java also refuses what CodeLens refuses for a Java rule. It
+covers the programs we wrote, not every possible program.
 
 **Is this a compiler or an interpreter?**
 Both stages exist. The compiler turns the syntax tree into our own instruction list; the
-interpreter executes that list. Nothing becomes machine code or .NET code.
+interpreter executes that list. Nothing becomes machine code, bytecode or .NET code.
 
 **Why compile before interpreting?**
-Where the program is becomes one number, the instruction pointer. Pausing, replaying and waiting
-for input then need no suspended recursive calls.
+Where the program is becomes one number, the instruction pointer. Pausing, replaying, waiting for
+input and calling methods then need no suspended recursive calls.
 
 **Why Blazor WebAssembly?**
 The application is C#, student code stays in the student's browser, stepping needs no network,
@@ -24,28 +31,38 @@ and the result is static files. The cost is a larger first download.
 
 ## Language concepts
 
-**What kind of typing does the language have?**
-Static and strong: every variable has a declared type, checked before running. The one implicit
-conversion is `int` to `double`.
+**What kind of typing is it?**
+Static and strong: every variable has a declared type, checked before running. Java's implicit
+widenings are allowed (`char` to `int` to `double`); narrowing needs a cast, except for a constant
+that fits and in compound assignments.
 
 **How is operator precedence implemented?**
 One parsing method per level, lowest first; each calls the next tighter level. Equal levels
 associate to the left in a loop.
 
-**What are the scope rules?**
-A block opens a scope. A name is visible from its declaration to the end of its block. A name
-that is already visible cannot be declared again (no shadowing). A `for` header has its own
-scope around the body.
-
 **What is `a || b` when `a` is true and `b` divides by zero?**
 `true`. The right side is not evaluated (short circuit).
 
-**What does `7 / 2` give?**
-3, because both are `int`. `7 / 2.0` gives 3.5.
+**What do `7 / 2`, `2147483647 + 1` and `1.0 / 0` give?**
+3; -2147483648, because `int` wraps around; `Infinity`. As in Java.
 
-**What about overflow?**
-It is an error. `int` arithmetic is done in 64 bits and checked; a `double` result that is not
-finite is refused.
+**What is definite assignment?**
+Java refuses a read of a variable that might not have a value. `FlowAnalyzer` carries the set of
+surely assigned variables along every path and intersects the sets where paths join.
+
+**What happens on a method call?**
+The arguments are evaluated, a frame with the caller's position and variables is pushed, and the
+method starts with its own parameters. On return the frame is popped and the caller's line is
+finished with the returned value.
+
+**Is passing an array "by reference"?**
+Java passes the reference by value. The method gets a copy of the reference to the same array, so
+it can change elements, but assigning a new array to its parameter does not change the caller's
+variable.
+
+**Why is `"Sa" + "m" == "Sam"` true, but not with a variable?**
+`==` compares objects. Text joined from constants is worked out when compiling and shares the
+constant's object; text joined while running is a new object. `equals` compares characters.
 
 ## Data structures and complexity
 
@@ -54,21 +71,26 @@ All states are stored; Previous moves a cursor, O(1). States are immutable and s
 parts, so a step stores little more than what changed. There are at most 5,000 steps.
 
 **Is a limit on steps enough to limit memory?**
-No, and the final review showed it: a loop creating long texts reached about 368 MB on desktop
-.NET. Now the characters stored by all steps are added up and limited to 1,000,000; the same
-kind of program stops at about 2 MB.
+No, and a review showed it: with the earlier version, a loop creating long texts reached about
+368 MB on desktop .NET. Now the characters stored by all steps are added up and limited to
+1,000,000.
 
 **Which data structure holds variables?**
 A list of scopes; each has an immutable list (declaration order) and an immutable dictionary
 (name to position). Lookup walks from the innermost scope, O(depth).
 
-**Which algorithms are worth naming?**
-Recursive descent parsing, backpatching of jumps, a stack of symbol tables, Levenshtein edit
-distance by dynamic programming (O(a x b) time, O(b) memory), tree-walking evaluation.
+**Where are the call stack and the heap?**
+Both are immutable lists inside the state. A variable of an array type holds the array's number in
+the heap.
 
-**What is the complexity of compiling a program?**
-Linear in its length for lexing, parsing and code generation; type checking multiplies by the
-scope depth, which is limited to a constant.
+**What limits recursion?**
+At most 100 waiting calls; then `StackOverflowError`. The interpreter itself never recurses for a
+Java call.
+
+**Which algorithms are worth naming?**
+Recursive descent parsing, backpatching of jumps, a stack of symbol tables, data-flow analysis
+with set intersection, Levenshtein edit distance by dynamic programming (O(a x b) time, O(b)
+memory), tree-walking evaluation.
 
 ## Safety
 
@@ -77,28 +99,34 @@ A limit of 5,000 steps. Every loop passes through a test instruction, which is a
 so no loop can spin silently. Run also waits between steps.
 
 **Can a student run harmful code?**
-The language cannot name a file, a network address or a .NET type. The interpreter executes only
-our instructions. Output is shown as text, and a content security policy forbids inline script.
+The accepted subset cannot name a file, a network address or a .NET type. The interpreter executes
+only our instructions. Output is shown as text, and a content security policy forbids inline
+script.
 
 **Is it completely secure?**
-No such claim. Steps, array length, text length, output and stored text are limited, but memory
-itself is not measured while running, and there has been no independent audit. A student's
-program runs only in that student's own tab.
+No such claim. Steps, array length, text length, output, stored text and call depth are limited,
+but memory and time are not measured while running, and there has been no independent audit. A
+student's program runs only in that student's own tab.
 
 ## Process and testing
 
 **How do you know it works?**
-Automated tests at three levels, written mostly before the code for the engine; the counts are
-in [TESTING_SUMMARY.md](TESTING_SUMMARY.md). Documents such as the error catalogue and the
-traces are produced from real runs and fail the tests when they go out of date.
+Automated tests at three levels, written mostly before the code for the engine; the counts are in
+[TESTING_SUMMARY.md](TESTING_SUMMARY.md). The error catalogue and the traces are produced from
+real runs and fail the tests when they go out of date.
 
-**Did the tests find anything?**
-Yes. The final review found that Reset was disabled after stepping back to the start, that very
-long text could flood a message or widen a phone screen, and that the history had no limit on
-size. All four are fixed.
+**Did the tests and reviews find anything?**
+Yes. For example: the history had no limit on size; a recursion that made many arrays would have
+drawn hundreds of thousands of cells; looking up values after a call took quadratic time. Each is
+described in [REVIEW.md](REVIEW.md).
+
+**Why did the project change from an invented language to Java?**
+Students of the first programming course write Java, so what they step through should be Java.
+The pipeline kept its shape; the rules of the language were changed.
 
 **What would you do next?**
-Functions with a call stack, because that is the largest concept the language leaves out.
+Classes and objects, which is the largest idea the subset leaves out, and exercises that follow
+the real course topics.
 
 **Did you use AI?**
 Answer truthfully and according to your course rules: the project was developed with an AI

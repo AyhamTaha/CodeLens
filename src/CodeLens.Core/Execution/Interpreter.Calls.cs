@@ -62,11 +62,12 @@ public sealed partial class Interpreter
             scope = scope.Declare(new Variable(parameter.Name, parameter.Type, value));
         }
 
-        // Values taken in earlier steps of the same instruction are still needed.
+        // Values taken in earlier steps of the same instruction are still needed. The step takes
+        // them again, so only the ones not yet known are added.
         var known = state.Known;
         foreach (var part in log.Taken)
         {
-            if (!known.Any(old => ReferenceEquals(old.Node, part.Node)))
+            if (log.Known?.ContainsKey(part.Node) != true)
             {
                 known = known.Add(part);
             }

@@ -40,7 +40,7 @@
     <div class="column">
         <InputPanel Request="View.Input" History="View.InputHistory" LeftOnLine="@View.LeftOnLine" OnSubmit="Controller.SubmitInputAsync" />
         <MemoryPanel Scopes="View.Scopes" RunningMethod="@View.RunningMethod" Waiting="View.Waiting" />
-        <HeapPanel Arrays="View.Arrays" Texts="View.Texts" />
+        <HeapPanel Arrays="View.Arrays" HiddenArrays="View.HiddenArrays" Texts="View.Texts" />
         <OutputConsole Output="@View.Output" Announce="!Controller.CanPause" />
     </div>
 </div>

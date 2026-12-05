@@ -3,6 +3,7 @@ using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Tests.Java;
+using CodeLens.Web.Models;
 using CodeLens.Web.Services;
 
 namespace CodeLens.Web.Tests.Academic;
@@ -65,6 +66,41 @@ public sealed class ExecutionTraceTests
             }
             """, Inputs: ["", "4 5"]),
 
+        new("A method that calls itself",
+            "Each call has its own n. The caller waits, and its line is finished after the call returns.",
+            """
+            public class Main {
+                static int factorial(int n) {
+                    if (n <= 1) {
+                        return 1;
+                    }
+                    return n * factorial(n - 1);
+                }
+
+                public static void main(String[] args) {
+                    int result = factorial(3);
+                    System.out.println(result);
+                }
+            }
+            """),
+
+        new("Two names, one array",
+            "Assigning an array variable, or passing it to a method, copies the reference and not the elements.",
+            """
+            public class Main {
+                static void addOne(int[] values) {
+                    values[0]++;
+                }
+
+                public static void main(String[] args) {
+                    int[] a = { 1, 2 };
+                    int[] b = a;
+                    addOne(b);
+                    System.out.println(a[0]);
+                }
+            }
+            """),
+
         new("A runtime error",
             "The failing step changes nothing, so Previous shows the moment before it.",
             """
@@ -100,8 +136,8 @@ public sealed class ExecutionTraceTests
         var text = new StringBuilder();
         text.Append("# Execution traces\n\n");
         text.Append("Written by `ExecutionTraceTests` from real runs; do not edit it by hand. The \"What happened\"\n");
-        text.Append("column is the sentence the application shows. Memory is shown after the step: the variables,\n");
-        text.Append("then each array in the heap that they refer to by its number.\n");
+        text.Append("column is the sentence the application shows. Memory is shown after the step: the variables\n");
+        text.Append("(by method while a call is being run), then each array in the heap, by its number.\n");
 
         for (var number = 0; number < Traces.Length; number++)
         {
@@ -182,14 +218,28 @@ public sealed class ExecutionTraceTests
     private static void AppendRow(StringBuilder text, ExecutionState state, string before = "")
     {
         var view = WorkspaceViewBuilder.Build(state, [], isRunning: false);
-        var memory = string.Join(", ", view.Scopes
-            .SelectMany(scope => scope.Variables)
-            .Select(variable => $"{variable.Name} = {variable.Value ?? "unassigned"}")
-            .Concat(view.Arrays.Select(array =>
-                $"{array.Label} = {{ {string.Join(", ", array.Cells.Select(cell => cell.Value))} }}")));
+        // With calls, each method's variables follow its name, the running method first.
+        var frames = view.RunningMethod is null
+            ? [Variables(view.Scopes)]
+            : view.Waiting
+                .Select(frame => InFrame($"{frame.Method} (waiting)", frame.Scopes))
+                .Prepend(InFrame(view.RunningMethod, view.Scopes));
+        var arrays = view.Arrays.Select(array =>
+            $"{array.Label} = {{ {string.Join(", ", array.Cells.Select(cell => cell.Value))} }}");
+        var memory = string.Join("; ", frames.Append(string.Join(", ", arrays)).Where(part => part.Length > 0));
         var output = state.OutputText.TrimEnd('\n').Replace("\n", " / ");
 
         text.Append($"| {state.StepCount} | {Cell(before + view.Explanation)} | {Cell(memory)} | {Cell(output)} |\n");
+    }
+
+    private static string Variables(IEnumerable<ScopeView> scopes) => string.Join(", ", scopes
+        .SelectMany(scope => scope.Variables)
+        .Select(variable => $"{variable.Name} = {variable.Value ?? "unassigned"}"));
+
+    private static string InFrame(string method, IEnumerable<ScopeView> scopes)
+    {
+        var variables = Variables(scopes);
+        return $"{method}: {(variables.Length == 0 ? "no variables" : variables)}";
     }
 
     private static string Cell(string text) => text.Replace("|", "\\|");

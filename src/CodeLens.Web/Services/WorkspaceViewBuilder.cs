@@ -41,6 +41,7 @@ public static class WorkspaceViewBuilder
             RunningMethod = state.Callers.IsEmpty ? null : state.Method!.Name,
             Waiting = WaitingOf(state),
             Arrays = HeapViewBuilder.ArraysOf(state),
+            HiddenArrays = HeapViewBuilder.HiddenArraysOf(state),
             Texts = HeapViewBuilder.TextsOf(state),
             Input = RequestOf(state),
             InputHistory = state.Inputs

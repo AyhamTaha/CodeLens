@@ -1,5 +1,8 @@
 # Project Plan
 
+> The original plan of 2026-12-02, kept for history. The project then moved to Java:
+> see [JAVA_PLAN.md](JAVA_PLAN.md) and [PROGRESS.md](PROGRESS.md).
+
 ## 1. Goal
 
 CodeLens: a step-by-step visualizer for beginners, written in C# with Blazor WebAssembly.

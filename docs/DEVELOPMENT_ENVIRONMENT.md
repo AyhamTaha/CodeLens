@@ -56,7 +56,11 @@ Claude Docs and scheduled-tasks. Neither is required for CodeLens.
 `src/CodeLens.Web/wwwroot/js/THIRD-PARTY-NOTICES.txt`.
 
 `dotnet list package --vulnerable --include-transitive` reported no known vulnerable packages
-on the audit date, and none for `CodeLens.Web.Tests` after adding bUnit.
+on the audit date, and none for `CodeLens.Web.Tests` after adding bUnit. Both package checks
+were repeated on 2026-12-05 with the same result.
+
+For the move to Java, a JDK 21 already used for the comparison test compiles and runs only
+programs written in this repository.
 
 ## 5. Suggested, waiting for the student
 
