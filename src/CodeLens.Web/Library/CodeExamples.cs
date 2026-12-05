@@ -285,6 +285,96 @@ public static class CodeExamples
             """),
             ["6", "7.5", "9"], "Mark 1:\nMark 2:\nMark 3:\nAverage: 7.5\n"),
 
+        new("counting", "Arrays", "Counting with for-each",
+            "for (int mark : marks) gives mark a copy of each element in turn, without an index. The first " +
+            "loop adds the marks up. The average is only known after it, so counting the marks above the " +
+            "average needs a second loop.",
+            JavaTemplate.Program("""
+            int[] marks = { 72, 48, 90, 65, 33 };
+            int sum = 0;
+            for (int mark : marks) {
+                sum += mark;
+            }
+            double average = (double) sum / marks.length;
+
+            int above = 0;
+            for (int mark : marks) {
+                if (mark > average) {
+                    above++;
+                }
+            }
+            System.out.println("Average: " + average);
+            System.out.println("Above average: " + above);
+            """),
+            [], "Average: 61.6\nAbove average: 3\n"),
+
+        new("searching", "Arrays", "Searching one by one",
+            "A linear search compares the elements with the wanted value from index 0 on. position stays -1 " +
+            "until the value is found, and break stops the search there. Step through it again and type a " +
+            "number that is not in the array: every element is then compared.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] codes = { 14, 8, 23, 5, 42 };
+            System.out.println("Look for:");
+            int wanted = input.nextInt();
+            int position = -1;
+            for (int i = 0; i < codes.length; i++) {
+                if (codes[i] == wanted) {
+                    position = i;
+                    break;
+                }
+            }
+            if (position == -1) {
+                System.out.println("Not found");
+            } else {
+                System.out.println("Found at index " + position);
+            }
+            """),
+            ["23"], "Look for:\nFound at index 2\n"),
+
+        new("reversing", "Arrays", "Reversing in place",
+            "left and right start at the two ends, swap their elements and move towards the middle. A swap " +
+            "needs a third variable: without keep, the first assignment would lose a value. Watch the cells " +
+            "change in the Heap panel.",
+            JavaTemplate.Program("""
+            int[] a = { 1, 2, 3, 4, 5 };
+            int left = 0;
+            int right = a.length - 1;
+            while (left < right) {
+                int keep = a[left];
+                a[left] = a[right];
+                a[right] = keep;
+                left++;
+                right--;
+            }
+            for (int x : a) {
+                System.out.print(x + " ");
+            }
+            System.out.println();
+            """),
+            [], "5 4 3 2 1 \n"),
+
+        new("sorting", "Arrays", "Bubble sort",
+            "Each pass compares neighbours and swaps a pair that is in the wrong order, so the largest " +
+            "value left moves to the end. The next pass can stop one place earlier. Watch one large value " +
+            "travel to the right in the Heap panel.",
+            JavaTemplate.Program("""
+            int[] a = { 5, 2, 9, 1, 6 };
+            for (int pass = 0; pass < a.length - 1; pass++) {
+                for (int i = 0; i < a.length - 1 - pass; i++) {
+                    if (a[i] > a[i + 1]) {
+                        int keep = a[i];
+                        a[i] = a[i + 1];
+                        a[i + 1] = keep;
+                    }
+                }
+            }
+            for (int x : a) {
+                System.out.println(x);
+            }
+            """),
+            [], "1\n2\n5\n6\n9\n"),
+
         new("methods", "Methods", "Calling a method",
             "A call stops the current line, runs the method with its own variables, and comes back with the " +
             "returned value. In the Memory panel, the running method is on top of the call stack and the " +

@@ -356,7 +356,7 @@ arrays, challenges. Work is on branch `additions`.
 |---|---|
 | Saved code | **Done** (2026-12-05) |
 | for-each | **Done** (2026-12-05) |
-| Array examples and exercises | not started |
+| Array examples and exercises | **Done** (2026-12-05) |
 | Two-dimensional arrays | not started |
 | Challenges | not started |
 
@@ -379,6 +379,17 @@ Verified: `dotnet build CodeLens.slnx` 0 warnings, 0 errors. `dotnet test CodeLe
 skipped (JDK comparison). With `CODELENS_JDK_TESTS=1` the comparison with JDK 21, now with
 for-each programs, passed: 2 of 2. A method-returned array was stepped through in the browser.
 Engine and interface tests were written first and seen to fail.
+
+Array examples and exercises: four new examples (counting with for-each, linear search, reversing
+in place, bubble sort) and four checked exercises (count the passing marks, find a value, reverse an
+array in a method, sort). Content only; the engine is unchanged. For each exercise one common mistake
+is tested to fail the check. The check compares output only, so it cannot tell how a result was
+reached (for example, whether `reverse` really changed the array or `main` printed it backwards).
+
+Verified: `dotnet build CodeLens.slnx` 0 warnings, 0 errors. `dotnet test CodeLens.slnx` with
+`CODELENS_BROWSER_TESTS=1`: 1128 engine, 378 interface and 18 browser tests passed, 0 failed, 2
+skipped (JDK comparison). With `CODELENS_JDK_TESTS=1` the comparison, which includes every new
+program and test case, passed: 2 of 2, about nine minutes.
 
 ### J7: final
 

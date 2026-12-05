@@ -70,6 +70,35 @@ public sealed class LibraryTests
             topics);
     }
 
+    [Fact]
+    public void Examples_OfArrays_IncludeCountingSearchingReversingAndSorting() =>
+        Assert.Equal(
+            ["largest", "average", "counting", "searching", "reversing", "sorting"],
+            CodeExamples.All.Where(example => example.Topic == "Arrays").Select(example => example.Id));
+
+    [Fact]
+    public void Exercises_OfArrays_IncludeCountingSearchingReversingAndSorting() =>
+        Assert.Equal(
+            ["smallest", "backwards", "count-passing", "find-position", "reverse-array", "sort-five"],
+            Exercises.All.Where(exercise => exercise.Topic == "Arrays").Select(exercise => exercise.Id));
+
+    /// <summary>The usual wrong turns of each task must be caught, or the check teaches nothing.</summary>
+    [Theory]
+    [InlineData("count-passing", "marks[i] >= 60", "marks[i] > 60")]
+    [InlineData("find-position", "break;", "")]
+    [InlineData("reverse-array", "i < values.length / 2", "i < values.length")]
+    [InlineData("sort-five", "pass < a.length - 1", "pass < 1")]
+    public void Exercise_ACommonMistake_DoesNotPass(string id, string right, string wrong)
+    {
+        var exercise = ExerciseById(id);
+        Assert.Contains(right, exercise.Solution);
+
+        var report = Check(exercise.Solution.Replace(right, wrong), exercise);
+
+        Assert.Empty(report.CompileErrors);
+        Assert.False(report.Passed);
+    }
+
     [Theory]
     [MemberData(nameof(ExampleIds))]
     public void Example_DoesWhatItPromises(string id)

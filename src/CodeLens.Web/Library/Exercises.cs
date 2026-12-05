@@ -132,6 +132,166 @@ public static class Exercises
             ["1", "2", "3"], "3\n2\n1\n",
             [Case("8\n7\n7\n", "7", "7", "8"), Case("5\n0\n-1\n", "-1", "0", "5")]),
 
+        new("count-passing", "Arrays", "Count the passing marks",
+            "The program reads five marks into an array. Print how many of them are 60 or more.",
+            "Start a counter at 0 and add 1 for each mark that passes. 60 itself passes.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] marks = new int[5];
+            for (int i = 0; i < marks.length; i++) {
+                marks[i] = input.nextInt();
+            }
+            int passed = 0;
+            // Count the marks that are 60 or more.
+            System.out.println(passed);
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] marks = new int[5];
+            for (int i = 0; i < marks.length; i++) {
+                marks[i] = input.nextInt();
+            }
+            int passed = 0;
+            for (int i = 0; i < marks.length; i++) {
+                if (marks[i] >= 60) {
+                    passed++;
+                }
+            }
+            System.out.println(passed);
+            """),
+            ["70", "45", "60", "30", "95"], "3\n",
+            [
+                Case("0\n", "1", "2", "3", "4", "5"),
+                Case("5\n", "60", "61", "100", "80", "75"),
+                Case("2\n", "59", "60", "0", "61", "59")
+            ]),
+
+        new("find-position", "Arrays", "Find a value",
+            "The program reads five numbers into an array, then one more. Print the index where that last " +
+            "number first appears in the array, or -1 if it is not there.",
+            "Let position start at -1. When an element matches, keep its index and stop looking.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] a = new int[5];
+            for (int i = 0; i < a.length; i++) {
+                a[i] = input.nextInt();
+            }
+            int wanted = input.nextInt();
+            int position = -1;
+            // Look for wanted in the array.
+            System.out.println(position);
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] a = new int[5];
+            for (int i = 0; i < a.length; i++) {
+                a[i] = input.nextInt();
+            }
+            int wanted = input.nextInt();
+            int position = -1;
+            for (int i = 0; i < a.length; i++) {
+                if (a[i] == wanted) {
+                    position = i;
+                    break;
+                }
+            }
+            System.out.println(position);
+            """),
+            ["4", "9", "7", "9", "2", "9"], "1\n",
+            [
+                Case("4\n", "4", "9", "7", "9", "2", "2"),
+                Case("-1\n", "1", "2", "3", "4", "5", "8"),
+                Case("0\n", "6", "1", "1", "1", "1", "6")
+            ]),
+
+        new("reverse-array", "Arrays", "Reverse an array",
+            "The program reads five numbers into an array. Finish the method reverse so that it puts the " +
+            "elements of that same array in the opposite order.",
+            "Swap the first element with the last, the second with the one before the last, and stop at " +
+            "the middle. A swap needs a third variable.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] numbers = new int[5];
+            for (int i = 0; i < numbers.length; i++) {
+                numbers[i] = input.nextInt();
+            }
+            reverse(numbers);
+            for (int x : numbers) {
+                System.out.println(x);
+            }
+            """, """
+            static void reverse(int[] values) {
+                // Put the elements in the opposite order.
+            }
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] numbers = new int[5];
+            for (int i = 0; i < numbers.length; i++) {
+                numbers[i] = input.nextInt();
+            }
+            reverse(numbers);
+            for (int x : numbers) {
+                System.out.println(x);
+            }
+            """, """
+            static void reverse(int[] values) {
+                for (int i = 0; i < values.length / 2; i++) {
+                    int other = values.length - 1 - i;
+                    int keep = values[i];
+                    values[i] = values[other];
+                    values[other] = keep;
+                }
+            }
+            """),
+            ["1", "2", "3", "4", "5"], "5\n4\n3\n2\n1\n",
+            [
+                Case("0\n0\n1\n9\n9\n", "9", "9", "1", "0", "0"),
+                Case("2\n7\n3\n7\n-1\n", "-1", "7", "3", "7", "2")
+            ]),
+
+        new("sort-five", "Arrays", "Sort from small to large",
+            "The program reads five numbers into an array. Put them in order, smallest first, before they " +
+            "are printed.",
+            "Compare each element with its neighbour and swap them if they are in the wrong order. One " +
+            "pass over the array is not enough.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] a = new int[5];
+            for (int i = 0; i < a.length; i++) {
+                a[i] = input.nextInt();
+            }
+            // Sort the array.
+            for (int x : a) {
+                System.out.println(x);
+            }
+            """),
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int[] a = new int[5];
+            for (int i = 0; i < a.length; i++) {
+                a[i] = input.nextInt();
+            }
+            for (int pass = 0; pass < a.length - 1; pass++) {
+                for (int i = 0; i < a.length - 1 - pass; i++) {
+                    if (a[i] > a[i + 1]) {
+                        int keep = a[i];
+                        a[i] = a[i + 1];
+                        a[i + 1] = keep;
+                    }
+                }
+            }
+            for (int x : a) {
+                System.out.println(x);
+            }
+            """),
+            ["5", "2", "9", "1", "6"], "1\n2\n5\n6\n9\n",
+            [
+                Case("5\n6\n7\n8\n9\n", "9", "8", "7", "6", "5"),
+                Case("-7\n-1\n0\n3\n3\n", "3", "-1", "3", "0", "-7"),
+                Case("1\n2\n3\n4\n5\n", "1", "2", "3", "4", "5")
+            ]),
+
         new("larger", "Methods", "Write a method",
             "The program reads two numbers. Finish the method larger so that it returns the bigger one.",
             "Compare a with b, and use return in both cases.",
