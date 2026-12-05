@@ -17,13 +17,13 @@ public sealed partial class Interpreter
 
         if (instruction.Length is not null)
         {
-            var result = Evaluate(state, instruction.Length, reads);
+            var result = Evaluate(program, state, instruction.Length, reads);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
             }
 
-            length = ((IntValue)result.Value!).Number;
+            length = result.Value!.AsWholeNumber();
         }
 
         // Checked before anything is allocated.
@@ -49,7 +49,7 @@ public sealed partial class Interpreter
         {
             foreach (var expression in instruction.Elements)
             {
-                var result = Evaluate(state, expression, reads);
+                var result = Evaluate(program, state, expression, reads);
                 if (result.Error is not null)
                 {
                     return Fault(state, instruction, result.Error);
@@ -71,19 +71,19 @@ public sealed partial class Interpreter
     private ExecutionState AssignElement(CompiledProgram program, ExecutionState state,
         AssignElementInstruction instruction, List<ElementRead> reads)
     {
-        var position = Evaluate(state, instruction.Index, reads);
+        var position = Evaluate(program, state, instruction.Index, reads);
         if (position.Error is not null)
         {
             return Fault(state, instruction, position.Error);
         }
 
-        var result = Evaluate(state, instruction.Value, reads);
+        var result = Evaluate(program, state, instruction.Value, reads);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
         }
 
-        var index = ((IntValue)position.Value!).Number;
+        var index = position.Value!.AsWholeNumber();
         if (CheckIndex(state, instruction, instruction.Name, index, instruction.TargetSpan) is { } fault)
         {
             return fault;

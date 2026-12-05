@@ -14,9 +14,9 @@ public sealed partial class Compiler
 {
     private readonly List<Instruction> _instructions = [];
 
-    private Compiler()
-    {
-    }
+    private readonly SemanticInfo _info;
+
+    private Compiler(SemanticInfo info) => _info = info;
 
     public static CompileResult Compile(string source, ExecutionLimits? limits = null)
     {
@@ -26,13 +26,17 @@ public sealed partial class Compiler
             return new CompileResult(null, checkedProgram.Diagnostics);
         }
 
-        var compiler = new Compiler();
+        var compiler = new Compiler(checkedProgram.Info);
         foreach (var statement in checkedProgram.Program.Statements)
         {
             compiler.Lower(statement);
         }
 
-        return new CompileResult(new CompiledProgram([.. compiler._instructions]), checkedProgram.Diagnostics);
+        var program = new CompiledProgram([.. compiler._instructions])
+        {
+            ConditionalTypes = checkedProgram.Info.ConditionalTypes
+        };
+        return new CompileResult(program, checkedProgram.Diagnostics);
     }
 
     private void Lower(Statement statement)
@@ -47,6 +51,13 @@ public sealed partial class Compiler
             case AssignmentStatement { Value: InputSource input } assignment:
                 Emit(new ReadInputInstruction(assignment.Target.Name, input.Method, null,
                     assignment.Target.Index, assignment.Target.Span, assignment.Span));
+                break;
+            case DiscardInputStatement discard:
+                Emit(new ReadInputInstruction(null, discard.Input.Method, null, null, discard.Input.Span,
+                    discard.Span));
+                break;
+            case CloseScannerStatement close:
+                Emit(new CloseScannerInstruction(close.Scanner, close.Span));
                 break;
             case DeclarationStatement { Type.IsArray: true } array:
                 LowerArrayDeclaration(array);
@@ -77,6 +88,9 @@ public sealed partial class Compiler
                 break;
             case DoWhileStatement loop:
                 LowerDoWhile(loop);
+                break;
+            case SwitchStatement choice:
+                LowerSwitch(choice);
                 break;
             case ScannerStatement scanner:
                 Emit(new CreateScannerInstruction(scanner.Name, scanner.Span));

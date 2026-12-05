@@ -12,13 +12,15 @@ import {
 import { tags } from "@lezer/highlight";
 
 // Word lists mirror docs/JAVA_SPECIFICATION.md. Used for colouring only.
-const types = new Set(["int", "double", "boolean", "String", "Scanner"]);
+const types = new Set(["int", "double", "boolean", "char", "String", "Scanner"]);
 const keywords = new Set([
-    "if", "else", "for", "while", "do", "break", "continue", "true", "false", "new",
-    "final", "public", "static", "class", "void", "import"
+    "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "true", "false",
+    "new", "final", "public", "static", "class", "void", "import"
 ]);
 const builtins = new Set([
-    "System", "println", "print", "nextInt", "nextDouble", "nextBoolean", "next", "nextLine"
+    "System", "println", "print", "nextInt", "nextDouble", "nextBoolean", "next", "nextLine", "close",
+    "Math", "abs", "max", "min", "pow", "sqrt", "round", "length", "charAt", "equals", "equalsIgnoreCase",
+    "substring", "indexOf", "toUpperCase", "toLowerCase"
 ]);
 
 const codeLensLanguage = StreamLanguage.define({
@@ -44,7 +46,8 @@ const codeLensLanguage = StreamLanguage.define({
             return "comment";
         }
         if (stream.match(/^"(?:[^"\\]|\\.)*"?/)) return "string";
-        if (stream.match(/^\d+(?:\.\d+)?/)) return "number";
+        if (stream.match(/^'(?:[^'\\]|\\.)*'?/)) return "string";
+        if (stream.match(/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/)) return "number";
         const word = stream.match(/^[A-Za-z_]\w*/);
         if (word) {
             if (types.has(word[0])) return "typeName";

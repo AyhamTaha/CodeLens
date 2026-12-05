@@ -11,8 +11,9 @@ public static class ProgramChecker
         var parsed = Parser.Parse(source, limits);
 
         // A tree with missing statements would produce misleading messages, so stop at syntax errors.
-        var diagnostics = parsed.HasErrors ? parsed.Diagnostics : SemanticAnalyzer.Analyze(parsed.Program);
+        var info = new SemanticInfo();
+        var diagnostics = parsed.HasErrors ? parsed.Diagnostics : SemanticAnalyzer.Analyze(parsed.Program, info);
 
-        return new CheckResult(parsed.Program, diagnostics);
+        return new CheckResult(parsed.Program, diagnostics) { Info = info };
     }
 }

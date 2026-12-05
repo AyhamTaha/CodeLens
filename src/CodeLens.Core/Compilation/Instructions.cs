@@ -30,15 +30,19 @@ public sealed record AssignElementInstruction(
     : Instruction(Span);
 
 /// <summary>Waits for the user, then stores what was sent.</summary>
+/// <param name="Name">Null when the text is thrown away, as by input.nextLine(); on its own.</param>
 /// <param name="DeclaredType">Set when the line declares the variable.</param>
 /// <param name="Index">Set when the value goes into one array element.</param>
 /// <param name="TargetSpan">The name or "a[i]" part, used to report an index outside the array.</param>
 public sealed record ReadInputInstruction(
-    string Name, ScannerMethod Method, TypeSymbol? DeclaredType, Expression? Index, SourceSpan TargetSpan,
+    string? Name, ScannerMethod Method, TypeSymbol? DeclaredType, Expression? Index, SourceSpan TargetSpan,
     SourceSpan Span) : Instruction(Span);
 
 /// <summary>Scanner name = new Scanner(System.in);</summary>
 public sealed record CreateScannerInstruction(string Name, SourceSpan Span) : Instruction(Span);
+
+/// <summary>input.close();</summary>
+public sealed record CloseScannerInstruction(string Name, SourceSpan Span) : Instruction(Span);
 
 /// <param name="Value">Null when println() only ends the line.</param>
 public sealed record OutputInstruction(Expression? Value, bool AppendsNewLine, SourceSpan Span) : Instruction(Span);
@@ -48,7 +52,20 @@ public sealed record OutputInstruction(Expression? Value, bool AppendsNewLine, S
 public sealed record BranchInstruction(ControlKind Kind, Expression? Condition, int FalseTarget, SourceSpan Span)
     : Instruction(Span);
 
-/// <summary>break or continue: closes the blocks inside the loop, then jumps.</summary>
+/// <summary>Compares the value of a switch with its cases and continues at the one that matches.</summary>
+/// <param name="NoMatchTarget">Where to go when no case matches and there is no default.</param>
+public sealed record SwitchInstruction(
+    Expression Selector, ImmutableArray<SwitchCase> Cases, int NoMatchTarget, SourceSpan Span) : Instruction(Span);
+
+/// <param name="Value">Null for default.</param>
+/// <param name="Label">The label as it reads in an explanation, such as "case 2".</param>
+/// <param name="Declared">Variables declared above this label, which exist here without a value.</param>
+public sealed record SwitchCase(Value? Value, string Label, int Target, ImmutableArray<Variable> Declared);
+
+/// <summary>Running on from one section of a switch into the next, because no break stopped it.</summary>
+public sealed record FallThroughInstruction(string Label, SourceSpan Span) : Instruction(Span);
+
+/// <summary>break or continue: closes the blocks inside the loop or switch, then jumps.</summary>
 public sealed record LoopControlInstruction(ControlKind Kind, int ScopesToExit, int Target, SourceSpan Span)
     : Instruction(Span);
 

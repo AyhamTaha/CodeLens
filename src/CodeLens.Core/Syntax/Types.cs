@@ -7,7 +7,11 @@ public enum ScalarType
     Int,
     Double,
     Bool,
-    String
+    String,
+    Char,
+
+    /// <summary>What Math.round of a double gives. It cannot be written in a declaration.</summary>
+    Long
 }
 
 /// <summary>A type as written in a declaration, for example "int" or "double[]".</summary>

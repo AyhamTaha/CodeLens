@@ -62,6 +62,12 @@ public sealed record ExecutionState
     /// <summary>The name of the Scanner the last step created, or null.</summary>
     public string? CreatedScanner { get; init; }
 
+    /// <summary>True after input.close(). Reading again stops the program, as in Java.</summary>
+    public bool ScannerClosed { get; init; }
+
+    /// <summary>The name of the Scanner the last step closed, or null.</summary>
+    public string? ClosedScanner { get; init; }
+
     public Diagnostic? Error { get; init; }
 
     public string OutputText => string.Concat(Output);

@@ -37,6 +37,10 @@ public static class DiagnosticCodes
     public const string NotInitialized = "CL3010";
     public const string Unreachable = "CL3011";
     public const string ScannerMisuse = "CL3012";
+    public const string MethodMisuse = "CL3013";
+    public const string SwitchSelector = "CL3014";
+    public const string DuplicateCase = "CL3015";
+    public const string CaseNotConstant = "CL3016";
 
     public const string DivisionByZero = "CL4002";
     public const string IndexOutOfRange = "CL4004";
@@ -47,4 +51,7 @@ public static class DiagnosticCodes
     public const string InputMismatch = "CL4009";
     public const string TooMuchStoredText = "CL4010";
     public const string InputNotAccepted = "CL4011";
+    public const string ScannerClosed = "CL4012";
+    public const string NullText = "CL4013";
+    public const string TextIndexOutOfRange = "CL4014";
 }

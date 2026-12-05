@@ -44,7 +44,8 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             Written = null,
             Control = null,
             Received = null,
-            CreatedScanner = null
+            CreatedScanner = null,
+            ClosedScanner = null
         };
         var instruction = program.Instructions[ready.InstructionPointer];
 
@@ -66,8 +67,13 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             ReadInputInstruction read => RequestInput(program, ready, read, reads),
             CreateScannerInstruction scanner => MoveTo(program, ready with { CreatedScanner = scanner.Name }, scanner,
                 ready.InstructionPointer + 1),
+            CloseScannerInstruction close => CloseScanner(program, ready, close),
             OutputInstruction output => Write(program, ready, output, reads),
             BranchInstruction branch => Branch(program, ready, branch, reads),
+            SwitchInstruction choice => Switch(program, ready, choice, reads),
+            FallThroughInstruction fall => MoveTo(program,
+                ready with { Control = new ControlOutcome(ControlKind.FallThrough, null) { Label = fall.Label } },
+                fall, ready.InstructionPointer + 1),
             LoopControlInstruction control => LeaveBlocks(program, ready, control),
             _ => throw new InvalidOperationException($"Unknown instruction {instruction.GetType().Name}.")
         };
@@ -161,8 +167,9 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             Error = error
         };
 
-    private EvaluationResult Evaluate(ExecutionState state, Expression expression, List<ElementRead> reads) =>
-        _evaluator.Evaluate(expression, name => state.Find(name)?.Value, reads);
+    private EvaluationResult Evaluate(CompiledProgram program, ExecutionState state, Expression expression,
+        List<ElementRead> reads) =>
+        _evaluator.Evaluate(expression, name => state.Find(name)?.Value, reads, program.ConditionalTypes);
 
     private ExecutionState Declare(CompiledProgram program, ExecutionState state, DeclareInstruction instruction,
         List<ElementRead> reads)
@@ -170,7 +177,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         Value? value = null;
         if (instruction.Initializer is not null)
         {
-            var result = Evaluate(state, instruction.Initializer, reads);
+            var result = Evaluate(program, state, instruction.Initializer, reads);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -224,7 +231,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     private ExecutionState Assign(CompiledProgram program, ExecutionState state, AssignInstruction instruction,
         List<ElementRead> reads)
     {
-        var result = Evaluate(state, instruction.Value, reads);
+        var result = Evaluate(program, state, instruction.Value, reads);
         if (result.Error is not null)
         {
             return Fault(state, instruction, result.Error);
@@ -240,7 +247,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         var shown = string.Empty;
         if (instruction.Value is not null)
         {
-            var result = Evaluate(state, instruction.Value, reads);
+            var result = Evaluate(program, state, instruction.Value, reads);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -274,7 +281,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         bool? value = null;
         if (instruction.Condition is not null)
         {
-            var result = Evaluate(state, instruction.Condition, reads);
+            var result = Evaluate(program, state, instruction.Condition, reads);
             if (result.Error is not null)
             {
                 return Fault(state, instruction, result.Error);
@@ -286,6 +293,41 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         var decided = state with { Control = new ControlOutcome(instruction.Kind, value) };
         var target = value == false ? instruction.FalseTarget : state.InstructionPointer + 1;
         return MoveTo(program, decided, instruction, target);
+    }
+
+    private ExecutionState Switch(CompiledProgram program, ExecutionState state, SwitchInstruction instruction,
+        List<ElementRead> reads)
+    {
+        var result = Evaluate(program, state, instruction.Selector, reads);
+        if (result.Error is not null)
+        {
+            return Fault(state, instruction, result.Error);
+        }
+
+        var value = result.Value!;
+        if (value is NullValue)
+        {
+            return Fault(state, instruction, new Diagnostic(DiagnosticCodes.NullText,
+                "NullPointerException: the String of this switch is null.", instruction.Span,
+                "Give the element a value before you use it, for example \"\"."));
+        }
+
+        var chosen = instruction.Cases.FirstOrDefault(c => value.Equals(c.Value))
+            ?? instruction.Cases.FirstOrDefault(c => c.Value is null);
+
+        // Jumping past a declaration leaves the variable in the block, without a value.
+        var scopes = state.Scopes;
+        foreach (var variable in chosen?.Declared ?? [])
+        {
+            scopes = scopes.SetItem(scopes.Count - 1, scopes[^1].Declare(variable));
+        }
+
+        var decided = state with
+        {
+            Scopes = scopes,
+            Control = new ControlOutcome(ControlKind.Switch, null) { Label = chosen?.Label, Selector = value }
+        };
+        return MoveTo(program, decided, instruction, chosen?.Target ?? instruction.NoMatchTarget);
     }
 
     private static ExecutionState LeaveBlocks(CompiledProgram program, ExecutionState state,

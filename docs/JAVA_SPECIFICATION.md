@@ -1,6 +1,7 @@
 # CodeLens Java subset
 
-> **Approved on 2026-12-03. Stage 1 (section 2) is implemented.** Stages 2 and 3 are not yet.
+> **Approved on 2026-12-03. Stages 1 and 2 (sections 2 and 3) are implemented.** Stage 3 is not
+> yet. `input.nextLine();` and `input.close();` on their own lines were approved on 2026-12-05.
 > This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
 > the earlier teaching language and is kept for history.
 
@@ -41,13 +42,25 @@ public class Main {
 | Comments | `//` and `/* */` |
 
 As today: braces are required for bodies, and an input call must be the whole right-hand side
-(`int n = input.nextInt();`).
+(`int n = input.nextInt();`). The two calls that may stand on a line of their own are
+`input.nextLine();`, which reads the rest of the line and throws it away, and `input.close();`,
+after which reading throws `IllegalStateException`.
 
 ## 3. Stage 2: more of the basics
 
 `char`; casts `(int)`, `(double)`, `(char)`; `?:`; `switch` with `case`, `break`, `default`;
 `Math.abs`, `max`, `min`, `pow`, `sqrt`, `round`; `String` methods `length`, `charAt`, `equals`,
 `equalsIgnoreCase`, `substring`, `indexOf`, `toUpperCase`, `toLowerCase`.
+
+How they were implemented:
+
+- `switch` works on `int`, `char` and `String`; its body is one block, as in Java. `break` leaves
+  the switch and `continue` goes to the loop around it.
+- `Math.round` of a `double` gives a `long`, as in Java. `long` cannot be declared; such a value
+  can be printed, used in arithmetic, stored in a `double`, or cast with `(int)`.
+- `indexOf` takes a `char` or a `String`, with an optional start position; `substring` takes one
+  or two positions.
+- Numbers may be written with an exponent, such as `1e20`.
 
 ## 4. Stage 3: methods and references
 
@@ -70,6 +83,13 @@ Checked with JDK 21 on 2026-12-03.
 | `(int) -3.7`, `(int) 1e20` | `-3`, `2147483647` |
 | `'a' + 1`, `(char) ('a' + 1)` | `98`, `b` |
 | `"a" + 1 + 2`, `1 + 2 + "a"` | `a12`, `3a` |
+| `char c = 65;`, `int n = 65; char c = n;` | allowed for a constant; compile error for a variable |
+| `true ? 1 : 2.0`, `true ? 'a' : 0` | `1.0`, `a` |
+| `Math.round(-2.5)`, `Math.round(2.5)` | `-2`, `3` |
+| `int x = Math.round(2.5);` | compile error: possible lossy conversion from long to int |
+| `"abc".charAt(3)`, `"abc".substring(2, 1)` | `StringIndexOutOfBoundsException` |
+| a method call or `switch` on a `String` that is `null` | `NullPointerException` |
+| `input.nextLine();` after `input.close();` | `IllegalStateException: Scanner closed` |
 | index 3 of an array of 3 | `ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3` |
 | `nextInt` on `ten` | `InputMismatchException`; the program stops |
 | `nextLine` right after `nextInt` | returns the rest of that line, often empty |
@@ -93,7 +113,13 @@ arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characte
 |---|---|
 | stops at the limits above; arrays have 0 to 100 elements; a typed line has at most 1,000 characters | limited by memory |
 | bodies need braces; a block or `;` on its own is rejected | allowed |
-| an input call must be the whole right-hand side, so `input.nextLine();` and `input.close();` on their own are rejected | allowed |
+| an input call must be the whole right-hand side, so `input.next().charAt(0)` is rejected | allowed |
+| the only calls that may stand on their own are `input.nextLine();` and `input.close();`, neither of them in a `for` header | any call may |
+| both choices of `?:` must be of one kind: two numbers, two `boolean`s, two `char`s or two `String`s | unrelated values are allowed in some places |
+| `switch` uses `case value:` and `default:` only | also arrows and several values in one case |
+| `equals` and `equalsIgnoreCase` take a `String` | `equals` takes anything and may answer `false` |
+| casts are `(int)`, `(double)` and `(char)`; `long` cannot be declared | more casts and types |
+| `toUpperCase` and `toLowerCase` change one character at a time, apart from `ß` and `İ` | a few other rare letters depend on their neighbours or become several |
 | one Scanner, created from `System.in` | any number, from many sources |
 | `nextInt` and `nextDouble` reject digit grouping such as `1,000` | accepted, depending on the computer's region |
 | one variable per declaration | `int a, b;` is allowed |

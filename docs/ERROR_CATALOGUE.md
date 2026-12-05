@@ -14,13 +14,13 @@ int x = 2 ^ 2;
 - Message: '^' cannot be used here.
 - Suggestion: There is no power operator. Multiply instead, for example x * x.
 
-## CL1001: Pascal-style assignment
+## CL2006: Pascal-style assignment
 
 ```
 x := 1;
 ```
 
-- Message: ':' cannot be used here.
+- Message: ':=' is not a Java operator.
 - Suggestion: Use = to assign.
 
 ## CL1002: Missing closing quote
@@ -39,7 +39,7 @@ System.out.println("a\q");
 ```
 
 - Message: '\q' is not a known escape.
-- Suggestion: Use \n, \t, \" or \\.
+- Suggestion: Use \n, \t, \', \" or \\.
 
 ## CL1004: Unclosed comment
 
@@ -68,13 +68,13 @@ int aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa = 1;
 - Message: Names can be at most 64 characters long.
 - Suggestion: Use a shorter name.
 
-## CL1007: Single quotes
+## CL1007: Two characters in single quotes
 
 ```
-System.out.println('a');
+System.out.println('ab');
 ```
 
-- Message: Single characters (char) are not supported yet.
+- Message: Single quotes hold exactly one character.
 - Suggestion: Use double quotes to write text.
 
 ## CL1008: Program too long
@@ -302,7 +302,7 @@ var x = 1;
 ```
 
 - Message: 'var' is not supported in CodeLens.
-- Suggestion: Declare variables with int, double, boolean or String.
+- Suggestion: Declare variables with int, double, boolean, char or String.
 
 ## CL2006: Small-letter string
 
@@ -331,15 +331,33 @@ float f = 1.5;
 - Message: 'float' is not supported in CodeLens.
 - Suggestion: Use double for numbers with decimals.
 
-## CL1001: For-each loop
+## CL2006: For-each loop
 
 ```
 int[] a = { 1 };
 for (int x : a) { }
 ```
 
-- Message: ':' cannot be used here.
-- Suggestion: A for-each loop is not supported yet. Count with an index: for (int i = 0; i < a.length; i++).
+- Message: A for-each loop is not supported yet.
+- Suggestion: Count with an index: for (int i = 0; i < a.length; i++).
+
+## CL2006: Arrow in a switch
+
+```
+switch (1) { case 1 -> System.out.println(1); }
+```
+
+- Message: The arrow form of switch is not supported.
+- Suggestion: Write case 1: and end the case with break;
+
+## CL2003: case outside a switch
+
+```
+case 1: break;
+```
+
+- Message: 'case' only belongs inside a switch.
+- Suggestion: Put it between the braces of a switch.
 
 ## CL2006: Defining a function
 
@@ -414,16 +432,6 @@ System.out.printf("%d", 1);
 - Message: 'System.out.printf' is not supported.
 - Suggestion: To write, use System.out.println(value); or System.out.print(value);
 
-## CL2006: Length with parentheses
-
-```
-int[] a = { 1 };
-System.out.println(a.length());
-```
-
-- Message: The length of an array is not a method.
-- Suggestion: Write a.length without parentheses.
-
 ## CL2006: ToString
 
 ```
@@ -431,7 +439,7 @@ int x = 1;
 System.out.println(x.ToString());
 ```
 
-- Message: Only '.length' of an array is supported after a name.
+- Message: The method 'ToString' is not supported.
 - Suggestion: To turn a value into text, join it to text: "" + x
 
 ## CL2006: Commas in a for header
@@ -443,14 +451,14 @@ for (int i = 0, i < 3, i++) { }
 - Message: Declare one variable per statement.
 - Suggestion: Give each variable its own statement. The parts of a for header are separated by ;.
 
-## CL2006: Cast
+## CL2006: Cast to String
 
 ```
-int x = (int) 2.5;
+String s = (String) 5;
 ```
 
-- Message: Casts are not supported yet.
-- Suggestion: Casts come in a later stage. An int can be stored in a double directly.
+- Message: Only (int), (double) and (char) casts are supported.
+- Suggestion: To turn a value into text, join it to text: "" + value
 
 ## CL2006: Block on its own
 
@@ -603,6 +611,34 @@ String s = 5;
 - Message: An int cannot be stored in a String.
 - Suggestion: To turn a value into text, join it to text: "" + value
 
+## CL3003: Number into char
+
+```
+int n = 65;
+char c = n;
+```
+
+- Message: An int cannot be stored in a char.
+- Suggestion: Java will not turn a number into a char by itself. Write (char) before it.
+
+## CL3003: Double quotes for a char
+
+```
+char c = "a";
+```
+
+- Message: A String cannot be stored in a char.
+- Suggestion: A char is written with single quotes, for example 'a'.
+
+## CL3003: Casting a boolean
+
+```
+int x = (int) true;
+```
+
+- Message: A boolean cannot be cast to int.
+- Suggestion: Only numbers and characters can be cast.
+
 ## CL3003: Decimal into int
 
 ```
@@ -610,7 +646,7 @@ int x = 2.5;
 ```
 
 - Message: A double cannot be stored in an int.
-- Suggestion: Java will not drop the fraction by itself. Use a double variable.
+- Suggestion: Java will not drop the fraction by itself. Use a double variable, or cast with (int).
 
 ## CL3003: Number into boolean
 
@@ -721,7 +757,7 @@ if (s) { }
 ```
 
 - Message: A condition must be true or false, but this is a String.
-- Suggestion: A condition must be true or false. Comparing text comes in a later stage.
+- Suggestion: To compare text, use equals, for example: s.equals("yes")
 
 ## CL3006: break outside a loop
 
@@ -729,8 +765,98 @@ if (s) { }
 break;
 ```
 
-- Message: 'break' can only be used inside a loop.
-- Suggestion: Put it inside the braces of a for, while or do loop.
+- Message: 'break' can only be used inside a loop or a switch.
+- Suggestion: Put it inside the braces of a for, while, do or switch.
+
+## CL3014: switch on a boolean
+
+```
+switch (true) { }
+```
+
+- Message: A switch works with an int, a char or a String, not a boolean.
+- Suggestion: Use if and else for other kinds of conditions.
+
+## CL3013: A method with the wrong values
+
+```
+String s = "a";
+char c = s.charAt();
+```
+
+- Message: charAt() cannot be called with these values.
+- Suggestion: For example: s.charAt(0)
+
+## CL3013: Length of an array with parentheses
+
+```
+int[] a = { 1 };
+System.out.println(a.length());
+```
+
+- Message: The length of an array is not a method.
+- Suggestion: Write a.length without parentheses.
+
+## CL2006: An unknown method
+
+```
+String s = "a";
+int n = s.size();
+```
+
+- Message: The method 'size' is not supported.
+- Suggestion: Text has length, charAt, equals, equalsIgnoreCase, substring, indexOf, toUpperCase and toLowerCase.
+
+## CL2006: An unsupported Math method
+
+```
+double d = Math.floor(1.5);
+```
+
+- Message: 'Math.floor' is not supported.
+- Suggestion: Only Math.abs, max, min, pow, sqrt and round are supported.
+
+## CL2007: A calculation thrown away
+
+```
+Math.sqrt(4);
+```
+
+- Message: This line works out a value and then throws it away.
+- Suggestion: Store the result, for example: double r = Math.sqrt(x);
+
+## CL3003: A long from Math.round
+
+```
+int x = Math.round(2.5);
+```
+
+- Message: A long cannot be stored in an int.
+- Suggestion: Math.round gives a long, a larger kind of whole number. Write (int) before it.
+
+## CL3015: The same case twice
+
+```
+switch (1) {
+case 1: break;
+case 1: break;
+}
+```
+
+- Message: This case value is already used above.
+- Suggestion: Every case needs a different value.
+
+## CL3016: A case that is not constant
+
+```
+int n = 1;
+switch (1) {
+case n: break;
+}
+```
+
+- Message: A case needs a value that is known before the program runs.
+- Suggestion: Write a value such as 1 or 'a', or a final variable given such a value.
 
 ## CL3007: Printing a whole array
 
@@ -769,7 +895,7 @@ System.out.println(s.length);
 ```
 
 - Message: Only arrays have .length, and 's' is a String.
-- Suggestion: In Java text uses length(), which comes in a later stage.
+- Suggestion: The length of a String is a method: s.length()
 
 ## CL3009: Changing a final variable
 
@@ -922,3 +1048,35 @@ Typed: ``
 
 - Message: The line is empty, so Java keeps waiting.
 - Suggestion: Type a value, then send it.
+
+## CL4014: A position outside a text
+
+```
+String s = "abc";
+char c = s.charAt(3);
+```
+
+- Message: StringIndexOutOfBoundsException: Index 3 is outside text of length 3.
+- Suggestion: Valid indexes are 0 to 2.
+
+## CL4013: switch on a null String
+
+```
+String[] s = new String[1];
+switch (s[0]) {
+default: break;
+}
+```
+
+- Message: NullPointerException: the String of this switch is null.
+- Suggestion: Give the element a value before you use it, for example "".
+
+## CL4012: Reading after close
+
+```
+input.close();
+int n = input.nextInt();
+```
+
+- Message: IllegalStateException: Scanner closed.
+- Suggestion: Call close() only after the last time you read.

@@ -1,5 +1,27 @@
 namespace CodeLens.Core.Syntax;
 
+public enum MathMethod
+{
+    Abs,
+    Max,
+    Min,
+    Pow,
+    Sqrt,
+    Round
+}
+
+public enum StringMethod
+{
+    Length,
+    CharAt,
+    Equals,
+    EqualsIgnoreCase,
+    Substring,
+    IndexOf,
+    ToUpperCase,
+    ToLowerCase
+}
+
 public enum UnaryOperator
 {
     Negate,

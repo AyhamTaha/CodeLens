@@ -21,10 +21,11 @@ public static class GuideContent
 
         new("variables", "Variables and types",
             [
-                "The types are int (whole numbers), double (numbers with decimals), boolean (true or false) " +
-                "and String (text).",
+                "The types are int (whole numbers), double (numbers with decimals), boolean (true or false), " +
+                "char (one character, in single quotes) and String (text).",
                 "Declare a variable with its type. It must have a value on every path before it is read.",
-                "An int can be stored in a double. There are no other automatic conversions.",
+                "A char can be stored in an int or a double, and an int in a double. Other changes need a " +
+                "cast: (int), (double) or (char).",
                 "final makes a variable that cannot be changed.",
                 "Types are checked before the program runs."
             ],
@@ -44,7 +45,9 @@ public static class GuideContent
                 "throws an exception.",
                 "An int that grows past its largest value wraps around to the smallest.",
                 "Comparison: == != < <= > >=. Logic: && (and), || (or), ! (not).",
-                "+ joins text when either side is a String.",
+                "+ joins text when either side is a String. A char in arithmetic counts as its number.",
+                "condition ? first : second gives the first value when the condition is true, otherwise the " +
+                "second.",
                 "Shorthand: += -= *= /= %= ++ --. For now ++ and -- are whole statements, not parts of an " +
                 "expression."
             ],
@@ -54,6 +57,38 @@ public static class GuideContent
             a--;
             System.out.println(a / 2);
             System.out.println(a % 2 == 1 && a > 5);
+            """), []),
+
+        new("text", "Characters and text",
+            [
+                "A String has length(), charAt(i), substring(begin) and substring(begin, end), indexOf(x), " +
+                "toUpperCase(), toLowerCase(), equals(other) and equalsIgnoreCase(other).",
+                "Positions start at 0. substring stops just before end.",
+                "A String never changes: the methods give a new value, which you have to keep.",
+                "Compare text with equals. CodeLens refuses == between two Strings for now."
+            ],
+            JavaTemplate.Program("""
+            String name = "Sam";
+            char first = name.charAt(0);
+            System.out.println(first);
+            System.out.println(name.toUpperCase() + " " + name.indexOf('m'));
+            System.out.println(name.equals("Sam"));
+            """), []),
+
+        new("math", "Casts and Math",
+            [
+                "(int) drops the fraction. (double) a / b divides as decimals. (char) turns a number into " +
+                "a character.",
+                "Math has abs, max, min, pow, sqrt and round.",
+                "pow and sqrt give a double. round of a double gives a long, so write (int) Math.round(x) " +
+                "to keep it in an int."
+            ],
+            JavaTemplate.Program("""
+            double d = 7.8;
+            System.out.println((int) d);
+            System.out.println((int) Math.round(d));
+            System.out.println(Math.max(3, 9) + " " + Math.abs(-4));
+            System.out.println(Math.pow(2, 3));
             """), []),
 
         new("output", "Output",
@@ -76,6 +111,9 @@ public static class GuideContent
                 "input.nextLine() takes the rest of the line.",
                 "A reading call must be the whole right-hand side: int n = input.nextInt(); is allowed, " +
                 "input.nextInt() + 1 is not.",
+                "input.nextLine(); on its own line reads the rest of the line and throws it away. " +
+                "input.close(); ends reading.",
+                "There is no nextChar(). Read a word and take word.charAt(0).",
                 "As in Java, a word of the wrong kind stops the program with InputMismatchException."
             ],
             JavaTemplate.Program("""
@@ -88,7 +126,7 @@ public static class GuideContent
         new("decisions", "if and else",
             [
                 "The condition must be true or false.",
-                "CodeLens requires braces around every body."
+                "CodeLens requires braces around every body of if, else and loops."
             ],
             JavaTemplate.Program("""
             int n = -4;
@@ -101,12 +139,31 @@ public static class GuideContent
             }
             """), []),
 
+        new("switch", "switch",
+            [
+                "switch works with an int, a char or a String. Each case needs a different constant value.",
+                "Execution starts at the matching case and runs downwards until break, also into the cases " +
+                "below.",
+                "default is used when no case matches. The arrow form, case 1 ->, is not supported."
+            ],
+            JavaTemplate.Program("""
+            char grade = 'B';
+            switch (grade) {
+                case 'A':
+                case 'B':
+                    System.out.println("Good");
+                    break;
+                default:
+                    System.out.println("Keep going");
+            }
+            """), []),
+
         new("loops", "Loops",
             [
                 "while checks its condition, then runs its body, and repeats.",
                 "do { } while (condition); runs the body first, so it runs at least once.",
                 "for has a start, a condition and an update in its first line.",
-                "break leaves the loop. continue goes on to the next round.",
+                "break leaves the loop (inside a switch, only the switch). continue goes on to the next round.",
                 "A variable declared inside a block exists only inside that block."
             ],
             JavaTemplate.Program("""
@@ -128,7 +185,7 @@ public static class GuideContent
         new("arrays", "Arrays",
             [
                 "An array has one dimension and a fixed length, and is created where it is declared.",
-                "new int[3] starts with zeros (0.0, false or null for the other types).",
+                "new int[3] starts with zeros (0.0, false, the character number 0 or null for the other types).",
                 "Elements are numbered from 0 to length - 1. Any other index throws " +
                 "ArrayIndexOutOfBoundsException.",
                 "A whole array cannot yet be printed, compared or assigned to another variable."
@@ -146,8 +203,8 @@ public static class GuideContent
             [
                 "CodeLens runs the beginning of Java, not the whole language. It reads your program itself; it " +
                 "does not use a Java compiler.",
-                "Not yet: char, casts, ?:, switch, Math, String methods, comparing text, your own methods, " +
-                "objects, ArrayList, long, float, var, printf, two-dimensional arrays and exception handling.",
+                "Not yet: your own methods, == between Strings, objects, ArrayList, long, float, var, printf, " +
+                "two-dimensional arrays and exception handling.",
                 "Programs cannot reach files, the network or other programs."
             ],
             null, [])

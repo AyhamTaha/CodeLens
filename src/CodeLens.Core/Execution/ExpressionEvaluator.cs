@@ -1,5 +1,6 @@
 using System.Globalization;
 using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Semantics;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Execution;
@@ -8,16 +9,18 @@ namespace CodeLens.Core.Execution;
 /// Computes the value of an expression by walking its tree, O(nodes) apart from copying text.
 /// It changes nothing. The expression must already have passed the type checker.
 /// </summary>
-public sealed class ExpressionEvaluator(ExecutionLimits limits)
+public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
 {
     /// <param name="read">Returns the value of a declared variable, or null if it is unassigned.</param>
     /// <param name="elementsRead">If given, receives every array element whose value was used.</param>
+    /// <param name="conditionalTypes">The type each ?: gives; without it the chosen value is kept as it is.</param>
     public EvaluationResult Evaluate(Expression expression, Func<string, Value?> read,
-        ICollection<ElementRead>? elementsRead = null)
+        ICollection<ElementRead>? elementsRead = null,
+        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? conditionalTypes = null)
     {
         try
         {
-            return new EvaluationResult(Visit(expression, new Memory(read, elementsRead)), null);
+            return new EvaluationResult(Visit(expression, new Memory(read, elementsRead, conditionalTypes)), null);
         }
         catch (RuntimeFaultException fault)
         {
@@ -42,6 +45,11 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         DoubleLiteralExpression literal => new DoubleValue(literal.Value),
         BoolLiteralExpression literal => new BoolValue(literal.Value),
         StringLiteralExpression literal => new StringValue(literal.Value),
+        CharLiteralExpression literal => new CharValue(literal.Value),
+        CastExpression cast => Visit(cast.Operand, memory).ConvertTo(cast.Target),
+        ConditionalExpression choice => Choose(choice, memory),
+        MathCallExpression call => MathCall(call, memory),
+        StringCallExpression call => StringCall(call, memory),
         NameExpression name => Read(name.Name, name.Span, memory),
         LengthExpression length => new IntValue(ReadArray(length.ArrayName, length.Span, memory).Elements.Count),
         IndexExpression index => Element(index, memory),
@@ -60,7 +68,7 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
     private Value Element(IndexExpression expression, Memory memory)
     {
         var array = ReadArray(expression.ArrayName, expression.Span, memory);
-        var index = ((IntValue)Visit(expression.Index, memory)).Number;
+        var index = Visit(expression.Index, memory).AsWholeNumber();
         var length = array.Elements.Count;
 
         if (index < 0 || index >= length)
@@ -73,10 +81,25 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         return array.Elements[index];
     }
 
+    /// <summary>Only the chosen side is evaluated.</summary>
+    private Value Choose(ConditionalExpression expression, Memory memory)
+    {
+        var chosen = ((BoolValue)Visit(expression.Condition, memory)).Truth
+            ? expression.WhenTrue
+            : expression.WhenFalse;
+        var value = Visit(chosen, memory);
+
+        // The type of the whole expression, so that `true ? 1 : 2.0` gives 1.0.
+        return memory.ConditionalTypes is { } types && types.TryGetValue(expression, out var type)
+            ? value.ConvertTo(type.Scalar)
+            : value;
+    }
+
     private static Value Unary(UnaryExpression expression, Value operand) => (expression.Operator, operand) switch
     {
         (UnaryOperator.Not, BoolValue value) => new BoolValue(!value.Truth),
-        (UnaryOperator.Negate, IntValue value) => new IntValue(unchecked(-value.Number)),
+        (UnaryOperator.Negate, IntValue or CharValue) => new IntValue(unchecked(-operand.AsWholeNumber())),
+        (UnaryOperator.Negate, LongValue value) => new LongValue(unchecked(-value.Number)),
         (UnaryOperator.Negate, DoubleValue value) => new DoubleValue(-value.Number),
         _ => throw new InvalidOperationException($"{expression.Operator} cannot apply to {operand.Type}.")
     };
@@ -98,45 +121,82 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         {
             BinaryOperator.Equal => new BoolValue(AreEqual(left, right)),
             BinaryOperator.NotEqual => new BoolValue(!AreEqual(left, right)),
-            BinaryOperator.Less => new BoolValue(ToDouble(left) < ToDouble(right)),
-            BinaryOperator.LessOrEqual => new BoolValue(ToDouble(left) <= ToDouble(right)),
-            BinaryOperator.Greater => new BoolValue(ToDouble(left) > ToDouble(right)),
-            BinaryOperator.GreaterOrEqual => new BoolValue(ToDouble(left) >= ToDouble(right)),
-            BinaryOperator.Add when left is StringValue || right is StringValue =>
-                Concatenate(left, right, expression.Span),
-            _ => left is IntValue a && right is IntValue b
-                ? IntArithmetic(expression.Operator, a.Number, b.Number, expression.Span)
-                : DoubleArithmetic(expression.Operator, ToDouble(left), ToDouble(right))
+            BinaryOperator.Less or BinaryOperator.LessOrEqual or BinaryOperator.Greater or
+                BinaryOperator.GreaterOrEqual => new BoolValue(InOrder(expression.Operator, left, right)),
+            // A String element that was never filled is null, and joins as the word "null".
+            BinaryOperator.Add when IsText(left) || IsText(right) => Concatenate(left, right, expression.Span),
+            _ when left is DoubleValue || right is DoubleValue =>
+                DoubleArithmetic(expression.Operator, ToDouble(left), ToDouble(right)),
+            _ when left is LongValue || right is LongValue =>
+                LongArithmetic(expression.Operator, ToLong(left), ToLong(right), expression.Span),
+            _ => IntArithmetic(expression.Operator, left.AsWholeNumber(), right.AsWholeNumber(), expression.Span)
         };
     }
 
-    private static bool IsNumber(Value value) => value is IntValue or DoubleValue;
+    private static bool IsText(Value value) => value is StringValue or NullValue;
+
+    private static bool IsNumber(Value value) => value is IntValue or DoubleValue or CharValue or LongValue;
+
+    private static long ToLong(Value value) => value is LongValue number ? number.Number : value.AsWholeNumber();
+
+    /// <summary>Whole numbers are compared exactly; with a double on either side, as doubles.</summary>
+    private static bool InOrder(BinaryOperator op, Value left, Value right)
+    {
+        if (left is DoubleValue || right is DoubleValue)
+        {
+            var (a, b) = (ToDouble(left), ToDouble(right));
+            return op switch
+            {
+                BinaryOperator.Less => a < b,
+                BinaryOperator.LessOrEqual => a <= b,
+                BinaryOperator.Greater => a > b,
+                _ => a >= b
+            };
+        }
+
+        var order = ToLong(left).CompareTo(ToLong(right));
+        return op switch
+        {
+            BinaryOperator.Less => order < 0,
+            BinaryOperator.LessOrEqual => order <= 0,
+            BinaryOperator.Greater => order > 0,
+            _ => order >= 0
+        };
+    }
 
     private static double ToDouble(Value value) => value switch
     {
         IntValue number => number.Number,
         DoubleValue number => number.Number,
+        CharValue character => character.Character,
+        LongValue number => number.Number,
         _ => throw new InvalidOperationException($"{value.Type} is not a number.")
     };
 
     private static bool AreEqual(Value left, Value right) =>
-        IsNumber(left) && IsNumber(right) ? ToDouble(left) == ToDouble(right) : left.Equals(right);
+        !IsNumber(left) || !IsNumber(right) ? left.Equals(right)
+        : left is DoubleValue || right is DoubleValue ? ToDouble(left) == ToDouble(right)
+        : ToLong(left) == ToLong(right);
 
     private StringValue Concatenate(Value left, Value right, SourceSpan span)
     {
         var first = left.ToText();
         var second = right.ToText();
 
-        if (first.Length + second.Length > limits.MaxStringLength)
-        {
-            throw Fault(DiagnosticCodes.TextTooLong,
-                string.Create(CultureInfo.InvariantCulture,
-                    $"This text would be longer than {limits.MaxStringLength:N0} characters."), span,
-                "Check whether a loop keeps adding to the same text.");
-        }
-
-        return new StringValue(first + second);
+        // Checked before the two are joined, so that nothing too long is ever built.
+        return first.Length + second.Length > limits.MaxStringLength
+            ? throw TooLong(span)
+            : new StringValue(first + second);
     }
+
+    private StringValue Bounded(string text, SourceSpan span) =>
+        text.Length > limits.MaxStringLength ? throw TooLong(span) : new StringValue(text);
+
+    private RuntimeFaultException TooLong(SourceSpan span) =>
+        Fault(DiagnosticCodes.TextTooLong,
+            string.Create(CultureInfo.InvariantCulture,
+                $"This text would be longer than {limits.MaxStringLength:N0} characters."), span,
+            "Check whether a loop keeps adding to the same text.");
 
     /// <summary>
     /// Java's int arithmetic: 32 bits that wrap around without any error. Only dividing by zero fails.
@@ -172,11 +232,33 @@ public sealed class ExpressionEvaluator(ExecutionLimits limits)
         _ => throw new InvalidOperationException($"{op} is not arithmetic.")
     });
 
+    /// <summary>64-bit arithmetic, which wraps around as int arithmetic does.</summary>
+    private static LongValue LongArithmetic(BinaryOperator op, long left, long right, SourceSpan span)
+    {
+        if (right == 0 && op is BinaryOperator.Divide or BinaryOperator.Remainder)
+        {
+            throw Fault(DiagnosticCodes.DivisionByZero, "ArithmeticException: a whole number cannot be divided by zero.",
+                span, "Check that the divisor is not zero before dividing.");
+        }
+
+        return new LongValue(unchecked(op switch
+        {
+            BinaryOperator.Add => left + right,
+            BinaryOperator.Subtract => left - right,
+            BinaryOperator.Multiply => left * right,
+            BinaryOperator.Divide => right == -1 ? -left : left / right,
+            BinaryOperator.Remainder => right == -1 ? 0 : left % right,
+            _ => throw new InvalidOperationException($"{op} is not arithmetic.")
+        }));
+    }
+
     private static RuntimeFaultException Fault(string code, string message, SourceSpan span, string? suggestion = null) =>
         new(new Diagnostic(code, message, span, suggestion));
 
     /// <summary>What an evaluation may look at, and where it notes the elements it used.</summary>
-    private readonly record struct Memory(Func<string, Value?> Read, ICollection<ElementRead>? ElementsRead);
+    private readonly record struct Memory(
+        Func<string, Value?> Read, ICollection<ElementRead>? ElementsRead,
+        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? ConditionalTypes);
 
     /// <summary>Leaves a deeply nested evaluation. It never escapes <see cref="Evaluate"/>.</summary>
     private sealed class RuntimeFaultException(Diagnostic diagnostic) : Exception

@@ -144,9 +144,10 @@ public sealed partial class Parser
     }
 
     private static bool CanStartStatement(TokenKind kind) => kind is
-        TokenKind.Identifier or TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or
-        TokenKind.StringKeyword or TokenKind.IfKeyword or TokenKind.ForKeyword or TokenKind.WhileKeyword or
-        TokenKind.DoKeyword or TokenKind.BreakKeyword or TokenKind.ContinueKeyword or TokenKind.FinalKeyword;
+        TokenKind.Identifier or TokenKind.IntKeyword or TokenKind.CharKeyword or TokenKind.DoubleKeyword or
+        TokenKind.BooleanKeyword or TokenKind.StringKeyword or TokenKind.IfKeyword or TokenKind.ForKeyword or TokenKind.WhileKeyword or
+        TokenKind.DoKeyword or TokenKind.BreakKeyword or TokenKind.ContinueKeyword or TokenKind.FinalKeyword or
+        TokenKind.SwitchKeyword or TokenKind.CaseKeyword or TokenKind.DefaultKeyword;
 
     /// <summary>
     /// Skips the rest of a broken statement: up to its ';', past a block it opened, up to the

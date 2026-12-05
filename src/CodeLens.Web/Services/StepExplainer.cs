@@ -47,6 +47,16 @@ public static class StepExplainer
             return $"created the Scanner {scanner}. It reads the lines you type in the Input panel.";
         }
 
+        if (state.ClosedScanner is { } closed)
+        {
+            return $"closed the Scanner {closed}. Reading from it after this would stop the program.";
+        }
+
+        if (state.Received is { Variable: null } discarded)
+        {
+            return $"{DescribeReading(state, discarded)} and threw it away. Nothing was stored.";
+        }
+
         if (state.Written is { } written)
         {
             return DescribeOutput(written);
@@ -85,8 +95,10 @@ public static class StepExplainer
             ScannerMethod.Next => "a word",
             _ => "a line of text"
         };
-        var target = WorkspaceViewBuilder.TargetOf(pending.Variable, pending.Index);
-        var ask = $"Type {wanted} for {target} in the Input panel, then press Send.";
+        var ask = pending.Variable is { } variable
+            ? $"Type {wanted} for {WorkspaceViewBuilder.TargetOf(variable, pending.Index)} in the Input panel, " +
+                "then press Send."
+            : $"Type {wanted} in the Input panel, then press Send. It will be thrown away.";
 
         return pending.Rejection is { } rejection
             ? $"That input was not accepted: {rejection.Message} Line {line} is still waiting. {ask}"
@@ -136,8 +148,24 @@ public static class StepExplainer
         (ControlKind.DoWhile, false) => "checked the do-while condition: it is false, so the loop ends.",
         (ControlKind.Break, _) => "used break to leave the loop.",
         (ControlKind.Continue, _) => "used continue to skip the rest of this round.",
+        (ControlKind.Switch, _) => DescribeSwitch(control),
+        (ControlKind.SwitchBreak, _) => "used break to leave the switch.",
+        (ControlKind.FallThrough, _) =>
+            $"was reached without a break, so execution falls through into {control.Label}.",
         _ => throw new InvalidOperationException($"{control.Kind} cannot be described.")
     };
+
+    private static string DescribeSwitch(ControlOutcome control)
+    {
+        var value = ValueFormatter.Format(control.Selector!, MaxQuotedLength);
+        return control.Label switch
+        {
+            null => $"compared the switch value {value} with the cases: none matches and there is no default, " +
+                "so the switch is skipped.",
+            "default" => $"compared the switch value {value} with the cases: none matches, so it continues at default.",
+            var label => $"compared the switch value {value} with the cases and continues at {label}."
+        };
+    }
 
     private static string DescribeOutput(string written)
     {

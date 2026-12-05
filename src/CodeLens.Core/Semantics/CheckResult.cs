@@ -7,4 +7,6 @@ namespace CodeLens.Core.Semantics;
 public sealed record CheckResult(ProgramSyntax Program, IReadOnlyList<Diagnostic> Diagnostics)
 {
     public bool HasErrors => Diagnostics.Count > 0;
+
+    public SemanticInfo Info { get; init; } = new();
 }

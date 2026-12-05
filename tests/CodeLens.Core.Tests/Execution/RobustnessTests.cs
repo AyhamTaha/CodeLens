@@ -17,7 +17,13 @@ public sealed class RobustnessTests
         "x = input.nextInt();", "a[x] = input.nextInt();", "d = input.nextDouble();", "b = input.nextBoolean();", "s = input.nextLine();",
         "break;", "continue;", "int[] c = new int[x];", "if (x > 0) { x--; }", "while (x < 10) { x++; }",
         "while (b) { }", "for (int i = 0; i < a.length; i++) { System.out.println(a[i]); }", "for (;;) { break; }",
-        "for (int i = x; ; i++) { if (i > 5) { break; } }", "System.out.println(y);", "String t;", "foo();", "x = ;", "}", "{"
+        "for (int i = x; ; i++) { if (i > 5) { break; } }", "System.out.println(y);", "String t;", "foo();", "x = ;", "}", "{",
+        "char k = 'a';", "x = (int) (d * x);", "x = b ? x : s.length();", "s += (char) x;", "x = s.charAt(x);",
+        "s = s.substring(x);", "s = s.substring(x, a[0]);", "x = s.indexOf(s, x);", "s = s.toUpperCase() + s;",
+        "d = Math.pow(d, x);", "x = (int) Math.round(d / x);", "x += Math.round(1e30);", "x = Math.abs(x);",
+        "b = s.equals(s);", "switch (x) { case 1: x++; case 2: break; default: x--; }",
+        "switch (s) { case \"ab\": int z = 1; break; case \"b\": z = 2; }", "while (x < 9) { switch (x++) { case 5: continue; default: break; } }",
+        "input.nextLine();", "input.close();", "String[] w = new String[2]; x = w[x].length();", "case 3:", "x = a.length();"
     ];
 
     private static readonly string[] Inputs = ["1", "-3", "0", "99", "abc", "", "2147483647", "true", "2.5"];

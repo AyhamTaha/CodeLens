@@ -16,6 +16,7 @@ public sealed class Lexer(string source, ExecutionLimits limits)
     private static readonly Dictionary<string, TokenKind> Keywords = new(StringComparer.Ordinal)
     {
         ["int"] = TokenKind.IntKeyword,
+        ["char"] = TokenKind.CharKeyword,
         ["double"] = TokenKind.DoubleKeyword,
         ["boolean"] = TokenKind.BooleanKeyword,
         ["String"] = TokenKind.StringKeyword,
@@ -30,6 +31,9 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         ["false"] = TokenKind.FalseKeyword,
         ["new"] = TokenKind.NewKeyword,
         ["final"] = TokenKind.FinalKeyword,
+        ["switch"] = TokenKind.SwitchKeyword,
+        ["case"] = TokenKind.CaseKeyword,
+        ["default"] = TokenKind.DefaultKeyword,
         ["public"] = TokenKind.PublicKeyword,
         ["static"] = TokenKind.StaticKeyword,
         ["class"] = TokenKind.ClassKeyword,
@@ -239,6 +243,15 @@ public sealed class Lexer(string source, ExecutionLimits limits)
             }
         }
 
+        // 1e20 and 2.5E-3 are doubles, as Java also prints very large and very small ones.
+        if (!startsWithDot && !endsWithDot && Current is 'e' or 'E' &&
+            (char.IsAsciiDigit(Peek(1)) || (Peek(1) is '+' or '-' && char.IsAsciiDigit(Peek(2)))))
+        {
+            isDouble = true;
+            _position += 2;
+            SkipDigits();
+        }
+
         var hasLetters = IsNamePart(Current);
         while (IsNamePart(Current))
         {
@@ -267,6 +280,10 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         {
             AddBad(start, DiagnosticCodes.InvalidNumber, "This number is too large.", "Use a smaller number.");
         }
+        else if (isDouble && IsTooSmall(text))
+        {
+            AddBad(start, DiagnosticCodes.InvalidNumber, "This number is too small for a double.", "Write 0.0.");
+        }
         else
         {
             Add(isDouble ? TokenKind.DoubleLiteral : TokenKind.IntLiteral, start);
@@ -276,6 +293,11 @@ public sealed class Lexer(string source, ExecutionLimits limits)
     private static bool FitsNumberRange(string text, bool isDouble) => isDouble
         ? double.TryParse(text, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number)
         : long.TryParse(text, CultureInfo.InvariantCulture, out _);
+
+    /// <summary>True for a number such as 1e-999: not zero as written, but zero as a double.</summary>
+    private static bool IsTooSmall(string text) =>
+        double.Parse(text, CultureInfo.InvariantCulture) == 0 &&
+        text.TakeWhile(c => c is not ('e' or 'E')).Any(c => c is >= '1' and <= '9');
 
     private void SkipDigits()
     {
@@ -308,26 +330,14 @@ public sealed class Lexer(string source, ExecutionLimits limits)
                 break;
             }
 
-            char? replacement = escape switch
+            if (Escaped(escape) is { } replacement)
             {
-                'n' => '\n',
-                't' => '\t',
-                '"' => '"',
-                '\'' => '\'',
-                '\\' => '\\',
-                _ => null
-            };
-
-            if (replacement is null)
-            {
-                valid = false;
-                var span = new SourceSpan(_line, _position - _lineStart + 1, 2, _position);
-                _diagnostics.Report(DiagnosticCodes.UnknownEscape, $"'\\{escape}' is not a known escape.", span,
-                    "Use \\n, \\t, \\\" or \\\\.");
+                value.Append(replacement);
             }
             else
             {
-                value.Append(replacement.Value);
+                valid = false;
+                ReportUnknownEscape(escape);
             }
 
             _position += 2;
@@ -353,22 +363,78 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         _tokens.Add(new Token(valid ? TokenKind.StringLiteral : TokenKind.Bad, value.ToString(), SpanFrom(start)));
     }
 
+    private static char? Escaped(char escape) => escape switch
+    {
+        'n' => '\n',
+        't' => '\t',
+        '"' => '"',
+        '\'' => '\'',
+        '\\' => '\\',
+        _ => null
+    };
+
+    /// <summary>Reports the two characters of an escape that starts at the current position.</summary>
+    private void ReportUnknownEscape(char escape)
+    {
+        var span = new SourceSpan(_line, _position - _lineStart + 1, 2, _position);
+        _diagnostics.Report(DiagnosticCodes.UnknownEscape, $"'\\{escape}' is not a known escape.", span,
+            "Use \\n, \\t, \\', \\\" or \\\\.");
+    }
+
     private void ReadCharacterLiteral()
     {
         var start = _position;
         _position++;
+        var count = 0;
+        var value = '\0';
+        var valid = true;
+
         while (!AtEnd && !IsLineBreak(Current) && Current != '\'')
         {
-            _position++;
+            count++;
+            if (Current != '\\' || _position + 1 >= source.Length || IsLineBreak(Peek(1)))
+            {
+                value = Current;
+                _position++;
+                continue;
+            }
+
+            if (Escaped(Peek(1)) is { } replacement)
+            {
+                value = replacement;
+            }
+            else
+            {
+                valid = false;
+                ReportUnknownEscape(Peek(1));
+            }
+
+            _position += 2;
         }
 
-        if (Current == '\'')
+        if (Current != '\'')
         {
-            _position++;
+            AddBad(start, DiagnosticCodes.CharacterLiteral, "This character is missing its closing quote.",
+                "Add ' after the character.");
+            return;
         }
 
-        AddBad(start, DiagnosticCodes.CharacterLiteral, "Single characters (char) are not supported yet.",
-            "Use double quotes to write text.");
+        _position++;
+
+        if (count == 0)
+        {
+            AddBad(start, DiagnosticCodes.CharacterLiteral, "There is no character between the single quotes.",
+                "Write one character, for example ' '. For empty text write \"\".");
+        }
+        else if (count > 1)
+        {
+            AddBad(start, DiagnosticCodes.CharacterLiteral, "Single quotes hold exactly one character.",
+                "Use double quotes to write text.");
+        }
+        else
+        {
+            _tokens.Add(new Token(valid ? TokenKind.CharLiteral : TokenKind.Bad, value.ToString(), SpanFrom(start)));
+        }
     }
 
     private void ReadSymbol()
@@ -380,6 +446,9 @@ public sealed class Lexer(string source, ExecutionLimits limits)
             ('+', '+') => (TokenKind.PlusPlus, 2),
             ('-', '=') => (TokenKind.MinusEquals, 2),
             ('-', '-') => (TokenKind.MinusMinus, 2),
+            ('-', '>') => (TokenKind.Arrow, 2),
+            ('?', _) => (TokenKind.Question, 1),
+            (':', _) => (TokenKind.Colon, 1),
             ('*', '=') => (TokenKind.StarEquals, 2),
             ('/', '=') => (TokenKind.SlashEquals, 2),
             ('%', '=') => (TokenKind.PercentEquals, 2),
@@ -423,10 +492,9 @@ public sealed class Lexer(string source, ExecutionLimits limits)
         {
             "&" => "Use && for 'and'.",
             "|" => "Use || for 'or'.",
-            "?" => "The ?: operator is not supported yet. Use if and else.",
+
             "^" => "There is no power operator. Multiply instead, for example x * x.",
-            ":" when Current == '=' => "Use = to assign.",
-            ":" => "A for-each loop is not supported yet. Count with an index: for (int i = 0; i < a.length; i++).",
+
             _ => "Remove this character."
         };
         AddBad(start, DiagnosticCodes.UnexpectedCharacter, $"'{text}' cannot be used here.", suggestion);

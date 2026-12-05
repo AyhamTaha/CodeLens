@@ -38,7 +38,7 @@ public static class WorkspaceViewBuilder
             Arrays = ArraysOf(state),
             Input = RequestOf(state),
             InputHistory = state.Inputs
-                .Select(input => new InputEntryView(input.Line, TargetOf(input.Variable, input.Index),
+                .Select(input => new InputEntryView(input.Line, TargetOfInput(input.Variable, input.Index),
                     ValueFormatter.Quote(input.Text), input.FromEarlierLine))
                 .ToList(),
             LeftOnLine = state.InputBuffer is { } left ? ValueFormatter.Quote(left) : null,
@@ -58,7 +58,7 @@ public static class WorkspaceViewBuilder
 
     private static InputRequest? RequestOf(ExecutionState state) => state.Pending is { } pending
         ? new InputRequest(
-            TargetOf(pending.Variable, pending.Index),
+            TargetOfInput(pending.Variable, pending.Index),
             new TypeSymbol(TypeRead(pending.Method)).ToString(),
             ReadingOf(pending.Method),
             pending.Rejection?.Message,
@@ -82,7 +82,10 @@ public static class WorkspaceViewBuilder
         _ => "nextLine() takes the whole rest of the line, spaces included."
     };
 
-    /// <summary>How the place an input goes is written in code.</summary>
+    private static string? TargetOfInput(string? variable, int? index) =>
+        variable is null ? null : TargetOf(variable, index);
+
+    /// <summary>How a variable or element is written in code.</summary>
     public static string TargetOf(string variable, int? index) =>
         index is null ? variable : string.Create(CultureInfo.InvariantCulture, $"{variable}[{index}]");
 
@@ -100,6 +103,7 @@ public static class WorkspaceViewBuilder
         ScopeKind.ElseBlock => "else block",
         ScopeKind.WhileBody => "while body",
         ScopeKind.DoBody => "do body",
+        ScopeKind.SwitchBlock => "switch",
         ScopeKind.ForLoop => "for loop",
         ScopeKind.ForBody => "for body",
         _ => throw new InvalidOperationException($"{kind} has no name.")

@@ -7,7 +7,14 @@
     {
         <form @onsubmit="SubmitAsync">
             <label for="program-input">
-                Value for <code>@Request.VariableName</code> (@Request.Type)
+                @if (Request.VariableName is null)
+                {
+                    <text>A line to be read and thrown away</text>
+                }
+                else
+                {
+                    <text>Value for <code>@Request.VariableName</code> (@Request.Type)</text>
+                }
             </label>
             <div class="row">
                 <input id="program-input" class="text-input" autocomplete="off" spellcheck="false"
@@ -49,7 +56,18 @@
         <ol class="input-history" tabindex="0" aria-label="Values read so far">
             @foreach (var entry in History)
             {
-                <li><span class="muted">Line @entry.Line:</span> <code>@entry.Target</code> read <code class="typed">@entry.Text</code>@(entry.FromEarlierLine ? " (already typed)" : null)</li>
+                <li>
+                    <span class="muted">Line @entry.Line:</span>@(" ")
+                    @if (entry.Target is null)
+                    {
+                        <text><code class="typed">@entry.Text</code> was read and thrown away</text>
+                    }
+                    else
+                    {
+                        <text><code>@entry.Target</code> read <code class="typed">@entry.Text</code></text>
+                    }
+                    @(entry.FromEarlierLine ? " (already typed)" : null)
+                </li>
             }
         </ol>
     }

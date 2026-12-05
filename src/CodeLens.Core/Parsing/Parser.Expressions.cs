@@ -41,7 +41,7 @@ public sealed partial class Parser
         Expect(TokenKind.LeftParen, "(");
         var close = Expect(TokenKind.RightParen, ")");
 
-        if (IsBinaryOperator(Current.Kind))
+        if (IsBinaryOperator(Current.Kind) || Current.Kind is TokenKind.Question or TokenKind.Dot)
         {
             throw MisplacedInput();
         }
@@ -50,7 +50,32 @@ public sealed partial class Parser
     }
 
     // One method per precedence level, lowest first.
-    private Expression ParseExpression() => ParseOr();
+    private Expression ParseExpression()
+    {
+        var condition = ParseOr();
+        return Current.Kind == TokenKind.Question ? ParseConditional(condition) : condition;
+    }
+
+    /// <summary>?: binds loosest of all, and a chain of them groups to the right.</summary>
+    private ConditionalExpression ParseConditional(Expression condition)
+    {
+        CheckDepth(++_expressionNesting, Current.Span);
+        try
+        {
+            Advance(); // ?
+            var whenTrue = ParseExpression();
+            Expect(TokenKind.Colon, ":", "A choice is written: condition ? first : second");
+            var whenFalse = ParseExpression();
+            var result = new ConditionalExpression(condition, whenTrue, whenFalse,
+                condition.Span.Through(whenFalse.Span));
+            CheckDepth(result.Depth, result.Span);
+            return result;
+        }
+        finally
+        {
+            _expressionNesting--;
+        }
+    }
 
     private Expression ParseOr() => ParseLeftAssociative(ParseAnd, kind => kind switch
     {
@@ -115,9 +140,21 @@ public sealed partial class Parser
         CheckDepth(++_expressionNesting, Current.Span);
         try
         {
+            if (AtCast())
+            {
+                return ParseCast();
+            }
+
             if (Current.Kind is not (TokenKind.Minus or TokenKind.Bang))
             {
-                return ParsePrimary();
+                var value = ParseMembers(ParsePrimary());
+                if (Current.Kind is TokenKind.PlusPlus or TokenKind.MinusMinus)
+                {
+                    throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used inside an expression.",
+                        suggestion: "Put it on its own line.");
+                }
+
+                return value;
             }
 
             var op = Advance();
@@ -139,6 +176,29 @@ public sealed partial class Parser
         {
             _expressionNesting--;
         }
+    }
+
+    /// <summary>True at "(int)" and its relatives. A type keyword cannot start any other value.</summary>
+    private bool AtCast() => Current.Kind == TokenKind.LeftParen && IsTypeKeyword(Next.Kind);
+
+    /// <summary>A cast binds tighter than arithmetic: (double) a / b converts a, then divides.</summary>
+    private CastExpression ParseCast()
+    {
+        var open = Advance();
+        if (Current.Kind is not (TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.CharKeyword) ||
+            Next.Kind != TokenKind.RightParen)
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "Only (int), (double) and (char) casts are supported.",
+                suggestion: "To turn a value into text, join it to text: \"\" + value");
+        }
+
+        var target = ToScalarType(Advance().Kind);
+        Advance(); // )
+
+        var operand = ParseUnary();
+        var cast = new CastExpression(target, operand, open.Span.Through(operand.Span));
+        CheckDepth(cast.Depth, cast.Span);
+        return cast;
     }
 
     private Expression ParsePrimary()
@@ -166,12 +226,23 @@ public sealed partial class Parser
                 Advance();
                 return new StringLiteralExpression(token.Text, token.Span);
 
+            case TokenKind.CharLiteral:
+                Advance();
+                return new CharLiteralExpression(token.Text[0], token.Span);
+
             case TokenKind.TrueKeyword or TokenKind.FalseKeyword:
                 Advance();
                 return new BoolLiteralExpression(token.Kind == TokenKind.TrueKeyword, token.Span);
 
+            case TokenKind.Identifier when token.Text == "Math" && Next.Kind == TokenKind.Dot:
+                return ParseMathCall();
+
             case TokenKind.Identifier:
                 return ParseNameExpression();
+
+            case TokenKind.StringKeyword when Next.Kind == TokenKind.Dot:
+                throw Fail(DiagnosticCodes.NotSupported, "Methods of the String class are not supported.",
+                    suggestion: "To turn a value into text, join it to text: \"\" + value");
 
             case TokenKind.LeftParen:
                 return ParseParenthesized();
@@ -201,19 +272,12 @@ public sealed partial class Parser
     private Expression ParseParenthesized()
     {
         var open = Advance();
-        if (Current.Kind is TokenKind.IntKeyword or TokenKind.DoubleKeyword or
-            TokenKind.BooleanKeyword or TokenKind.StringKeyword)
-        {
-            throw Fail(DiagnosticCodes.NotSupported, "Casts are not supported yet.",
-                suggestion: "Casts come in a later stage. An int can be stored in a double directly.");
-        }
-
         var inner = ParseExpression();
         var close = Expect(TokenKind.RightParen, ")");
 
         // An operator's span grows to include its parentheses. Names keep theirs, so that
         // "is not declared" and similar messages point exactly at the name.
-        return inner is BinaryExpression or UnaryExpression
+        return inner is BinaryExpression or UnaryExpression or CastExpression or ConditionalExpression
             ? inner with { Span = open.Span.Through(close.Span) }
             : inner;
     }
@@ -238,54 +302,20 @@ public sealed partial class Parser
 
         if (Current.Text is "Math" or "System" or "Integer")
         {
-            throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used in a value yet.",
-                suggestion: Current.Text == "Math" ? "Math methods come in a later stage." : "Remove it.");
+            throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used in a value.",
+                suggestion: Current.Text == "Math" ? "Call a method, for example Math.abs(x)." : "Remove it.");
         }
 
         var name = Advance();
-        Expression result;
-
-        if (Match(TokenKind.LeftBracket))
+        if (!Match(TokenKind.LeftBracket))
         {
-            var index = ParseExpression();
-            var close = Expect(TokenKind.RightBracket, "]");
-            result = new IndexExpression(name.Text, index, name.Span.Through(close.Span));
-            CheckDepth(result.Depth, result.Span);
-        }
-        else if (Match(TokenKind.Dot))
-        {
-            if (Current is not { Kind: TokenKind.Identifier, Text: "length" })
-            {
-                throw Fail(DiagnosticCodes.NotSupported, "Only '.length' of an array is supported after a name.",
-                    suggestion: Current.Text switch
-                    {
-                        var member when member.Equals("length", StringComparison.OrdinalIgnoreCase) =>
-                            "Write length in small letters.",
-                        "equals" or "charAt" or "substring" => "String methods come in a later stage.",
-                        var member when member.Equals("toString", StringComparison.OrdinalIgnoreCase) =>
-                            $"To turn a value into text, join it to text: \"\" + {name.Text}",
-                        _ => "Only arrays have .length for now."
-                    });
-            }
-
-            result = new LengthExpression(name.Text, name.Span.Through(Advance().Span));
-            if (Current.Kind == TokenKind.LeftParen)
-            {
-                throw Fail(DiagnosticCodes.NotSupported, "The length of an array is not a method.",
-                    suggestion: $"Write {name.Text}.length without parentheses.");
-            }
-        }
-        else
-        {
-            result = new NameExpression(name.Text, name.Span);
+            return new NameExpression(name.Text, name.Span);
         }
 
-        if (Current.Kind is TokenKind.PlusPlus or TokenKind.MinusMinus)
-        {
-            throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used inside an expression.",
-                suggestion: "Put it on its own line.");
-        }
-
-        return result;
+        var index = ParseExpression();
+        var close = Expect(TokenKind.RightBracket, "]");
+        var element = new IndexExpression(name.Text, index, name.Span.Through(close.Span));
+        CheckDepth(element.Depth, element.Span);
+        return element;
     }
 }

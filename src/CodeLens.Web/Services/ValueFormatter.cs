@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using CodeLens.Core.Execution;
 
@@ -17,6 +18,7 @@ public static class ValueFormatter
     public static string Format(Value value, int maxTextLength = int.MaxValue) => value switch
     {
         StringValue text => Quote(text.Text, maxTextLength),
+        CharValue character => Quote(character.Character),
         ArrayValue array => List(array),
         _ => value.ToText()
     };
@@ -29,6 +31,18 @@ public static class ValueFormatter
         var rest = array.Elements.Count > MaxListedElements ? ", ..." : string.Empty;
         return $"{{ {shown}{rest} }}";
     }
+
+    /// <summary>A char as code writes it. One that cannot be seen is shown by its number.</summary>
+    private static string Quote(char character) => character switch
+    {
+        '\n' => "'\\n'",
+        '\t' => "'\\t'",
+        '\'' => "'\\''",
+        '\\' => "'\\\\'",
+        _ when char.IsControl(character) || char.IsSurrogate(character) =>
+            string.Create(CultureInfo.InvariantCulture, $"'\\u{(int)character:x4}'"),
+        _ => $"'{character}'"
+    };
 
     public static string Quote(string text, int maxLength = int.MaxValue)
     {

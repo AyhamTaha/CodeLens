@@ -1,39 +1,12 @@
-using CodeLens.Core.Compilation;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Tests.Execution;
+using static CodeLens.Core.Tests.Java.JavaRun;
 
 namespace CodeLens.Core.Tests.Java;
 
 /// <summary>docs/JAVA_SPECIFICATION.md. The expected values were checked with JDK 21.</summary>
 public sealed class JavaBehaviourTests
 {
-    private static ExecutionState Run(string source, params string[] lines)
-    {
-        var session = TestPrograms.Debug(source);
-        var next = 0;
-        while (true)
-        {
-            var state = session.RunToEnd();
-            if (state.Status != ExecutionStatus.WaitingForInput || next == lines.Length)
-            {
-                return state;
-            }
-
-            session.SubmitInput(lines[next++]);
-        }
-    }
-
-    private static string Output(string source, params string[] lines)
-    {
-        var state = Run(source, lines);
-        Assert.Null(state.Error);
-        Assert.Equal(ExecutionStatus.Completed, state.Status);
-        return state.OutputText;
-    }
-
-    private static string[] Codes(string source) =>
-        [.. Compiler.Compile(source).Diagnostics.Select(d => d.Code)];
-
     [Fact]
     public void FullProgram_WithImportAndScanner_Runs()
     {
@@ -136,8 +109,6 @@ public sealed class JavaBehaviourTests
     [InlineData("print(1);", "CL2006")]
     [InlineData("string s = \"a\";", "CL2006")]
     [InlineData("bool b = true;", "CL2006")]
-    [InlineData("char c = 'a';", "CL2006")]
-    [InlineData("String c = 'a';", "CL1007")]
     [InlineData("int class = 1;", "CL2008")]
     [InlineData("int[] a = { 1 }; System.out.println(a.Length);", "CL2006")]
     [InlineData("System.out.printf(\"%d\", 1);", "CL2006")]

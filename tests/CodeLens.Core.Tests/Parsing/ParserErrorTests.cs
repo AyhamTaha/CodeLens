@@ -30,8 +30,7 @@ public sealed class ParserErrorTests
     [InlineData("input.nextInt();", "CL2006")]
     // Unsupported language features
     [InlineData("var x = 1;", "CL2006")]
-    [InlineData("char c = 1;", "CL2006")]
-    [InlineData("switch (x) { }", "CL2006")]
+
     [InlineData("foreach (x in a) { }", "CL2006")]
     [InlineData("class A { }", "CL2006")]
     [InlineData("void f() { }", "CL2006")]
@@ -39,7 +38,7 @@ public sealed class ParserErrorTests
     [InlineData("Console.WriteLine(1);", "CL2006")]
     [InlineData("foo();", "CL2006")]
     [InlineData("x = foo(1);", "CL2006")]
-    [InlineData("x = (int)y;", "CL2006")]
+    [InlineData("x = (boolean)y;", "CL2006")]
     [InlineData("int a[5];", "CL2006")]
     [InlineData("int[][] a;", "CL2006")]
     [InlineData("int x, y;", "CL2006")]

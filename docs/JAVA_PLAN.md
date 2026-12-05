@@ -7,7 +7,7 @@ can be presented. The current version stays at commit `f93df9f`; the work happen
 | Stage | Days | Delivers |
 |---|---|---|
 | J1 Java core (**done** 2026-12-03) | 1 to 4 | [specification](JAVA_SPECIFICATION.md) section 2: new lexer and parser rules, Java type and value behaviour, definite assignment, `Scanner`, examples, messages, tests |
-| J2 More basics | 5 and 6 | section 3 |
+| J2 More basics (**done** 2026-12-05) | 5 and 6 | section 3, and `input.nextLine();` / `input.close();` on their own |
 | J3 Deeper explanation | 7 | each step shows how the expression was worked out: `i < 5` then `2 < 5` then `true` |
 | J4 Methods and memory drawing | 8 to 10 | section 4: call stack, recursion, stack and heap picture |
 | J5 Checked exercises | 11 | exercises run against fixed inputs and compare the output |

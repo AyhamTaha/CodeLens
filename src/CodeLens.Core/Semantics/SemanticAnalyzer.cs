@@ -1,4 +1,5 @@
 using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Execution;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Semantics;
@@ -15,13 +16,15 @@ public sealed partial class SemanticAnalyzer
     private int _loopDepth;
     private bool _hasScanner;
 
-    private SemanticAnalyzer()
-    {
-    }
+    private readonly SemanticInfo _info;
 
-    public static IReadOnlyList<Diagnostic> Analyze(ProgramSyntax program)
+    private SemanticAnalyzer(SemanticInfo info) => _info = info;
+
+    /// <param name="info">Receives what later stages need to know about single nodes.</param>
+    public static IReadOnlyList<Diagnostic> Analyze(ProgramSyntax program, SemanticInfo? info = null)
     {
-        var analyzer = new SemanticAnalyzer();
+        info ??= new SemanticInfo();
+        var analyzer = new SemanticAnalyzer(info);
         analyzer._scopes.TryDeclare("args", new Symbol(null));
         foreach (var statement in program.Statements)
         {
@@ -31,7 +34,7 @@ public sealed partial class SemanticAnalyzer
         var diagnostics = analyzer._diagnostics.ToSortedList();
 
         // Whether a value is always assigned only makes sense for a program whose names and types are right.
-        return diagnostics.Count > 0 ? diagnostics : FlowAnalyzer.Analyze(program);
+        return diagnostics.Count > 0 ? diagnostics : FlowAnalyzer.Analyze(program, info);
     }
 
     private void CheckStatement(Statement statement)
@@ -57,6 +60,12 @@ public sealed partial class SemanticAnalyzer
             case ScannerStatement scanner:
                 CheckScanner(scanner);
                 break;
+            case DiscardInputStatement discard:
+                TypeOf(discard.Input);
+                break;
+            case CloseScannerStatement close:
+                RequireScanner(close.Scanner, close.ScannerSpan);
+                break;
             case DoWhileStatement loop:
                 CheckLoopBody(loop.Body);
                 CheckCondition(loop.Condition);
@@ -80,11 +89,24 @@ public sealed partial class SemanticAnalyzer
             case ForStatement loop:
                 CheckFor(loop);
                 break;
+            case SwitchStatement choice:
+                CheckSwitch(choice);
+                break;
             case BreakStatement:
-                CheckInsideLoop(statement, "break");
+                if (_loopDepth == 0 && _switchDepth == 0)
+                {
+                    Report(DiagnosticCodes.LoopControlOutsideLoop, "'break' can only be used inside a loop or a switch.",
+                        statement.Span, "Put it inside the braces of a for, while, do or switch.");
+                }
+
                 break;
             case ContinueStatement:
-                CheckInsideLoop(statement, "continue");
+                if (_loopDepth == 0)
+                {
+                    Report(DiagnosticCodes.LoopControlOutsideLoop, "'continue' can only be used inside a loop.",
+                        statement.Span, "Put it inside the braces of a for, while or do loop.");
+                }
+
                 break;
             default:
                 throw new InvalidOperationException($"Unknown statement {statement.GetType().Name}.");
@@ -94,6 +116,8 @@ public sealed partial class SemanticAnalyzer
     private void CheckDeclaration(DeclarationStatement declaration)
     {
         var type = new TypeSymbol(declaration.Type.Element, declaration.Type.IsArray);
+
+        Value? constant = null;
 
         // The initializer is checked first: the new name is not visible inside it.
         if (type.IsArray)
@@ -107,10 +131,14 @@ public sealed partial class SemanticAnalyzer
         }
         else if (declaration.Initializer is not null)
         {
-            RequireAssignable(type, TypeOf(declaration.Initializer), declaration.Initializer.Span);
+            RequireAssignable(type, TypeOf(declaration.Initializer), declaration.Initializer);
+            if (declaration is { IsFinal: true, Initializer: Expression expression })
+            {
+                constant = ConstantOf(expression)?.ConvertTo(type.Scalar);
+            }
         }
 
-        Declare(declaration.Name, new Symbol(type, declaration.IsFinal), declaration.NameSpan);
+        Declare(declaration.Name, new Symbol(type, declaration.IsFinal, Constant: constant), declaration.NameSpan);
     }
 
     private void CheckScanner(ScannerStatement scanner)
@@ -157,7 +185,7 @@ public sealed partial class SemanticAnalyzer
             case ArrayListSource list:
                 foreach (var item in list.Elements)
                 {
-                    RequireAssignable(element, TypeOf(item), item.Span);
+                    RequireAssignable(element, TypeOf(item), item);
                 }
 
                 break;
@@ -185,7 +213,7 @@ public sealed partial class SemanticAnalyzer
 
         if (assignment.Operator == AssignmentOperator.Assign)
         {
-            RequireAssignable(targetType, valueType, assignment.Value.Span);
+            RequireAssignable(targetType, valueType, assignment.Value);
             return;
         }
 
@@ -194,7 +222,7 @@ public sealed partial class SemanticAnalyzer
         if (ResultOfBinary(op, targetType, valueType, assignment.Span) is { } result &&
             !(targetType.IsNumeric && result.IsNumeric))
         {
-            RequireAssignable(targetType, result, assignment.Value.Span);
+            RequireAssignable(targetType, result, assignment.Value);
         }
     }
 
@@ -297,34 +325,34 @@ public sealed partial class SemanticAnalyzer
             Report(DiagnosticCodes.ConditionNotBool,
                 $"A condition must be true or false, but this is {type.WithArticle()}.", condition.Span,
                 type == TypeSymbol.String
-                    ? "A condition must be true or false. Comparing text comes in a later stage."
+                    ? "To compare text, use equals, for example: s.equals(\"yes\")"
                     : "Compare it, for example: x > 0");
         }
     }
 
-    private void CheckInsideLoop(Statement statement, string keyword)
-    {
-        if (_loopDepth == 0)
-        {
-            Report(DiagnosticCodes.LoopControlOutsideLoop, $"'{keyword}' can only be used inside a loop.",
-                statement.Span, "Put it inside the braces of a for, while or do loop.");
-        }
-    }
 
-    private void RequireAssignable(TypeSymbol target, TypeSymbol? source, SourceSpan span)
+    private void RequireAssignable(TypeSymbol target, TypeSymbol? source, ValueSource value)
     {
-        if (source is { } type && !target.Accepts(type))
+        if (source is { } type && !target.Accepts(type) && !IsCharConstant(target, type, value))
         {
             Report(DiagnosticCodes.TypeMismatch,
-                $"{Capitalized(type.WithArticle())} cannot be stored in {target.WithArticle()}.", span,
+                $"{Capitalized(type.WithArticle())} cannot be stored in {target.WithArticle()}.", value.Span,
                 AdviceForMismatch(target, type));
         }
     }
 
+    /// <summary>Java stores a whole number in a char when it is a constant that fits: char c = 65;</summary>
+    private bool IsCharConstant(TypeSymbol target, TypeSymbol source, ValueSource value) =>
+        target == TypeSymbol.Char && source == TypeSymbol.Int && value is Expression expression &&
+        ConstantOf(expression) is IntValue { Number: >= char.MinValue and <= char.MaxValue };
+
+    private Value? ConstantOf(Expression expression) =>
+        ConstantExpression.ValueOf(expression, name => _scopes.Find(name)?.Constant, _info);
+
     /// <summary>For places that only take an int, where "use another variable type" would be wrong advice.</summary>
     private void RequireWholeNumber(TypeSymbol? type, SourceSpan span, string what)
     {
-        if (type is { } actual && actual != TypeSymbol.Int)
+        if (type is { IsWholeNumber: false } actual)
         {
             Report(DiagnosticCodes.TypeMismatch, $"{what} must be an int, but this is {actual.WithArticle()}.", span,
                 "Use a whole number, or a variable declared with int.");
@@ -336,6 +364,18 @@ public sealed partial class SemanticAnalyzer
         if (target == TypeSymbol.String)
         {
             return "To turn a value into text, join it to text: \"\" + value";
+        }
+
+        if (source == TypeSymbol.Long)
+        {
+            return "Math.round gives a long, a larger kind of whole number. Write (int) before it.";
+        }
+
+        if (target == TypeSymbol.Char)
+        {
+            return source == TypeSymbol.String
+                ? "A char is written with single quotes, for example 'a'."
+                : "Java will not turn a number into a char by itself. Write (char) before it.";
         }
 
         if (source == TypeSymbol.String)
@@ -353,7 +393,7 @@ public sealed partial class SemanticAnalyzer
 
         return source == TypeSymbol.Bool
             ? "Use a boolean variable to hold true or false."
-            : "Java will not drop the fraction by itself. Use a double variable.";
+            : "Java will not drop the fraction by itself. Use a double variable, or cast with (int).";
     }
 
     private static string Capitalized(string text) => char.ToUpperInvariant(text[0]) + text[1..];

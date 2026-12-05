@@ -132,7 +132,13 @@ public sealed partial class Compiler
 
     private void LowerLoopControl(ControlKind kind, SourceSpan span)
     {
-        var loop = _loops.Peek(); // The type checker rejects break and continue outside loops.
+        // The type checker guarantees there is something to leave. continue passes any switch.
+        var loop = kind == ControlKind.Continue ? _loops.First(context => !context.IsSwitch) : _loops.Peek();
+        if (loop.IsSwitch)
+        {
+            kind = ControlKind.SwitchBreak;
+        }
+
         var index = Emit(new LoopControlInstruction(kind, _scopeDepth - loop.ScopeDepth, Unknown, span));
         loop.Controls.Add(index);
     }
@@ -145,13 +151,14 @@ public sealed partial class Compiler
         foreach (var index in loop.Controls)
         {
             var control = (LoopControlInstruction)_instructions[index];
-            var target = control.Kind == ControlKind.Break ? breakTarget : continueTarget;
+            var target = control.Kind == ControlKind.Continue ? continueTarget : breakTarget;
             _instructions[index] = control with { Target = target };
         }
     }
 
-    /// <param name="ScopeDepth">Open scopes just outside the loop body.</param>
-    private sealed record LoopContext(int ScopeDepth)
+    /// <summary>What break leaves: a loop, or a switch.</summary>
+    /// <param name="ScopeDepth">Open scopes that stay open after leaving it.</param>
+    private sealed record LoopContext(int ScopeDepth, bool IsSwitch = false)
     {
         public List<int> Controls { get; } = [];
     }

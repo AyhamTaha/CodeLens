@@ -19,18 +19,43 @@ public abstract record Value
         ScalarType.Int => new IntValue(0),
         ScalarType.Double => new DoubleValue(0),
         ScalarType.Bool => new BoolValue(false),
+        ScalarType.Char => new CharValue('\0'),
         _ => NullValue.Instance
     };
 
     /// <summary>
-    /// The value as stored in a variable of the target type: an int widens to double. A double
-    /// reaches an int only through a compound assignment such as +=, which casts as Java does.
+    /// The value as the target type, by Java's rules for a cast. Widening happens on its own; a
+    /// narrowing one is only reached through a cast, a compound assignment or a constant.
     /// </summary>
     public Value ConvertTo(ScalarType target) => (this, target) switch
     {
         (IntValue number, ScalarType.Double) => new DoubleValue(number.Number),
+        (IntValue number, ScalarType.Char) => new CharValue(unchecked((char)number.Number)),
         (DoubleValue number, ScalarType.Int) => new IntValue(ToIntAsJava(number.Number)),
+        (DoubleValue number, ScalarType.Char) => new CharValue(unchecked((char)ToIntAsJava(number.Number))),
+        (CharValue character, ScalarType.Int) => new IntValue(character.Character),
+        (CharValue character, ScalarType.Double) => new DoubleValue(character.Character),
+        (CharValue character, ScalarType.Long) => new LongValue(character.Character),
+        (IntValue number, ScalarType.Long) => new LongValue(number.Number),
+        (DoubleValue number, ScalarType.Long) => new LongValue(ToLongAsJava(number.Number)),
+        (LongValue number, ScalarType.Int) => new IntValue(unchecked((int)number.Number)),
+        (LongValue number, ScalarType.Char) => new CharValue(unchecked((char)number.Number)),
+        (LongValue number, ScalarType.Double) => new DoubleValue(number.Number),
         _ => this
+    };
+
+    private static long ToLongAsJava(double number) =>
+        double.IsNaN(number) ? 0
+        : number >= long.MaxValue ? long.MaxValue
+        : number <= long.MinValue ? long.MinValue
+        : (long)number;
+
+    /// <summary>The number of an int, or the code of a char.</summary>
+    internal int AsWholeNumber() => this switch
+    {
+        IntValue number => number.Number,
+        CharValue character => character.Character,
+        _ => throw new InvalidOperationException($"{Type} is not a whole number.")
     };
 
     /// <summary>Java's (int) of a double: the fraction is dropped, the extremes are the limits, NaN is 0.</summary>
@@ -46,6 +71,21 @@ public sealed record IntValue(int Number) : Value
     public override TypeSymbol Type => TypeSymbol.Int;
 
     public override string ToText() => Number.ToString(CultureInfo.InvariantCulture);
+}
+
+/// <summary>A 64-bit whole number, which only Math.round of a double produces.</summary>
+public sealed record LongValue(long Number) : Value
+{
+    public override TypeSymbol Type => TypeSymbol.Long;
+
+    public override string ToText() => Number.ToString(CultureInfo.InvariantCulture);
+}
+
+public sealed record CharValue(char Character) : Value
+{
+    public override TypeSymbol Type => TypeSymbol.Char;
+
+    public override string ToText() => Character.ToString();
 }
 
 public sealed record DoubleValue(double Number) : Value

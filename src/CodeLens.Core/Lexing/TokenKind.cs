@@ -12,8 +12,12 @@ public enum TokenKind
     DoubleLiteral,
     StringLiteral,
 
+    /// <summary>One character in single quotes. The text of the token is that character.</summary>
+    CharLiteral,
+
     // Reserved words, from IntKeyword to ImportKeyword.
     IntKeyword,
+    CharKeyword,
     DoubleKeyword,
     BooleanKeyword,
     StringKeyword,
@@ -28,6 +32,9 @@ public enum TokenKind
     FalseKeyword,
     NewKeyword,
     FinalKeyword,
+    SwitchKeyword,
+    CaseKeyword,
+    DefaultKeyword,
     PublicKeyword,
     StaticKeyword,
     ClassKeyword,
@@ -43,6 +50,9 @@ public enum TokenKind
     Semicolon,
     Comma,
     Dot,
+    Question,
+    Colon,
+    Arrow,
 
     Equals,
     PlusEquals,

@@ -126,7 +126,74 @@ public sealed class JdkComparisonTests
         Read("plus sign input", "int a = input.nextInt();\nSystem.out.println(a);", "+5"),
         Read("wrong kind", "System.out.println(\"go\");\nint a = input.nextInt();", "ten"),
         Read("too large for int", "int a = input.nextInt();", "2147483648"),
-        Read("input before bounds", "int[] a = new int[2];\na[5] = input.nextInt();", "1")
+        Read("input before bounds", "int[] a = new int[2];\na[5] = input.nextInt();", "1"),
+        Read("lone nextLine and close", """
+            int n = input.nextInt();
+            input.nextLine();
+            String s = input.nextLine();
+            System.out.println(n + "|" + s);
+            input.close();
+            input.close();
+            System.out.println("closed");
+            input.nextLine();
+            """, "5 extra", "hello", "more"),
+        Body("chars and casts", """
+            for (char c = 'x'; c <= 'z'; c++) {
+                System.out.println(c + " " + (c + 0) + " " + (char) (c + 1));
+            }
+            char big = 65535;
+            big++;
+            System.out.println((int) big);
+            big += 70000;
+            System.out.println((int) big);
+            double[] values = { -3.7, 1e20, -1e20, 0.0 / 0, 97.9, -1.5 };
+            for (int i = 0; i < values.length; i++) {
+                System.out.println((int) values[i]);
+                System.out.println((int) (char) values[i]);
+            }
+            System.out.println(1.0E10);
+            System.out.println(2.5e-7);
+            """),
+        Body("methods", """
+            String s = "Programming";
+            for (int i = -2; i < 13; i++) {
+                System.out.println(s.indexOf('m', i) + " " + s.indexOf("gr", i) + " " + s.indexOf("", i));
+            }
+            System.out.println(s.toUpperCase() + s.toLowerCase() + s.substring(3, 7) + s.charAt(10));
+            System.out.println(s.equalsIgnoreCase("PROGRAMMING") + " " + s.equals("PROGRAMMING"));
+            double[] values = { -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 0.49999999999999994, 1e30, -1e30, 4503599627370497.0 };
+            for (int i = 0; i < values.length; i++) {
+                System.out.println(Math.round(values[i]));
+                System.out.println(Math.abs(values[i]) + " " + Math.sqrt(Math.abs(values[i])));
+                System.out.println(Math.max(values[i], 0) + " " + Math.min(values[i], 0));
+            }
+            System.out.println(Math.round(123456789) + Math.round(-123456789));
+            System.out.println(Math.pow(2, -2) + " " + Math.pow(-8, 1.0 / 3) + " " + Math.pow(0, -1));
+            System.out.println(Math.pow(1.1, 20));
+            """),
+        Body("switch", """
+            for (int i = 0; i < 6; i++) {
+                switch (i) {
+                    case 0:
+                        int seen = 10;
+                        System.out.println(seen);
+                    case 1:
+                        System.out.println("one");
+                        break;
+                    default:
+                        System.out.println("other");
+                    case 3:
+                        seen = i;
+                        System.out.println(seen);
+                        break;
+                    case 4:
+                        continue;
+                }
+                System.out.println("end " + (i % 2 == 0 ? 'e' : 'o'));
+            }
+            """),
+        Body("substring past the end", "System.out.println(\"abc\".substring(2, 5));"),
+        Body("null text", "String[] s = new String[1];\nSystem.out.println(s[0].length());")
     ];
 
     /// <summary>Programs that neither Java nor CodeLens may run.</summary>
@@ -141,7 +208,22 @@ public sealed class JdkComparisonTests
         Body("final changed", "final int x = 1;\nx = 2;"),
         Body("double into int", "int x = 2.5;"),
         Body("declared twice", "int x = 1;\nif (x > 0) {\n    int x = 2;\n}"),
-        Body("main parameter name", "int args = 1;")
+        Body("main parameter name", "int args = 1;"),
+        Body("int into char", "int n = 1;\nchar c = n;"),
+        Body("long into int", "int x = Math.round(2.5);"),
+        Body("choice into int", "int x = true ? 1 : 2.0;"),
+        Body("same case twice", "switch (97) {\n    case 97: break;\n    case 'a': break;\n}"),
+        Body("case not constant", "int n = 1;\nswitch (1) {\n    case n: break;\n}"),
+        Body("no default", "int k = 1;\nint x;\nswitch (k) {\n    case 1: x = 1;\n}\nSystem.out.println(x);"),
+        Body("after a switch that never ends", """
+            while (true) {
+                switch (1) {
+                    case 1: continue;
+                    default: continue;
+                }
+                System.out.println(1);
+            }
+            """)
     ];
 
     private static Sample Body(string name, string body) => new(name, JavaSource.Program(body));
@@ -223,9 +305,11 @@ public sealed class JdkComparisonTests
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
-                StandardInputEncoding = new UTF8Encoding(false)
+                StandardInputEncoding = new UTF8Encoding(false),
+                StandardOutputEncoding = Encoding.UTF8
             };
-            foreach (var argument in new[] { "-Duser.language=en", "-Duser.country=US", "Main.java" })
+            foreach (var argument in new[]
+                { "-Duser.language=en", "-Duser.country=US", "-Dstdout.encoding=UTF-8", "Main.java" })
             {
                 start.ArgumentList.Add(argument);
             }

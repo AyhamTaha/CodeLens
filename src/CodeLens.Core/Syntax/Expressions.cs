@@ -14,6 +14,28 @@ public sealed record BoolLiteralExpression(bool Value, SourceSpan Span) : Expres
 
 public sealed record StringLiteralExpression(string Value, SourceSpan Span) : Expression(Span, 1);
 
+public sealed record CharLiteralExpression(char Value, SourceSpan Span) : Expression(Span, 1);
+
+/// <summary>(type) operand, such as (int) average.</summary>
+public sealed record CastExpression(ScalarType Target, Expression Operand, SourceSpan Span)
+    : Expression(Span, Operand.Depth + 1);
+
+/// <summary>condition ? whenTrue : whenFalse</summary>
+public sealed record ConditionalExpression(
+    Expression Condition, Expression WhenTrue, Expression WhenFalse, SourceSpan Span)
+    : Expression(Span, Math.Max(Condition.Depth, Math.Max(WhenTrue.Depth, WhenFalse.Depth)) + 1);
+
+/// <summary>A call such as Math.max(a, b).</summary>
+public sealed record MathCallExpression(
+    MathMethod Method, IReadOnlyList<Expression> Arguments, SourceSpan MethodSpan, SourceSpan Span)
+    : Expression(Span, Arguments.Select(a => a.Depth).DefaultIfEmpty(0).Max() + 1);
+
+/// <summary>A call on a String, such as name.charAt(0).</summary>
+public sealed record StringCallExpression(
+    Expression Target, StringMethod Method, IReadOnlyList<Expression> Arguments, SourceSpan MethodSpan,
+    SourceSpan Span)
+    : Expression(Span, Math.Max(Target.Depth, Arguments.Select(a => a.Depth).DefaultIfEmpty(0).Max()) + 1);
+
 public sealed record NameExpression(string Name, SourceSpan Span) : Expression(Span, 1);
 
 public sealed record LengthExpression(string ArrayName, SourceSpan Span) : Expression(Span, 1);

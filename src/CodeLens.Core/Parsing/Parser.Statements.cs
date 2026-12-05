@@ -6,7 +6,7 @@ namespace CodeLens.Core.Parsing;
 
 public sealed partial class Parser
 {
-    private const string UseSubsetTypes = "Declare variables with int, double, boolean or String.";
+    private const string UseSubsetTypes = "Declare variables with int, double, boolean, char or String.";
     private const string LaterMethods = "Your own methods come in a later stage. Write the statements in main.";
     private const string NoExceptions = "There are no exceptions yet. Check values with if before using them.";
 
@@ -16,13 +16,12 @@ public sealed partial class Parser
         ["var"] = UseSubsetTypes,
         ["let"] = UseSubsetTypes,
         ["const"] = "Write final before the type, for example: final int N = 10;",
-        ["char"] = "char comes in a later stage. Use String for now.",
+
         ["float"] = "Use double for numbers with decimals.",
         ["long"] = "Use int, or double for larger numbers.",
         ["short"] = "Use int.",
         ["byte"] = "Use int.",
-        ["switch"] = "switch comes in a later stage. Use if, else if and else.",
-        ["case"] = "switch comes in a later stage. Use if, else if and else.",
+
         ["return"] = "main simply runs to its last line. Use break to leave a loop.",
         ["private"] = LaterMethods,
         ["protected"] = LaterMethods,
@@ -42,8 +41,14 @@ public sealed partial class Parser
         ["Int"] = "int",
         ["Integer"] = "int",
         ["integer"] = "int",
-        ["Double"] = "double"
+        ["Double"] = "double",
+        ["Char"] = "char",
+        ["Character"] = "char"
     };
+
+    private static bool IsTypeKeyword(TokenKind kind) => kind is
+        TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or TokenKind.StringKeyword or
+        TokenKind.CharKeyword;
 
     private static readonly string[] KnownWords = ["if", "while", "for"];
 
@@ -53,8 +58,7 @@ public sealed partial class Parser
     {
         switch (Current.Kind)
         {
-            case TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or
-                 TokenKind.StringKeyword:
+            case var kind when IsTypeKeyword(kind):
                 return EndWithSemicolon(ParseDeclaration());
             case TokenKind.FinalKeyword:
                 return EndWithSemicolon(ParseFinalDeclaration());
@@ -66,6 +70,11 @@ public sealed partial class Parser
                 return ParseDoWhile();
             case TokenKind.ForKeyword:
                 return ParseFor();
+            case TokenKind.SwitchKeyword:
+                return ParseSwitch();
+            case TokenKind.CaseKeyword or TokenKind.DefaultKeyword:
+                throw Fail(DiagnosticCodes.UnexpectedToken, $"'{Current.Text}' only belongs inside a switch.",
+                    suggestion: "Put it between the braces of a switch.");
             case TokenKind.BreakKeyword:
                 return EndWithSemicolon(new BreakStatement(Advance().Span));
             case TokenKind.ContinueKeyword:
@@ -74,6 +83,8 @@ public sealed partial class Parser
                 return EndWithSemicolon(ParseOutput());
             case TokenKind.Identifier when Current.Text == "Scanner" && Next.Kind == TokenKind.Identifier:
                 return EndWithSemicolon(ParseScanner());
+            case TokenKind.Identifier when AtScannerStatement():
+                return EndWithSemicolon(ParseScannerStatement());
             case TokenKind.Identifier:
                 RejectUnsupportedStart();
                 return EndWithSemicolon(ParseSimple());
@@ -106,6 +117,26 @@ public sealed partial class Parser
         }
     }
 
+    /// <summary>True at "name.nextLine(" and "name.close(", the two calls that may stand on their own.</summary>
+    private bool AtScannerStatement() =>
+        Next.Kind == TokenKind.Dot && Ahead(2).Text is "nextLine" or "close" && Ahead(3).Kind == TokenKind.LeftParen;
+
+    private Statement ParseScannerStatement()
+    {
+        if (Ahead(2).Text == "nextLine")
+        {
+            var read = ParseInput();
+            return new DiscardInputStatement(read, read.Span);
+        }
+
+        var scanner = Advance();
+        Advance(); // the dot
+        Advance(); // close
+        Expect(TokenKind.LeftParen, "(");
+        var close = Expect(TokenKind.RightParen, ")");
+        return new CloseScannerStatement(scanner.Text, scanner.Span, scanner.Span.Through(close.Span));
+    }
+
     private Statement EndWithSemicolon(Statement statement)
     {
         var semicolon = Expect(TokenKind.Semicolon, ";");
@@ -130,6 +161,12 @@ public sealed partial class Parser
         {
             throw Fail(DiagnosticCodes.NotSupported, $"'{word}' is not a type in CodeLens.",
                 suggestion: $"Write {type}.");
+        }
+
+        if (word == "Math" && Next.Kind == TokenKind.Dot)
+        {
+            throw Fail(DiagnosticCodes.NotAStatement, "This line works out a value and then throws it away.",
+                suggestion: "Store the result, for example: double r = Math.sqrt(x);");
         }
 
         if (word == "Console" && Next.Kind == TokenKind.Dot)
@@ -172,8 +209,7 @@ public sealed partial class Parser
     private DeclarationStatement ParseFinalDeclaration()
     {
         var keyword = Advance();
-        if (Current.Kind is not (TokenKind.IntKeyword or TokenKind.DoubleKeyword or
-            TokenKind.BooleanKeyword or TokenKind.StringKeyword))
+        if (!IsTypeKeyword(Current.Kind))
         {
             throw Fail(DiagnosticCodes.ExpectedToken, "Expected a type after 'final'.",
                 suggestion: "For example: final int N = 10;");
@@ -276,15 +312,16 @@ public sealed partial class Parser
         TokenKind.IntKeyword => ScalarType.Int,
         TokenKind.DoubleKeyword => ScalarType.Double,
         TokenKind.BooleanKeyword => ScalarType.Bool,
+        TokenKind.CharKeyword => ScalarType.Char,
         _ => ScalarType.String
     };
 
     /// <summary>Java's other reserved words, and the class names the subset relies on.</summary>
     private static readonly HashSet<string> ReservedWords = new(StringComparer.Ordinal)
     {
-        "abstract", "assert", "byte", "case", "catch", "char", "const", "default", "enum", "extends", "finally",
+        "abstract", "assert", "byte", "catch", "const", "enum", "extends", "finally",
         "float", "goto", "implements", "instanceof", "interface", "long", "native", "null", "package", "private",
-        "protected", "return", "short", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws",
+        "protected", "return", "short", "strictfp", "super", "synchronized", "this", "throw", "throws",
         "transient", "try", "volatile", "Math", "Scanner", "System"
     };
 
@@ -318,10 +355,9 @@ public sealed partial class Parser
     private NewArraySource ParseNewArray()
     {
         var keyword = Advance();
-        if (Current.Kind is not (TokenKind.IntKeyword or TokenKind.DoubleKeyword or
-            TokenKind.BooleanKeyword or TokenKind.StringKeyword))
+        if (!IsTypeKeyword(Current.Kind))
         {
-            throw Fail(DiagnosticCodes.ExpectedToken, "Expected int, double, boolean or String after 'new'.",
+            throw Fail(DiagnosticCodes.ExpectedToken, "Expected int, double, boolean, char or String after 'new'.",
                 suggestion: "For example: new int[5]");
         }
 
@@ -388,6 +424,11 @@ public sealed partial class Parser
             _ => null
         };
 
+        if (Current.Kind == TokenKind.Colon && Next.Kind == TokenKind.Equals)
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "':=' is not a Java operator.", suggestion: "Use = to assign.");
+        }
+
         if (op is null)
         {
             throw Fail(DiagnosticCodes.NotAStatement, "This line does not change or print anything.", target.Span,
@@ -423,9 +464,11 @@ public sealed partial class Parser
         var member = Next.Text;
         var suggestion = member switch
         {
+            "nextLine" or "close" => "Put it on a line of its own.",
+            _ when StringMethods.ContainsKey(member) =>
+                $"A String never changes. Keep the result, for example: String result = {name.Text}.{member}();",
             _ when member.StartsWith("next", StringComparison.Ordinal) =>
-                $"Store what is read, for example: String skipped = {name.Text}.{member}();",
-            "close" => "Remove this line. CodeLens has nothing to close.",
+                $"Store what is read in a variable, or write {name.Text}.nextLine(); to skip the rest of the line.",
             _ => "Objects have no methods you can call here yet."
         };
 
@@ -567,10 +610,15 @@ public sealed partial class Parser
         Statement? initializer = Current.Kind switch
         {
             TokenKind.Semicolon => null,
-            TokenKind.IntKeyword or TokenKind.DoubleKeyword or TokenKind.BooleanKeyword or TokenKind.StringKeyword =>
-                ParseDeclaration(),
+            var kind when IsTypeKeyword(kind) => ParseDeclaration(),
             _ => ParseSimple()
         };
+        if (Current.Kind == TokenKind.Colon)
+        {
+            throw Fail(DiagnosticCodes.NotSupported, "A for-each loop is not supported yet.",
+                suggestion: "Count with an index: for (int i = 0; i < a.length; i++).");
+        }
+
         Expect(TokenKind.Semicolon, ";");
 
         var condition = Current.Kind == TokenKind.Semicolon ? null : ParseExpression();

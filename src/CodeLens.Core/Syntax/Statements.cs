@@ -11,6 +11,12 @@ public sealed record DeclarationStatement(
 /// <summary>Scanner name = new Scanner(System.in);</summary>
 public sealed record ScannerStatement(string Name, SourceSpan NameSpan, SourceSpan Span) : Statement(Span);
 
+/// <summary>input.nextLine(); on its own: the text is read and thrown away.</summary>
+public sealed record DiscardInputStatement(InputSource Input, SourceSpan Span) : Statement(Span);
+
+/// <summary>input.close();</summary>
+public sealed record CloseScannerStatement(string Scanner, SourceSpan ScannerSpan, SourceSpan Span) : Statement(Span);
+
 /// <summary>The left side of an assignment: a variable, or one element when Index is set.</summary>
 public sealed record AssignmentTarget(string Name, Expression? Index, SourceSpan Span) : SyntaxNode(Span);
 
@@ -38,6 +44,15 @@ public sealed record DoWhileStatement(BlockStatement Body, Expression Condition,
 public sealed record ForStatement(
     Statement? Initializer, Expression? Condition, Statement? Update, BlockStatement Body, SourceSpan Span)
     : Statement(Span);
+
+public sealed record SwitchStatement(Expression Selector, IReadOnlyList<SwitchSection> Sections, SourceSpan Span)
+    : Statement(Span);
+
+/// <summary>The labels written together, and the statements up to the next label.</summary>
+public sealed record SwitchSection(IReadOnlyList<SwitchLabel> Labels, IReadOnlyList<Statement> Statements);
+
+/// <param name="Value">Null for default.</param>
+public sealed record SwitchLabel(Expression? Value, SourceSpan Span) : SyntaxNode(Span);
 
 public sealed record BreakStatement(SourceSpan Span) : Statement(Span);
 

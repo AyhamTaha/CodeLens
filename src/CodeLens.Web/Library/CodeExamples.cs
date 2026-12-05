@@ -57,6 +57,44 @@ public static class CodeExamples
             """),
             [], "-2147483648\n0.30000000000000004\nfalse\n"),
 
+        new("casting", "Arithmetic", "Casts and Math",
+            "A cast such as (double) or (int) changes the type of one value. (int) drops the fraction, " +
+            "while Math.round goes to the nearest whole number. Math.round gives a long, so an int needs " +
+            "(int) in front of it.",
+            JavaTemplate.Program("""
+            int sum = 17;
+            int count = 5;
+
+            double average = (double) sum / count;
+            System.out.println(average);
+            System.out.println((int) average);
+
+            int nearest = (int) Math.round(average);
+            System.out.println(nearest);
+            System.out.println(Math.sqrt(Math.pow(3, 2) + Math.pow(4, 2)));
+            """),
+            [], "3.4\n3\n3\n5.0\n"),
+
+        new("letters", "Variables", "Characters and text",
+            "A char holds one character, written in single quotes. Underneath it is a number, so " +
+            "arithmetic gives its code and (char) turns a code back into a character. A String has " +
+            "methods, and none of them changes the String itself.",
+            JavaTemplate.Program("""
+            char letter = 'a';
+            System.out.println(letter + 1);
+            System.out.println((char) (letter + 1));
+
+            String word = "Beirut";
+            System.out.println(word.length());
+            System.out.println(word.charAt(0));
+            System.out.println(word.substring(0, 3));
+            System.out.println(word.toUpperCase());
+            System.out.println(word);
+            System.out.println(word.equals("beirut"));
+            System.out.println(word.equalsIgnoreCase("beirut"));
+            """),
+            [], "98\nb\n6\nB\nBei\nBEIRUT\nBeirut\nfalse\ntrue\n"),
+
         new("input", "Input and output", "Ask and answer",
             "The Scanner reads what you type in the Input panel. A reading line waits until you send a " +
             "line. nextLine takes the whole line and nextInt takes one whole number. The parentheses " +
@@ -81,15 +119,15 @@ public static class CodeExamples
 
             System.out.println("How old are you?");
             int age = input.nextInt();
-            String rest = input.nextLine();   // the end of the age line
+            input.nextLine();   // reads the end of the age line and throws it away
 
             System.out.println("What is your full name?");
             String name = input.nextLine();
 
-            System.out.println("rest was [" + rest + "]");
             System.out.println(name + " is " + age);
+            input.close();
             """),
-            ["19", "Sam Haddad"], "How old are you?\nWhat is your full name?\nrest was []\nSam Haddad is 19\n"),
+            ["19", "Sam Haddad"], "How old are you?\nWhat is your full name?\nSam Haddad is 19\n"),
 
         new("grades", "Decisions", "if, else if and else",
             "Conditions are checked from the top. The first one that is true runs its block, and the rest " +
@@ -108,6 +146,33 @@ public static class CodeExamples
             }
             """),
             ["72"], "Enter a score from 0 to 100:\nPass\n"),
+
+        new("menu", "Decisions", "switch and falling through",
+            "switch compares one value with several cases and continues at the one that matches. Execution " +
+            "then runs downwards until a break, even into the next case. Step through it with 1, which has " +
+            "no break, and watch it fall through.",
+            JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            System.out.println("Choose 1, 2 or 3:");
+            int choice = input.nextInt();
+
+            switch (choice) {
+                case 1:
+                    System.out.println("One");
+                case 2:
+                    System.out.println("Two");
+                    break;
+                case 3:
+                    System.out.println("Three");
+                    break;
+                default:
+                    System.out.println("Unknown");
+            }
+
+            String parity = choice % 2 == 0 ? "even" : "odd";
+            System.out.println(parity);
+            """),
+            ["1"], "Choose 1, 2 or 3:\nOne\nTwo\nodd\n"),
 
         new("countdown", "Loops", "Counting down with while",
             "The condition is checked before every round, including the first. The loop ends the first " +
@@ -167,6 +232,27 @@ public static class CodeExamples
             System.out.println("Done");
             """),
             [], "4\n9\nDone\n"),
+
+        new("vowels", "Loops", "Counting vowels in a word",
+            "charAt gives the character at one position, and positions start at 0. The loop visits each " +
+            "position, and the switch groups several cases that share the same work.",
+            JavaTemplate.Program("""
+            String word = "Lebanon";
+            int vowels = 0;
+            for (int i = 0; i < word.length(); i++) {
+                switch (word.charAt(i)) {
+                    case 'a':
+                    case 'e':
+                    case 'i':
+                    case 'o':
+                    case 'u':
+                        vowels++;
+                        break;
+                }
+            }
+            System.out.println(vowels);
+            """),
+            [], "3\n"),
 
         new("largest", "Arrays", "Finding the largest value",
             "An array holds several values of one type. Indexes start at 0, so the last index is length - " +

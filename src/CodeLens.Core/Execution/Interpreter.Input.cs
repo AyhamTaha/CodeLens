@@ -18,13 +18,20 @@ public sealed partial class Interpreter
         int? index = null;
         if (instruction.Index is not null)
         {
-            var position = Evaluate(state, instruction.Index, reads);
+            var position = Evaluate(program, state, instruction.Index, reads);
             if (position.Error is not null)
             {
                 return Fault(state, instruction, position.Error);
             }
 
-            index = ((IntValue)position.Value!).Number;
+            index = position.Value!.AsWholeNumber();
+        }
+
+        if (state.ScannerClosed)
+        {
+            return Fault(state, instruction, new Diagnostic(DiagnosticCodes.ScannerClosed,
+                "IllegalStateException: Scanner closed.", instruction.Span,
+                "Call close() only after the last time you read."));
         }
 
         var (token, remaining) = ScannerText.Take(state.InputBuffer, instruction.Method);
@@ -42,6 +49,12 @@ public sealed partial class Interpreter
             Pending = new PendingInput(instruction.Name, instruction.Method, index)
         };
     }
+
+    /// <summary>Closing also drops what was typed but not read. Closing twice does nothing, as in Java.</summary>
+    private static ExecutionState CloseScanner(CompiledProgram program, ExecutionState state,
+        CloseScannerInstruction instruction) =>
+        MoveTo(program, state with { ScannerClosed = true, ClosedScanner = instruction.Name, InputBuffer = null },
+            instruction, state.InstructionPointer + 1);
 
     /// <summary>
     /// Gives the waiting program one line. Returns the same state if nothing was asked. A line with
@@ -87,7 +100,7 @@ public sealed partial class Interpreter
 
         // Java reads first and checks the index afterwards.
         if (index is { } element &&
-            CheckIndex(state, instruction, instruction.Name, element, instruction.TargetSpan) is { } fault)
+            CheckIndex(state, instruction, instruction.Name!, element, instruction.TargetSpan) is { } fault)
         {
             return fault;
         }
@@ -96,11 +109,13 @@ public sealed partial class Interpreter
         var answered = state with { Inputs = state.Inputs.Add(record), Received = record };
         var value = parsed.Value!;
 
-        var stored = instruction.DeclaredType is { } type
-            ? AddVariable(answered, new Variable(instruction.Name, type, value.ConvertTo(type.Scalar)))
-            : index is { } at
-                ? StoreElement(answered, instruction.Name, at, value)
-                : StoreVariable(answered, instruction.Name, value);
+        var stored = instruction.Name is not { } name
+            ? answered
+            : instruction.DeclaredType is { } type
+                ? AddVariable(answered, new Variable(name, type, value.ConvertTo(type.Scalar)))
+                : index is { } at
+                    ? StoreElement(answered, name, at, value)
+                    : StoreVariable(answered, name, value);
 
         var completed = MoveTo(program, stored, instruction, state.InstructionPointer + 1);
         return CountStoredText(state, completed, instruction);

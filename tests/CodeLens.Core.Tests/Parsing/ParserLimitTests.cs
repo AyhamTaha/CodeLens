@@ -42,6 +42,12 @@ public sealed class ParserLimitTests
         Repeat("while (a) {", 800),
         Chain(65),
         Chain(2400),
+        $"x = {Repeat("a ? 1 : ", 1200)}2;",
+        $"x = {Repeat("a ? ", 2400)}1;",
+        $"x = {Repeat("(int) ", 1600)}1;",
+        $"x = s{Repeat(".toUpperCase()", 700)};",
+        $"x = {Repeat("Math.abs(", 800)}1{Repeat(")", 800)};",
+        Repeat("switch (a) { default: ", 400),
         "if (a) { }" + Repeat(" else if (a) { }", 500)
     };
 

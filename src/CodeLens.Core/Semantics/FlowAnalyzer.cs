@@ -21,9 +21,13 @@ internal sealed class FlowAnalyzer
     private readonly Dictionary<string, Value> _constants = new(StringComparer.Ordinal);
     private readonly Stack<Loop> _loops = new();
 
-    public static IReadOnlyList<Diagnostic> Analyze(ProgramSyntax program)
+    private readonly SemanticInfo _info;
+
+    private FlowAnalyzer(SemanticInfo info) => _info = info;
+
+    public static IReadOnlyList<Diagnostic> Analyze(ProgramSyntax program, SemanticInfo info)
     {
-        var analyzer = new FlowAnalyzer();
+        var analyzer = new FlowAnalyzer(info);
         analyzer.Statements(program.Statements, new Point(Empty, true));
         return analyzer._diagnostics.ToSortedList();
     }
@@ -33,6 +37,13 @@ internal sealed class FlowAnalyzer
     private Point Statements(IReadOnlyList<Statement> statements, Point point)
     {
         var declared = new List<string>();
+        point = Sequence(statements, point, declared);
+        return Forget(point, declared);
+    }
+
+    /// <param name="declared">Receives the names declared, which the caller drops when their block ends.</param>
+    private Point Sequence(IReadOnlyList<Statement> statements, Point point, List<string> declared)
+    {
         foreach (var statement in statements)
         {
             if (!point.Reachable)
@@ -48,7 +59,7 @@ internal sealed class FlowAnalyzer
             }
         }
 
-        return Forget(point, declared);
+        return point;
     }
 
     /// <summary>Drops the variables of a block that ends, so that a later one of the same name starts afresh.</summary>
@@ -66,7 +77,7 @@ internal sealed class FlowAnalyzer
     private Point Visit(Statement statement, Point point) => statement switch
     {
         DeclarationStatement declaration => Declaration(declaration, point),
-        ScannerStatement => point,
+        ScannerStatement or DiscardInputStatement or CloseScannerStatement => point,
         AssignmentStatement assignment => Assignment(assignment, point),
         IncrementStatement increment => Update(increment.Target, point),
         OutputStatement output => Read(output.Value, point),
@@ -75,17 +86,49 @@ internal sealed class FlowAnalyzer
         WhileStatement loop => While(loop.Condition, loop.Body, null, point),
         DoWhileStatement loop => DoWhile(loop, point),
         ForStatement loop => For(loop, point),
+        SwitchStatement choice => Switch(choice, point),
         BreakStatement => Leave(point, _loops.Peek().Breaks),
-        ContinueStatement => Leave(point, _loops.Peek().Continues),
+        // continue passes any switch on its way out and belongs to the loop around it.
+        ContinueStatement => Leave(point, _loops.First(loop => !loop.IsSwitch).Continues),
         _ => throw new InvalidOperationException($"Unknown statement {statement.GetType().Name}.")
     };
+
+    /// <summary>
+    /// A section is entered from the switch value, or by running on from the section above. Without
+    /// default, the switch can also be passed without entering any.
+    /// </summary>
+    private Point Switch(SwitchStatement statement, Point point)
+    {
+        point = Read(statement.Selector, point);
+        var target = new Loop { IsSwitch = true };
+        _loops.Push(target);
+
+        var declared = new List<string>();
+        var end = new Point(null, false);
+        foreach (var section in statement.Sections)
+        {
+            end = Sequence(section.Statements, new Point(Meet(point.Assigned, end.Assigned), true), declared);
+        }
+
+        _loops.Pop();
+
+        var hasDefault = statement.Sections.Any(section => section.Labels.Any(label => label.Value is null));
+        var assigned = target.Breaks.Aggregate(end.Assigned, Meet);
+        if (!hasDefault)
+        {
+            assigned = Meet(assigned, point.Assigned);
+        }
+
+        var passes = !hasDefault || end.Reachable || target.Breaks.Count > 0;
+        return Forget(new Point(assigned, passes), declared);
+    }
 
     private Point Declaration(DeclarationStatement declaration, Point point)
     {
         point = ReadSource(declaration.Initializer, point);
 
         if (declaration is { IsFinal: true, Initializer: Expression expression } &&
-            ConstantExpression.ValueOf(expression, Constant) is { } value)
+            ConstantExpression.ValueOf(expression, Constant, _info) is { } value)
         {
             _constants[declaration.Name] = value.ConvertTo(declaration.Type.Element);
         }
@@ -199,7 +242,7 @@ internal sealed class FlowAnalyzer
     /// <summary>True or false for a constant condition, null otherwise. A missing for condition is true.</summary>
     private bool? ConditionValue(Expression? condition) => condition is null
         ? true
-        : (ConstantExpression.ValueOf(condition, Constant) as BoolValue)?.Truth;
+        : (ConstantExpression.ValueOf(condition, Constant, _info) as BoolValue)?.Truth;
 
     /// <summary>What is assigned when the condition turns out true, and when it turns out false.</summary>
     private (ImmutableHashSet<string>? WhenTrue, ImmutableHashSet<string>? WhenFalse) Split(
@@ -242,6 +285,30 @@ internal sealed class FlowAnalyzer
             case UnaryExpression unary:
                 Read(unary.Operand, point);
                 break;
+            case CastExpression cast:
+                Read(cast.Operand, point);
+                break;
+            case MathCallExpression call:
+                foreach (var argument in call.Arguments)
+                {
+                    Read(argument, point);
+                }
+
+                break;
+            case StringCallExpression call:
+                Read(call.Target, point);
+                foreach (var argument in call.Arguments)
+                {
+                    Read(argument, point);
+                }
+
+                break;
+            case ConditionalExpression choice:
+                Read(choice.Condition, point);
+                var (whenTrue, whenFalse) = Split(choice.Condition, point.Assigned);
+                Read(choice.WhenTrue, point with { Assigned = whenTrue });
+                Read(choice.WhenFalse, point with { Assigned = whenFalse });
+                break;
             case BinaryExpression binary:
                 Read(binary.Left, point);
                 Read(binary.Right, point);
@@ -268,8 +335,11 @@ internal sealed class FlowAnalyzer
     /// <param name="Reachable">Java's separate rule for whether the next statement can be reached.</param>
     private sealed record Point(ImmutableHashSet<string>? Assigned, bool Reachable);
 
+    /// <summary>What break and continue leave: a loop, or for break also a switch.</summary>
     private sealed class Loop
     {
+        public bool IsSwitch { get; init; }
+
         public List<ImmutableHashSet<string>?> Breaks { get; } = [];
 
         public List<ImmutableHashSet<string>?> Continues { get; } = [];

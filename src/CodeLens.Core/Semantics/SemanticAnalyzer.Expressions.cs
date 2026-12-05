@@ -16,6 +16,11 @@ public sealed partial class SemanticAnalyzer
         DoubleLiteralExpression => TypeSymbol.Double,
         BoolLiteralExpression => TypeSymbol.Bool,
         StringLiteralExpression => TypeSymbol.String,
+        CharLiteralExpression => TypeSymbol.Char,
+        CastExpression cast => TypeOfCast(cast),
+        ConditionalExpression choice => TypeOfConditional(choice),
+        MathCallExpression call => TypeOfMathCall(call),
+        StringCallExpression call => TypeOfStringCall(call),
         InputSource input => TypeOfInput(input),
         NameExpression name => TypeOfName(name),
         IndexExpression index => TypeOfElement(index.ArrayName, index.Index, index.Span),
@@ -55,18 +60,23 @@ public sealed partial class SemanticAnalyzer
         }
     }
 
-    private TypeSymbol? TypeOfInput(InputSource input)
+    private void RequireScanner(string name, SourceSpan span)
     {
-        var symbol = _scopes.Find(input.Scanner);
+        var symbol = _scopes.Find(name);
         if (symbol is null)
         {
-            ReportUnknown(input.Scanner, input.ScannerSpan);
+            ReportUnknown(name, span);
         }
         else if (!symbol.IsScanner)
         {
-            Report(DiagnosticCodes.ScannerMisuse, $"'{input.Scanner}' is not a Scanner.", input.ScannerSpan,
+            Report(DiagnosticCodes.ScannerMisuse, $"'{name}' is not a Scanner.", span,
                 "Create one first: Scanner input = new Scanner(System.in);");
         }
+    }
+
+    private TypeSymbol? TypeOfInput(InputSource input)
+    {
+        RequireScanner(input.Scanner, input.ScannerSpan);
 
         return input.Method switch
         {
@@ -141,9 +151,61 @@ public sealed partial class SemanticAnalyzer
         Report(DiagnosticCodes.NotAnArray,
             $"Only arrays have .length, and '{length.ArrayName}' is {type.WithArticle()}.", length.Span,
             type == TypeSymbol.String
-                ? "In Java text uses length(), which comes in a later stage."
+                ? $"The length of a String is a method: {length.ArrayName}.length()"
                 : "Only an array, such as int[], has .length.");
         return null;
+    }
+
+    /// <summary>Java's rules for the type of ?:, for the types of the subset.</summary>
+    private TypeSymbol? TypeOfConditional(ConditionalExpression choice)
+    {
+        CheckCondition(choice.Condition);
+        var first = TypeOf(choice.WhenTrue);
+        var second = TypeOf(choice.WhenFalse);
+        if (first is not { } a || second is not { } b)
+        {
+            return null;
+        }
+
+        TypeSymbol? result = null;
+        if (a == b)
+        {
+            result = a;
+        }
+        else if (a.IsNumeric && b.IsNumeric)
+        {
+            result = (a == TypeSymbol.Char && IsCharConstant(a, b, choice.WhenFalse)) ||
+                (b == TypeSymbol.Char && IsCharConstant(b, a, choice.WhenTrue))
+                    ? TypeSymbol.Char
+                    : Promoted(a, b);
+        }
+
+        if (result is { } type)
+        {
+            _info.ConditionalTypes[choice] = type;
+        }
+        else
+        {
+            Report(DiagnosticCodes.InvalidOperands,
+                $"The two choices of ?: must be of one kind, but they are {a.WithArticle()} and {b.WithArticle()}.",
+                choice.Span, "Give both choices the same type.");
+        }
+
+        return result;
+    }
+
+    private TypeSymbol? TypeOfCast(CastExpression cast)
+    {
+        var target = new TypeSymbol(cast.Target);
+        if (TypeOf(cast.Operand) is { IsNumeric: false } operand)
+        {
+            Report(DiagnosticCodes.TypeMismatch, $"{Capitalized(operand.WithArticle())} cannot be cast to {target}.",
+                cast.Span, operand == TypeSymbol.String
+                    ? "A cast does not read the number written in a text."
+                    : "Only numbers and characters can be cast.");
+        }
+
+        return target;
     }
 
     private TypeSymbol? TypeOfUnary(UnaryExpression unary)
@@ -156,7 +218,8 @@ public sealed partial class SemanticAnalyzer
         var valid = unary.Operator == UnaryOperator.Negate ? operand.IsNumeric : operand == TypeSymbol.Bool;
         if (valid)
         {
-            return operand;
+            // -c on a char is arithmetic, so it gives an int.
+            return operand == TypeSymbol.Char ? TypeSymbol.Int : operand;
         }
 
         var symbol = unary.Operator == UnaryOperator.Negate ? "-" : "!";
@@ -180,7 +243,7 @@ public sealed partial class SemanticAnalyzer
     private TypeSymbol? ResultOfBinary(BinaryOperator op, TypeSymbol left, TypeSymbol right, SourceSpan span)
     {
         var bothNumeric = left.IsNumeric && right.IsNumeric;
-        var arithmetic = left == TypeSymbol.Int && right == TypeSymbol.Int ? TypeSymbol.Int : TypeSymbol.Double;
+        var arithmetic = Promoted(left, right);
 
         TypeSymbol? result = op switch
         {
@@ -205,8 +268,11 @@ public sealed partial class SemanticAnalyzer
                     : $"'{Symbol(op)}' cannot combine {left.WithArticle()} and {right.WithArticle()}.",
                 span,
                 comparesText
-                    ? "In Java it asks whether both are the same object, not the same text. Comparing text comes later."
-                    : AdviceForOperands(op));
+                    ? "In Java it asks whether both are the same object, not the same text. Use a.equals(b)."
+                    : (left == TypeSymbol.Char && right == TypeSymbol.String) ||
+                        (left == TypeSymbol.String && right == TypeSymbol.Char)
+                        ? "A char is written with single quotes, for example 'a'."
+                        : AdviceForOperands(op));
         }
 
         return result;

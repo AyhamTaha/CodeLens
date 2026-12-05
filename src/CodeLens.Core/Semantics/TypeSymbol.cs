@@ -13,10 +13,21 @@ public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false
 
     public static TypeSymbol String { get; } = new(ScalarType.String);
 
-    public bool IsNumeric => !IsArray && Scalar is ScalarType.Int or ScalarType.Double;
+    public static TypeSymbol Char { get; } = new(ScalarType.Char);
+
+    public static TypeSymbol Long { get; } = new(ScalarType.Long);
+
+    /// <summary>As in Java, a char is a number too: the code of the character.</summary>
+    public bool IsNumeric =>
+        !IsArray && Scalar is ScalarType.Int or ScalarType.Double or ScalarType.Char or ScalarType.Long;
+
+    /// <summary>True for the types that an index or an array length may have.</summary>
+    public bool IsWholeNumber => !IsArray && Scalar is ScalarType.Int or ScalarType.Char;
 
     /// <summary>True when a value of <paramref name="source"/> may be stored in this type.</summary>
-    public bool Accepts(TypeSymbol source) => this == source || (this == Double && source == Int);
+    public bool Accepts(TypeSymbol source) =>
+        this == source || (this == Int && source == Char) || (this == Long && source.IsWholeNumber) ||
+        (this == Double && source.IsNumeric);
 
     /// <summary>The type as it reads in a sentence: "an int", "a double[]".</summary>
     public string WithArticle() => (Scalar == ScalarType.Int ? "an " : "a ") + ToString();
@@ -27,6 +38,8 @@ public readonly record struct TypeSymbol(ScalarType Scalar, bool IsArray = false
         ScalarType.Int => "int",
         ScalarType.Double => "double",
         ScalarType.Bool => "boolean",
+        ScalarType.Char => "char",
+        ScalarType.Long => "long",
         _ => "String"
     } + (IsArray ? "[]" : string.Empty);
 }

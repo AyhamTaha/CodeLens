@@ -1,7 +1,7 @@
 # Interpreter and Execution Design
 
-> Implemented, now for [Java stage 1](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md) and
-> the [J1 notes](notes/J1-java-core.md).
+> Implemented, now for [Java stages 1 and 2](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md)
+> and the notes on [J1](notes/J1-java-core.md) and [J2](notes/J2-more-basics.md).
 
 ## 1. Approaches considered
 
@@ -20,7 +20,9 @@
    statement line so several errors can be reported. See [notes](notes/M3-lexer-and-parser.md).
 3. **Semantic analyzer**: scope stack of dictionaries; checks types before running. O(n) average.
    If that finds nothing, the **flow analyzer** checks that every variable has a value before it is
-   read and that every statement can be reached, as `javac` does.
+   read and that every statement can be reached, as `javac` does. What it works out about single
+   nodes, the type of each `?:` and the value of each `case`, goes to the next stage in
+   `SemanticInfo`, looked up by node identity.
 4. **Compiler**: lowers statements to a flat list; blocks and loops become scope instructions
    and jumps, filled in after their targets are known (backpatching). O(n).
 5. **Interpreter**: pure function `Step(program, state) → state`.
@@ -39,8 +41,11 @@
 | `ExitScopeInstruction` | | silent | implemented |
 | `DeclareArrayInstruction` | name, type, length expression or element list | yes | implemented |
 | `AssignElementInstruction` | name, index, value expression | yes | implemented |
-| `ReadInputInstruction` | name, Scanner method, declared type if new, index if an element | yes | implemented |
+| `ReadInputInstruction` | name (none if the text is thrown away), Scanner method, declared type if new, index if an element | yes | implemented |
 | `CreateScannerInstruction` | name | yes | implemented |
+| `CloseScannerInstruction` | name | yes | implemented |
+| `SwitchInstruction` | selector, cases with their targets, target when nothing matches | yes | implemented |
+| `FallThroughInstruction` | the label being run into | yes | implemented |
 
 Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
 finished when no visible instruction remains.
@@ -70,6 +75,25 @@ ExitScope · update · Jump → Branch · X: ExitScope
 
 A `do`-`while` loop has its body first: `EnterScope · body · ExitScope · Branch else → past ·
 Jump → start`.
+
+A `switch` is one instruction that picks a target, followed by all its sections in order inside
+one scope:
+
+```
+switch (k) {         0  EnterScope (switch)          silent
+case 1:              1  Switch k: 1 → 2, 2 → 4, else → 6
+    a = 1;           2  Assign a = 1
+case 2:              3  FallThrough "case 2"
+    break;           4  SwitchBreak → past 6
+}                    5  (nothing else in this section)
+                     6  ExitScope                    silent
+```
+
+(The numbers are positions; line 5 is shown only to keep the exit at 6.) `FallThrough` is
+reached only by running on from the section above, because every case target lies after it. It
+is a step of its own so that a missing `break` can be seen. Jumping to a later section adds the
+variables declared above it to the scope without a value, since Java gives the whole body one
+block.
 
 `continue` closes the scopes inside the loop and jumps to the update (or to the condition of a
 `while`). `break` does the same and jumps to X, or past the loop.
@@ -109,6 +133,7 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `Pending` | While waiting: the variable, Scanner method, index, and why the last line was not accepted |
 | `InputBuffer` | What the Scanner has not yet taken from the last typed line; null if no line |
 | `CreatedScanner` | The name, if the last step created the Scanner |
+| `ScannerClosed`, `ClosedScanner` | Whether the Scanner is closed, and its name if the last step closed it |
 | `Inputs` | Immutable list of accepted inputs, in order |
 | `Received` | The input the last step stored; null for other steps |
 | `Error` | Runtime diagnostic, if faulted |
@@ -171,6 +196,8 @@ or `Infinity`; `nextBoolean` takes `true` or `false` in any capitals. `next` tak
   and inspect what led there. Where Java would throw, the message starts with the exception name.
 - An array length is checked (0 to 100, `CL4008`) before anything is allocated, and every index
   is checked (`CL4004`), in the order Java evaluates.
+- Text methods are checked the same way (`CL4013` for `null`, `CL4014` for a position outside
+  the text), and reading from a closed Scanner is `CL4012`.
 - An `int` wraps around on overflow and a `double` can become `Infinity` or `NaN`; neither is an
   error.
 - A failing instruction changes nothing: memory and output stay as they were before it, and it
