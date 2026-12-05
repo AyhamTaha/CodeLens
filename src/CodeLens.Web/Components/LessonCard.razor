@@ -7,7 +7,7 @@
     @* Can be folded to give the code the room. Keyed, so the next lesson starts open. *@
     <details class="lesson-body" open @key="Entry.Id">
         <summary>
-            <h2 id="lesson-title">@(Entry is Exercise ? "Exercise" : "Example"): @Entry.Title</h2>
+            <h2 id="lesson-title">@Kind: @Entry.Title</h2>
         </summary>
 
         @if (Entry is CodeExample example)
@@ -43,10 +43,13 @@
                 <summary>Hint</summary>
                 <p>@exercise.Hint</p>
             </details>
-            <details @key="@($"solution-{exercise.Id}")">
-                <summary>One possible solution</summary>
-                <pre>@exercise.Solution</pre>
-            </details>
+            @if (exercise.Level is null)
+            {
+                <details @key="@($"solution-{exercise.Id}")">
+                    <summary>One possible solution</summary>
+                    <pre>@exercise.Solution</pre>
+                </details>
+            }
         }
     </details>
 </section>
@@ -59,4 +62,11 @@
     [Parameter] public CheckReport? Report { get; set; }
 
     [Parameter] public EventCallback OnCheck { get; set; }
+
+    private string Kind => Entry switch
+    {
+        Exercise { Level: { } level } => $"Challenge ({level.ToString().ToLowerInvariant()})",
+        Exercise => "Exercise",
+        _ => "Example"
+    };
 }

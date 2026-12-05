@@ -11,6 +11,7 @@ namespace CodeLens.Web.Services;
 public static class StepExplainer
 {
     private const int MaxQuotedLength = 60;
+    private const int MaxNamesListed = 8;
 
     public static string Explain(ExecutionState state)
     {
@@ -196,11 +197,19 @@ public static class StepExplainer
     private static List<string> OtherUsers(ExecutionState state, int number, string name)
     {
         var own = state.Callers.IsEmpty ? name : $"{state.Method!.Name}: {name}";
-        return HeapViewBuilder.Users(state).GetValueOrDefault(number)?.Where(user => user != own).ToList() ?? [];
+        return HeapViewBuilder.Users(state).GetValueOrDefault(number)?.Where(user => user != own).Distinct().ToList() ?? [];
     }
 
-    private static string Listed(IReadOnlyList<string> names) =>
-        names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
+    private static string Listed(IReadOnlyList<string> names)
+    {
+        // A recursion can give one array thousands of names; the sentence names the first few.
+        if (names.Count > MaxNamesListed)
+        {
+            return $"{string.Join(", ", names.Take(MaxNamesListed))} and {names.Count - MaxNamesListed} more names";
+        }
+
+        return names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
+    }
 
     private static string DescribeCall(ExecutionState state, CallRequest call)
     {

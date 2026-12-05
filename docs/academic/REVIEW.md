@@ -18,7 +18,18 @@ The unit and component tests for R1 were written first and did not compile befor
 browser test was added afterwards. R2 changes no behaviour and is covered by the existing method
 tests; its effect was measured, not tested.
 
-## Probes after the fixes
+## After the additions
+
+Two-dimensional arrays, for-each and challenges came after this review. Temporary tests ran
+programs that create grids endlessly, in every call of a deep recursion, or deeply nested; each
+ended or was stopped by a limit. The slowest took 1.4 s in all on desktop .NET (Debug), and
+building one view of the memory took up to 264 ms.
+
+| # | Finding | Effect | State |
+|---|---|---|---|
+| R3 | Each row of a grid listed every variable that reached it, once for every waiting call, and a sentence named them all | with 150 names and 91 calls, 13,651 names a row and a 152,991-character explanation | fixed: each name once for a row, eight named in a sentence and the rest counted; tests written first |
+
+## Probes after the J7 fixes
 
 Desktop .NET, Release build, whole history kept. "Check" is four test cases, as an exercise would
 run them. Times vary between runs.
@@ -48,9 +59,9 @@ These are the heaviest shapes tried, not a proof of a maximum. WebAssembly is sl
 | Can it reach files or the network? | The subset has no such construct; the source has no `HttpClient` or file access |
 | Can it inject markup? | No `MarkupString` or `innerHTML` in the source; Razor encodes text |
 | Script policy | meta CSP without inline script, checked by a test; see [ARCHITECTURE.md](../ARCHITECTURE.md) |
-| What is stored in the browser? | the chosen theme and, since an addition after this review, the code in the editor with the name of its lesson |
+| What is stored in the browser? | the chosen theme and, since additions after this review, the code in the editor with the name of its lesson, and the names of solved tasks |
 | Secrets in the repository | a pattern search of the tracked files found none |
-| Vulnerable packages | `dotnet list package --vulnerable --include-transitive` and `npm audit`: none reported on 2026-12-05 |
+| Vulnerable packages | `dotnet list package --vulnerable --include-transitive` and `npm audit`: none reported on 2026-12-05; the .NET check was repeated after the additions |
 | The JDK comparison test | compiles and runs only programs written in this repository, and only when switched on |
 | Server side | there is none |
 

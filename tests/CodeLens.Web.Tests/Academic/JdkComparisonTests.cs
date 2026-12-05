@@ -33,7 +33,8 @@ public sealed class JdkComparisonTests
             .Concat(Exercises.All
                 .Where(e => e.Id != "fix-the-loop")
                 .Select(e => new Sample($"starter {e.Id}", e.Source, [.. e.SampleInputs])))
-            .Concat(Exercises.All.SelectMany(e => e.Cases.Select((test, i) =>
+            .Concat(Challenges.All.Select(e => new Sample($"starter {e.Id}", e.Source, [.. e.SampleInputs])))
+            .Concat(Exercises.All.Concat(Challenges.All).SelectMany(e => e.Cases.Select((test, i) =>
                 new Sample($"solution {e.Id}, case {i + 1}", e.Solution, [.. test.Inputs]))))
             .Concat(GuideContent.Sections.Where(s => s.Code is not null)
                 .Select(s => new Sample($"guide {s.Id}", s.Code!, [.. s.SampleInputs])));

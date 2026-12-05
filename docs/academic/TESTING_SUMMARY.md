@@ -1,6 +1,6 @@
 # Testing summary
 
-## Final run (stage J7, 2026-12-05)
+## Final run (after the additions, 2026-12-05)
 
 `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
 
@@ -8,22 +8,23 @@
 
 | Suite | What it exercises | Passed | Failed | Skipped |
 |---|---|---|---|---|
-| `CodeLens.Core.Tests` | lexer, parser, semantics, flow, compiler, interpreter, history, checking, limits | 1078 | 0 | 0 |
-| `CodeLens.Web.Tests` | controller, view builders, explanations, components, CSP, contrast, examples | 317 | 0 | 2 |
-| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 17 | 0 | 0 |
-| **Total** | | **1412** | **0** | **2** |
+| `CodeLens.Core.Tests` | lexer, parser, semantics, flow, compiler, interpreter, history, checking, limits | 1197 | 0 | 0 |
+| `CodeLens.Web.Tests` | controller, view builders, explanations, components, CSP, contrast, examples | 499 | 0 | 2 |
+| `CodeLens.Browser.Tests` | the published Release site in the installed Edge | 19 | 0 | 0 |
+| **Total** | | **1715** | **0** | **2** |
 
 The 2 skipped are the comparison with a JDK, run separately. Without the environment variable the
 browser tests are reported as skipped too.
 
-Comparison with Java (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed, about two minutes.
-It runs every example, every guide sample, every exercise starter that ends and every solution
-with all its cases, and programs written for particular Java behaviours, and compares the output.
+Comparison with Java (`CODELENS_JDK_TESTS=1`, JDK 21): 2 passed, 0 failed, about eleven minutes.
+It runs every example, every guide sample, every exercise and challenge starter that ends and
+every solution with all its cases, and programs written for particular Java behaviours, and compares the output.
 A second test checks that Java refuses programs that CodeLens refuses for a Java rule.
 
 ## Coverage
 
-Measured with `--collect:"XPlat Code Coverage"` in the same stage. Browser tests are not measured.
+Measured with `--collect:"XPlat Code Coverage"` at stage J7, before the additions, and not
+measured again. Browser tests are not measured.
 
 | Code | Measured by | Lines | Branches |
 |---|---|---|---|
@@ -32,7 +33,7 @@ Measured with `--collect:"XPlat Code Coverage"` in the same stage. Browser tests
 
 Coverage says a line ran, not that its result was checked well.
 
-Size at this point, counting every line: about 7,300 lines of engine C#, 3,600 of interface C#
+Size at stage J7, counting every line: about 7,300 lines of engine C#, 3,600 of interface C#
 and Razor, and 8,500 of test C#.
 
 ## Kinds of test

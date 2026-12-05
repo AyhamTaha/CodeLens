@@ -35,6 +35,37 @@ public sealed class WorkspaceTests(PublishedSite site)
     }
 
     [BrowserFact]
+    public async Task Reload_AfterSolvingAChallenge_KeepsTheMarkUntilItIsCleared()
+    {
+        const string title = "Sum of the even numbers";
+        const string solution = "int n = input.nextInt(); int sum = 0; " +
+            "for (int i = 2; i <= n; i += 2) { sum += i; } System.out.println(sum);";
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        var list = workspace.Page.Locator("#library-list");
+        await workspace.Button("Examples and exercises").ClickAsync();
+        await list.GetByRole(AriaRole.Button, new() { Name = title }).ClickAsync();
+        await workspace.WriteAsync(JavaSource.WithInput(solution));
+        await workspace.Button("Check my solution").ClickAsync();
+        await Expect(workspace.Page.Locator(".check-results")).ToContainTextAsync("All 5 checks passed.",
+            new() { Timeout = 30_000 });
+
+        await workspace.Page.ReloadAsync();
+        await workspace.Editor.WaitForAsync(new() { Timeout = 60_000 });
+        await workspace.Button("Examples and exercises").ClickAsync();
+        await Expect(list).ToContainTextAsync("1 of 12 solved", new() { Timeout = 30_000 });
+        await Expect(list.GetByRole(AriaRole.Button, new() { Name = title })).ToContainTextAsync("Solved");
+
+        await workspace.Button("Clear progress").ClickAsync();
+        await workspace.Button("Yes, clear it").ClickAsync();
+        await workspace.Page.ReloadAsync();
+        await workspace.Editor.WaitForAsync(new() { Timeout = 60_000 });
+        await workspace.Button("Examples and exercises").ClickAsync();
+
+        await Expect(list).ToContainTextAsync("0 of 12 solved");
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
     public async Task Policy_InlineScript_IsBlocked()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);

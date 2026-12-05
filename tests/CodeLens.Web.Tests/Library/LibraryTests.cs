@@ -13,11 +13,14 @@ public sealed class LibraryTests
 {
     public static TheoryData<string> ExampleIds => new(CodeExamples.All.Select(example => example.Id));
 
-    public static TheoryData<string> ExerciseIds => new(Exercises.All.Select(exercise => exercise.Id));
+    /// <summary>Everything that is checked: the exercises and the challenges.</summary>
+    private static IEnumerable<Exercise> Tasks => Exercises.All.Concat(Challenges.All);
+
+    public static TheoryData<string> ExerciseIds => new(Tasks.Select(exercise => exercise.Id));
 
     private static CodeExample Example(string id) => CodeExamples.All.Single(example => example.Id == id);
 
-    private static Exercise ExerciseById(string id) => Exercises.All.Single(exercise => exercise.Id == id);
+    private static Exercise ExerciseById(string id) => Tasks.Single(exercise => exercise.Id == id);
 
     private static ExecutionState Run(string source, IReadOnlyList<string> inputs,
         Action<DebugSession>? afterStep = null)
@@ -54,7 +57,7 @@ public sealed class LibraryTests
     [Fact]
     public void Entries_HaveUniqueIds()
     {
-        var ids = CodeExamples.All.Select(e => e.Id).Concat(Exercises.All.Select(e => e.Id)).ToList();
+        var ids = CodeExamples.All.Select(e => e.Id).Concat(Tasks.Select(e => e.Id)).ToList();
 
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
@@ -117,13 +120,13 @@ public sealed class LibraryTests
     }
 
     public static TheoryData<string> ProgramIds =>
-        new(CodeExamples.All.Select(e => e.Id).Concat(Exercises.All.Select(e => e.Id)));
+        new(CodeExamples.All.Select(e => e.Id).Concat(Tasks.Select(e => e.Id)));
 
     [Theory]
     [MemberData(nameof(ProgramIds))]
     public void EveryCalculationShown_EndsInTheValueTheEngineGot(string id)
     {
-        var entry = CodeExamples.All.Cast<LibraryEntry>().Concat(Exercises.All).Single(e => e.Id == id);
+        var entry = CodeExamples.All.Cast<LibraryEntry>().Concat(Tasks).Single(e => e.Id == id);
         var source = entry is Exercise exercise ? exercise.Solution : entry.Source;
 
         Run(source, entry.SampleInputs, session =>

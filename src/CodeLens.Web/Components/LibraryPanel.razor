@@ -37,10 +37,40 @@
                 <ul>
                     @foreach (var exercise in Exercises.All)
                     {
-                        <li><button type="button" class="entry" @onclick="() => RequestAsync(exercise)">@exercise.Title</button></li>
+                        @TaskEntry(exercise)
                     }
                 </ul>
             </section>
+
+            <section aria-labelledby="library-challenges">
+                <h2 id="library-challenges">Challenges</h2>
+                <p class="count">@SolvedChallenges of @Challenges.All.Length solved</p>
+                @foreach (var level in Challenges.All.GroupBy(challenge => challenge.Level))
+                {
+                    <h3>@level.Key</h3>
+                    <ul>
+                        @foreach (var challenge in level)
+                        {
+                            @TaskEntry(challenge)
+                        }
+                    </ul>
+                }
+            </section>
+
+            @if (_clearing)
+            {
+                <div class="confirm" role="alert">
+                    <p>Forget which exercises and challenges are solved? This cannot be undone.</p>
+                    <button type="button" class="button" @onclick="ClearAsync">Yes, clear it</button>
+                    <button type="button" class="button" @ref="_keepProgress" @onclick="() => _clearing = false">Keep my progress</button>
+                </div>
+            }
+            else if (Solved.Count > 0)
+            {
+                <div class="progress">
+                    <button type="button" class="button" @onclick="AskToClear">Clear progress</button>
+                </div>
+            }
         </div>
     }
 </div>
@@ -53,16 +83,50 @@
     private ElementReference _keep;
     private ElementReference _toggle;
     private bool _askNow;
+    private bool _clearing;
+    private bool _askToClearNow;
+    private ElementReference _keepProgress;
 
     /// <summary>True when the editor holds code that did not come from the library.</summary>
     [Parameter] public bool HasOwnCode { get; set; }
 
     [Parameter] public EventCallback<LibraryEntry> OnChoose { get; set; }
 
+    /// <summary>The ids of the solved exercises and challenges.</summary>
+    [Parameter] public IReadOnlySet<string> Solved { get; set; } = new HashSet<string>();
+
+    [Parameter] public EventCallback OnClearSolved { get; set; }
+
+    private int SolvedChallenges => Challenges.All.Count(challenge => Solved.Contains(challenge.Id));
+
+    // The mark is words and a sign, so that it does not depend on colour.
+    private RenderFragment TaskEntry(Exercise task) => @<li>
+        <button type="button" class="entry" @onclick="() => RequestAsync(task)">
+            @task.Title
+            @if (Solved.Contains(task.Id))
+            {
+                <span class="solved"><span aria-hidden="true">✓</span> Solved</span>
+            }
+        </button>
+    </li>;
+
+    private void AskToClear()
+    {
+        _clearing = true;
+        _askToClearNow = true;
+    }
+
+    private Task ClearAsync()
+    {
+        _clearing = false;
+        return OnClearSolved.InvokeAsync();
+    }
+
     private void Toggle()
     {
         _open = !_open;
         _waiting = null;
+        _clearing = false;
     }
 
     private async Task CloseOnEscapeAsync(KeyboardEventArgs args)
@@ -96,6 +160,12 @@
         {
             _askNow = false;
             await _keep.FocusAsync();
+        }
+
+        if (_askToClearNow && _clearing)
+        {
+            _askToClearNow = false;
+            await _keepProgress.FocusAsync();
         }
     }
 

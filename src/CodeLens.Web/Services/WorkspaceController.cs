@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CodeLens.Core.Checking;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
@@ -55,6 +56,9 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 
     /// <summary>The last check of the exercise's answer, until the code or the lesson changes.</summary>
     public CheckReport? Report { get; private set; }
+
+    /// <summary>The ids of the exercises and challenges whose check has passed at least once.</summary>
+    public ImmutableHashSet<string> Solved { get; private set; } = [];
 
     /// <summary>True when the editor holds something the application did not put there.</summary>
     public bool HasOwnCode => Source != _suppliedSource;
@@ -129,7 +133,7 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         }
 
         Lesson = CodeExamples.All.Cast<LibraryEntry>()
-            .Concat(Exercises.All)
+            .Concat(Tasks)
             .FirstOrDefault(entry => entry.Id == saved.LessonId);
         _suppliedSource = Lesson?.Source ?? SampleProgram;
         Replace(saved.Source);
@@ -148,6 +152,28 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         }
 
         Report = SolutionChecker.Check(Source, exercise.Cases, limits);
+        if (Report.Passed)
+        {
+            Solved = Solved.Add(exercise.Id);
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>Adds saved marks to the ones earned since the page opened. Unknown ids are dropped.</summary>
+    public void RestoreSolved(IEnumerable<string> ids)
+    {
+        var restored = Solved.Union(ids.Intersect(Tasks.Select(task => task.Id)));
+        if (restored.Count != Solved.Count)
+        {
+            Solved = restored;
+            Changed?.Invoke();
+        }
+    }
+
+    public void ClearSolved()
+    {
+        Solved = [];
         Changed?.Invoke();
     }
 
@@ -158,6 +184,9 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         Report = null;
         Changed?.Invoke();
     }
+
+    /// <summary>Everything that can be checked, and so solved.</summary>
+    private static IEnumerable<Exercise> Tasks => Exercises.All.Concat(Challenges.All);
 
     private void Replace(string source)
     {

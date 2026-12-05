@@ -89,10 +89,12 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
   draws about 600 elements at a time.
 - Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`
   must never be used with student data.
-- CodeLens keeps two things in the browser's `localStorage`, and sends neither anywhere: the
-  chosen theme, and the code in the editor with the name of its lesson, so a reload does not lose
-  it. On a shared computer the next person using that browser sees the code. Saved text is read
-  back as text only; if storage is blocked or full the page says the code was not saved.
+- CodeLens keeps three things in the browser's `localStorage`, and sends none anywhere: the
+  chosen theme; the code in the editor with the name of its lesson, so a reload does not lose it;
+  and the names of the solved exercises and challenges. On a shared computer the next person using
+  that browser sees them, and anyone can edit them, so a solved mark proves nothing. Saved text is
+  read back as text only, and unknown names are dropped; if storage is blocked or full the page
+  says what was not saved.
 - **Limitations:** execution is on the browser's single UI thread, so every operation must stay
   bounded. A user can still modify their own copy of a WebAssembly app; that affects only them.
 

@@ -64,6 +64,19 @@ variable.
 `==` compares objects. Text joined from constants is worked out when compiling and shares the
 constant's object; text joined while running is a new object. `equals` compares characters.
 
+**What is a two-dimensional array in Java?**
+An array whose elements are references to other arrays. `new int[2][3]` makes three objects. Rows
+may have different lengths, and `int[] row = g[0];` copies a reference, not the row.
+
+**What does for-each copy?**
+Each element into a new variable. Assigning to it leaves the array unchanged. If the element is a
+row, the variable holds a reference to that row, so changing the row's elements is seen in the
+table.
+
+**In `a[0][0] += f(a)`, where `f` replaces row 0, where is the result stored?**
+In the row that was there before `f` ran, because Java finds the row first. CodeLens keeps that
+row while the method runs.
+
 ## Data structures and complexity
 
 **How does Previous work, and what does it cost?**
@@ -102,6 +115,10 @@ so no loop can spin silently. Run also waits between steps.
 The accepted subset cannot name a file, a network address or a .NET type. The interpreter executes
 only our instructions. Output is shown as text, and a content security policy forbids inline
 script.
+
+**Can the solved marks be trusted?**
+No. They are kept in the student's own browser and can be edited or cleared. They help a learner
+keep track; they are not a grade.
 
 **Is it completely secure?**
 No such claim. Steps, array length, text length, output, stored text and call depth are limited,

@@ -4,7 +4,7 @@
 |---|---|
 | [PROJECT_EXPLANATION.md](PROJECT_EXPLANATION.md) | what CodeLens is and how every part works |
 | [EXECUTION_TRACES.md](EXECUTION_TRACES.md) | programs followed step by step (written by a test) |
-| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | the live demonstration, about ten minutes |
+| [DEMO_SCRIPT.md](DEMO_SCRIPT.md) | the live demonstration, about eleven minutes |
 | [TESTING_SUMMARY.md](TESTING_SUMMARY.md) | what was tested, with results, and what was not |
 | [REVIEW.md](REVIEW.md) | the final code review and security review |
 | [PROFESSOR_QUESTIONS.md](PROFESSOR_QUESTIONS.md) | likely questions with answers |

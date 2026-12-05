@@ -39,6 +39,7 @@ public sealed class DemoScriptTests(PublishedSite site)
         await StepThroughTheSearch(demo);
         await WatchTheCallStack(demo);
         await ShareAnArray(demo);
+        await LookAtRows(demo);
         await FindARuntimeError(demo);
         await AskAndAnswer(demo);
         await CheckAnExercise(demo);
@@ -99,6 +100,16 @@ public sealed class DemoScriptTests(PublishedSite site)
             .ToContainTextAsync("These are two arrays, whatever their elements.");
     }
 
+    private static async Task LookAtRows(WorkspacePage demo)
+    {
+        await LoadAsync(demo, "A table of rows");
+
+        await demo.NextAsync(3);
+        await Expect(demo.Explanation).ToContainTextAsync("row refers to that row itself");
+        await Expect(demo.Page.Locator("h3").Filter(new() { HasText = "int[2][]" })).ToHaveCountAsync(1);
+        await Expect(demo.Page.GetByText("used by row, marks[0]")).ToBeVisibleAsync();
+    }
+
     private static async Task CheckAnExercise(WorkspacePage demo)
     {
         await LoadAsync(demo, "Even or odd");
@@ -110,6 +121,12 @@ public sealed class DemoScriptTests(PublishedSite site)
         await demo.WriteAsync(EvenOrOdd);
         await demo.Button("Check my solution").ClickAsync();
         await Expect(results).ToContainTextAsync("All 4 checks passed.", Patient);
+
+        var list = demo.Page.Locator("#library-list");
+        await demo.Button("Examples and exercises").ClickAsync();
+        await Expect(list).ToContainTextAsync("0 of 12 solved");
+        await Expect(list.GetByRole(AriaRole.Button, new() { Name = "Even or odd" })).ToContainTextAsync("Solved");
+        await demo.Button("Examples and exercises").ClickAsync();
     }
 
     private static async Task FindARuntimeError(WorkspacePage demo)

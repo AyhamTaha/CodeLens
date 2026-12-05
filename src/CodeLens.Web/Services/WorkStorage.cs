@@ -19,6 +19,33 @@ public sealed class WorkStorage(IJSRuntime js)
         }
     }
 
+    /// <returns>The saved marks; none if nothing was saved or it cannot be read.</returns>
+    public async ValueTask<string[]> LoadSolvedAsync()
+    {
+        try
+        {
+            return await js.InvokeAsync<string[]?>("codelensWork.loadSolved") ?? [];
+        }
+        catch (JSException)
+        {
+            return [];
+        }
+    }
+
+    /// <returns>Whether the browser kept them.</returns>
+    public async ValueTask<bool> SaveSolvedAsync(string[] ids)
+    {
+        try
+        {
+            // As one argument, not one argument for each id.
+            return await js.InvokeAsync<bool>("codelensWork.saveSolved", new object[] { ids });
+        }
+        catch (JSException)
+        {
+            return false;
+        }
+    }
+
     /// <returns>Whether the browser kept it.</returns>
     public async ValueTask<bool> SaveAsync(SavedWork work)
     {

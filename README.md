@@ -8,8 +8,8 @@ the browser you can write a Java program for a first course (variables including
 `Scanner` input, output, `if`, `?:`, `switch`, loops (with for-each), casts, `Math` and `String` methods, your own
 `static` methods and recursion), run it or step through it forwards and backwards, and watch the
 current line, memory by block, the call stack, arrays and `String` objects in the heap, output, an
-explanation of each step and how its expressions were worked out, line by line. There are built-in examples, a language guide, and exercises that CodeLens checks by running your
-program with several inputs.
+explanation of each step and how its expressions were worked out, line by line. There are built-in examples, a language guide, and exercises and challenges in three levels that
+CodeLens checks by running your program with several inputs, marking the ones you solve.
 Mistakes are reported with advice, listed in the
 [error catalogue](docs/ERROR_CATALOGUE.md). The code is kept in the browser across reloads. There are a dark and a light theme. Keys: F10 next step, F9 previous,
 Ctrl+Enter run or pause. See [docs/PROGRESS.md](docs/PROGRESS.md).

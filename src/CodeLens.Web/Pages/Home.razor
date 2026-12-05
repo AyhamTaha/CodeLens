@@ -7,7 +7,8 @@
 
 <h1 class="visually-hidden">CodeLens workspace</h1>
 
-<LibraryPanel HasOwnCode="Controller.HasOwnCode" OnChoose="Controller.Load" />
+<LibraryPanel HasOwnCode="Controller.HasOwnCode" OnChoose="Controller.Load"
+              Solved="Controller.Solved" OnClearSolved="Controller.ClearSolved" />
 
 @if (Controller.Lesson is { } lesson)
 {

@@ -1,4 +1,4 @@
-# Demonstration script (about ten minutes)
+# Demonstration script (about eleven minutes)
 
 `DemoScriptTests` performs the scenes below in Edge, in one tab and in this order, and checks
 what each should show. It does not replace rehearsing: practise aloud with a clock. If time is
@@ -51,6 +51,15 @@ already returned is remembered.
 
 Explain: a variable of an array type holds a reference. Passing it copies the reference.
 
+## 3b. Rows of a table (1 minute)
+
+1. Choose **A table of rows**.
+2. Press **Next step** three times: "row refers to that row itself". In the heap, `marks` is an
+   `int[2][]` whose cells are `#2` and `#3`, and row `#2` is "used by row, marks[0]".
+
+Explain: a two-dimensional array is an array of references to rows. Each row is an object of its
+own, so rows may have different lengths.
+
 ## 4. A runtime error (1 minute)
 
 1. Choose **One step past the end**. Set the speed to **Fast** and press **Run**.
@@ -84,6 +93,9 @@ if (n % 2 == 0) {
 ```
 
 3. Press **Check my solution**: "All 4 checks passed."
+
+4. Open **Examples and exercises**: **Even or odd** now says **Solved**, and below are twelve
+   challenges in three levels, "0 of 12 solved". Close the list.
 
 Explain: the same interpreter runs the program once for each case and compares the printed
 lines. Passing the checks does not prove a program right for every input.

@@ -132,8 +132,13 @@ In the complexity column, n is the length of the source or the number of syntax 
 - **Subtlety:** running a line again must not change its meaning, so elements read before a call
   are remembered: in `a[0] + change(a)` the old value is added, as in Java. Values are looked up
   by node identity.
+- **Two-dimensional arrays:** an array of rank 2 holds references to row arrays, so
+  `new int[2][3]` adds three objects to the heap. Aliasing a row, replacing it and Previous need
+  nothing new. In `a[i][j] = v` the row is found before `v` is worked out, as in Java.
+- **for-each:** the loop's scope remembers the array and the next index, so every method on the
+  stack has its own place, and Previous restores it.
 - **Trade-off:** arrays are never removed from the heap during a run; the interface draws only
-  those still reachable.
+  those still reachable, and a run may create at most 500,000 elements.
 
 ### 4.8 Debug session (`Debugging/DebugSession.cs`)
 
@@ -147,13 +152,17 @@ In the complexity column, n is the length of the source or the number of syntax 
 - **Trade-off:** storing how to undo each step would use less memory and need correct reverse
   code for every instruction.
 
-### 4.9 Checking exercises (`Checking/SolutionChecker.cs`)
+### 4.9 Checking exercises and challenges (`Checking/SolutionChecker.cs`)
 
 - **Purpose:** tell a student whether an answer behaves as asked.
 - **How:** the program is run once for each case (lines to type, expected output) with the same
   interpreter and limits, without history; output lines are compared.
 - **Complexity:** O(cases x steps).
-- **Limit:** passing a few cases does not prove a program correct.
+- **Challenges:** twelve problems in three levels. A challenge is an exercise with a level, whose
+  solution is not shown. Passing every case marks a task solved; the marks are a set of ids kept in
+  the browser.
+- **Limit:** passing a few cases does not prove a program correct, and the check reads only the
+  output, so it cannot require recursion or an array.
 
 ### 4.10 Interface (`CodeLens.Web`)
 
@@ -163,7 +172,7 @@ In the complexity column, n is the length of the source or the number of syntax 
 | `WorkspaceViewBuilder`, `HeapViewBuilder` | pure functions from a state to what the panels draw |
 | `StepExplainer`, `CalculationDescriber` | the words about the last step, read from the state |
 | `Components/` | toolbar, editor, memory, heap, output, input, problems, library, check results |
-| `editor.js`, `shortcuts.js`, `theme.js`, `storage.js` | the only hand-written JavaScript: editor, keys, theme, saved code |
+| `editor.js`, `shortcuts.js`, `theme.js`, `storage.js` | the only hand-written JavaScript: editor, keys, theme, saved code and solved marks |
 
 - **Run** is a loop that waits and then steps, on the browser's one thread. The wait is a
   function given to the controller, so tests run without real delays. A cancellation token stops
@@ -197,17 +206,19 @@ The traces are in [EXECUTION_TRACES.md](EXECUTION_TRACES.md).
 
 - A subset of Java; see the specification, sections 8 and 9.
 - The list of course topics is an assumption, not the university's syllabus.
-- At most 5,000 steps, 100 elements per array, 1,000 characters per text, 100 waiting calls,
-  10,000 characters of output and 1,000,000 characters of stored text in one run.
+- At most 5,000 steps, 100 elements per array (1,000 in all for a new two-dimensional one,
+  500,000 created in one run), 1,000 characters per text, 100 waiting calls, 10,000 characters of
+  output and 1,000,000 characters of stored text in one run.
 - Unusual programs with several hundred operations on one line make steps and exercise checks
   slow ([review](REVIEW.md)).
 - Name and type errors are reported only after grammar errors are fixed.
-- One program is saved, in the browser it was written in; there are no files or accounts.
+- One program and the solved marks are saved, in the browser they were made in; there are no
+  files or accounts, and the marks can be edited by hand.
 - Tested in Edge (and by hand in the Claude desktop app's browser), not in other engines, on real
   touch devices or with a screen reader.
 - Not published to a hosting service; a host needs a fallback to `index.html` for `/guide`.
 
 ## 7. Possible extensions
 
-Classes and objects, two-dimensional arrays, breakpoints, saving code, sharing a program by link,
-more exercises for the real syllabus, another language.
+Classes and objects, breakpoints, `printf`, sharing a program by link, exercises for the real
+syllabus, another language.

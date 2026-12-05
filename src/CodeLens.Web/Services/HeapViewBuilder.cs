@@ -118,7 +118,10 @@ public static class HeapViewBuilder
             .ToList();
         foreach (var number in outer)
         {
-            IReadOnlyList<string> names = users.TryGetValue(number, out var found) ? [.. found] : [LabelOf(number)];
+            // Each name once: a recursion repeats a method's names, and every row would repeat them again.
+            IReadOnlyList<string> names = users.TryGetValue(number, out var found)
+                ? [.. found.Distinct()]
+                : [LabelOf(number)];
             var rows = state.Heap[number - 1].Elements;
             for (var i = 0; i < rows.Count; i++)
             {

@@ -358,7 +358,7 @@ arrays, challenges. Work is on branch `additions`.
 | for-each | **Done** (2026-12-05) |
 | Array examples and exercises | **Done** (2026-12-05) |
 | Two-dimensional arrays | **Done** (2026-12-05) |
-| Challenges | not started |
+| Challenges | **Done** (2026-12-05) |
 
 Saved code: the editor's code and lesson are kept in `localStorage` (`storage.js`, `WorkStorage`,
 `AutoSave`) and restored when the page opens, unless something was already typed.
@@ -407,6 +407,24 @@ browser tests passed, 0 failed, 2 skipped (JDK comparison). With `CODELENS_JDK_T
 comparison with JDK 21, with new programs that use two dimensions, passed: 2 of 2. One example was
 stepped through in the browser, with no console errors. The engine tests were written first and
 seen to fail; most interface tests were run only together with their code.
+
+Challenges (specification approved 2026-12-05): twelve problems, four each at Easy, Medium and
+Hard (`Library/Challenges.cs`). A challenge is an `Exercise` with a `Level`; its solution is kept
+for the tests and not shown. Passing every run marks an exercise or challenge as solved; the marks
+are a set of ids in the controller, kept in `localStorage` (`codelens-solved`), and can be cleared
+after a question. The engine did not change. The check compares output only, so it cannot require
+recursion or an array, and the marks live in one browser; with two tabs open, the last one to save
+wins.
+
+After the challenges, hostile programs with two-dimensional arrays were run through temporary
+tests, all of which ended or were stopped by a limit. One fault was found by reading the code and
+confirmed by a test: a recursion passing one grid on under 150 names gave each row 13,651 names,
+and the explanation of a write was 152,991 characters long. A row now lists each name once, and a
+sentence names eight and counts the rest. The new tests were seen to fail first.
+
+Verified on 2026-12-05: clean build with 0 warnings; with browser tests on, 1197 engine, 499
+interface and 19 browser tests passed, none failed, and the 2 Java comparisons were skipped. Run
+separately with JDK 21, after the last change to the engine and the library, they passed: 2 of 2.
 
 ### J7: final
 

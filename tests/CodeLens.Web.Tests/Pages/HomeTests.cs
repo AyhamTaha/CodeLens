@@ -79,7 +79,9 @@ public sealed class HomeTests : BunitContext
 
         Click(page, "Run");
 
-        page.WaitForAssertion(() => Assert.Contains("Finished", page.Find("[role=status]").TextContent));
+        // A run pauses between steps, which can take over a second on a busy computer.
+        page.WaitForAssertion(() => Assert.Contains("Finished", page.Find("[role=status]").TextContent),
+            TimeSpan.FromSeconds(10));
         Assert.Equal("12", page.Find("pre").TextContent);
     }
 

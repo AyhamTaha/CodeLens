@@ -1,8 +1,9 @@
+@using System.Collections.Immutable
 @implements IDisposable
 @inject IJSRuntime JS
 @inject WorkspaceController Controller
 
-@* Brings the saved code back when the page opens, then saves each change. *@
+@* Brings the saved code and solved marks back when the page opens, then saves each change. *@
 <p class="saved-note muted small">
     @switch (_saved)
     {
@@ -13,12 +14,18 @@
             @("Your code could not be saved. Copy it before you close the page.")
             break;
     }
+    @if (_solvedLost)
+    {
+        @(" Your solved marks could not be saved.")
+    }
 </p>
 
 @code {
     private WorkStorage _storage = default!;
     private SavedWork? _last;
     private bool? _saved;
+    private ImmutableHashSet<string> _lastSolved = [];
+    private bool _solvedLost;
     private bool _listening;
     private bool _disposed;
 
@@ -45,6 +52,15 @@
             _saved = true;
         }
 
+        var solved = await _storage.LoadSolvedAsync();
+        if (_disposed)
+        {
+            return;
+        }
+
+        Controller.RestoreSolved(solved);
+        _lastSolved = [.. solved];
+
         // With nothing saved yet, the untouched sample is not worth saving.
         _last = found ?? Controller.Work;
         Controller.Changed += OnChanged;
@@ -58,6 +74,8 @@
     // Changes are also raised by every step, which leaves the code as it was.
     private async Task SaveIfChangedAsync()
     {
+        await SaveSolvedIfChangedAsync();
+
         var work = Controller.Work;
         if (work == _last)
         {
@@ -69,6 +87,23 @@
         if (saved != _saved)
         {
             _saved = saved;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SaveSolvedIfChangedAsync()
+    {
+        var solved = Controller.Solved;
+        if (_lastSolved.SetEquals(solved))
+        {
+            return;
+        }
+
+        _lastSolved = solved;
+        var lost = !await _storage.SaveSolvedAsync([.. solved.Order(StringComparer.Ordinal)]);
+        if (lost != _solvedLost)
+        {
+            _solvedLost = lost;
             StateHasChanged();
         }
     }
