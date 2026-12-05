@@ -86,7 +86,7 @@ const theme = EditorView.theme({
     ".cm-line-error": { backgroundColor: "var(--error-soft)", boxShadow: "inset 3px 0 0 var(--error)" },
     ".cm-marker-current": { color: "var(--lens)" },
     ".cm-marker-error": { color: "var(--error)", fontWeight: "700" }
-}, { dark: true });
+});
 
 class LineMarker extends GutterMarker {
     constructor(symbol, className, label) {

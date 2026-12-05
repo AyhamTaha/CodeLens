@@ -26,7 +26,34 @@
     --radius-panel: 10px;
     --font-ui: system-ui, "Segoe UI", sans-serif;
     --font-code: "Cascadia Code", Consolas, monospace;
+    /* The height the toolbar keeps at the top of the screen. */
+    --toolbar-room: 72px;
 }
+
+/* js/theme.js sets this from the device or from the student's choice. */
+:root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --border: #cfd9e3;
+    --control-border: #64788c;
+    --text: #17222e;
+    --text-muted: #475a6d;
+    --accent: #0a6669;
+    --lens: #7d4e00;
+    --error: #a8221b;
+    --lens-soft: rgb(242 184 75 / 0.22);
+    --error-soft: rgb(179 38 30 / 0.08);
+    --selection: rgb(11 122 125 / 0.14);
+    --syntax-keyword: #6b2c9e;
+    --syntax-type: #074b9c;
+    --syntax-builtin: #0a6669;
+    --syntax-string: #1b6332;
+    --syntax-number: #9a321f;
+}
+
+/* A control focused by the keyboard is not scrolled to under the toolbar. */
+html { scroll-padding-top: var(--toolbar-room); }
 
 * { box-sizing: border-box; }
 
@@ -51,9 +78,9 @@ h1:focus:not(:focus-visible) { outline: none; }
 .app-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-4);
-    padding: var(--space-4) var(--space-6);
+    padding: var(--space-2) var(--space-6);
     border-bottom: 1px solid var(--border);
     background: var(--surface);
 }
@@ -62,11 +89,11 @@ h1:focus:not(:focus-visible) { outline: none; }
 
 .tagline, .muted { color: var(--text-muted); }
 
-.app-nav { display: flex; gap: var(--space-4); margin-left: auto; }
+.app-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-left: auto; }
 
 .app-nav a.active { color: var(--text); font-weight: 600; text-decoration-thickness: 2px; }
 
-.app-main { padding: var(--space-4); max-width: 1440px; margin: 0 auto; }
+.app-main { padding: var(--space-3) var(--space-4) var(--space-4); max-width: 1440px; margin: 0 auto; }
 
 .panel {
     background: var(--surface);

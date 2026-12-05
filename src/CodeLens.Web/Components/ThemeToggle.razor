@@ -1,0 +1,21 @@
+@inject IJSRuntime JS
+
+@* Named after what pressing it gives. *@
+<button type="button" class="button theme-toggle" @onclick="ToggleAsync">
+    @(_theme == "light" ? "Dark theme" : "Light theme")
+</button>
+
+@code {
+    private string? _theme;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _theme = await new ThemeInterop(JS).CurrentAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleAsync() => _theme = await new ThemeInterop(JS).ToggleAsync();
+}

@@ -13,8 +13,16 @@
 
 .status-error { border-color: var(--error); color: var(--error); }
 
-/* Separates the controls from the library button or lesson above. */
-.toolbar { margin-top: var(--space-3); }
+/* The panels and the code can be longer than the screen, so the controls stay in reach. */
+.toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 300; /* Above the editor's own layers. */
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
 
 .speed { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: var(--space-2); }
 
@@ -37,17 +45,8 @@
     .keys { display: none; }
 }
 
-/* On a narrow screen the panels are far below the code, so the controls stay in reach. */
 @media (max-width: 699px) {
-    .toolbar {
-        position: sticky;
-        top: 0;
-        z-index: 300; /* Above the editor's own layers. */
-        gap: var(--space-1);
-        padding: var(--space-2) 0;
-        background: var(--bg);
-        border-bottom: 1px solid var(--border);
-    }
+    .toolbar { gap: var(--space-1); }
 
     .button { padding: var(--space-1) var(--space-2); gap: var(--space-1); font-size: 0.85rem; }
 

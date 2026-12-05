@@ -342,7 +342,33 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier versio
 | J3 Deeper explanation | **Done** (2026-12-05) |
 | J4 Methods and memory drawing | **Done** (2026-12-05) |
 | J5 Checked exercises | **Done** (2026-12-05) |
-| J6 and J7 | not started |
+| J6 New design | **Done** (2026-12-05) |
+| J7 Final | not started |
+
+### J6: a clearer design
+
+Delivered:
+- A light theme beside the dark one, following the device until the student chooses.
+- "What just happened" now stands above the code, with room for three lines so the code does not
+  jump. The right column holds what the program has: input (shown only once the program reads),
+  memory, heap and output.
+- The toolbar stays at the top at every width; two columns from 900px; a smaller header; the lesson
+  card can be folded; no more all-capital labels.
+- Study notes in [notes/J6-design.md](notes/J6-design.md).
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1406 passed, 0 failed, 2 skipped
+  (1078 engine, 312 interface, 16 browser). The 2 skipped are the JDK comparison, not run again:
+  this stage changed neither the engine nor any program it compares.
+- The new bUnit tests did not compile before the theme button existed. The two new browser tests
+  were written before the change but not run against the old page.
+- Built-in browser: light and dark at 1024 wide with two columns, the guide in light, the light
+  workspace at 1366, waiting for input and a folded lesson; at 375 wide the page was measured to
+  be no wider than the screen. No console errors.
+
+Not verified: screen readers, other browsers, real touch devices. The new layout has not been
+tried with students.
 
 ### J5: checked exercises
 

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace CodeLens.Web.Tests.Site;
 
-/// <summary>Measures the colours in app.css against WCAG 2.1 level AA.</summary>
+/// <summary>Measures the colours of both themes in app.css against WCAG 2.1 level AA.</summary>
 public sealed partial class ContrastTests
 {
     private const double Text = 4.5;
@@ -35,17 +35,27 @@ public sealed partial class ContrastTests
     [GeneratedRegex(@"--([\w-]+):\s*rgb\((\d+) (\d+) (\d+) / ([\d.]+)\);")]
     private static partial Regex TranslucentVariable();
 
-    private static Colour Named(string name)
+    /// <summary>The rule that gives one theme its colours.</summary>
+    private static string Rule(string theme)
     {
-        var hex = HexVariable().Matches(Css).SingleOrDefault(match => match.Groups[1].Value == name);
+        var selector = theme == "dark" ? ":root {" : ":root[data-theme=\"light\"] {";
+        var start = Css.IndexOf(selector, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"app.css has no rule {selector}");
+        return Css[start..Css.IndexOf('}', start)];
+    }
+
+    private static Colour Named(string theme, string name)
+    {
+        var rule = Rule(theme);
+        var hex = HexVariable().Matches(rule).SingleOrDefault(match => match.Groups[1].Value == name);
         if (hex is not null)
         {
             var value = int.Parse(hex.Groups[2].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             return new Colour(value >> 16, (value >> 8) & 255, value & 255, 1);
         }
 
-        var soft = TranslucentVariable().Matches(Css).SingleOrDefault(match => match.Groups[1].Value == name);
-        Assert.True(soft is not null, $"--{name} is not defined in app.css.");
+        var soft = TranslucentVariable().Matches(rule).SingleOrDefault(match => match.Groups[1].Value == name);
+        Assert.True(soft is not null, $"--{name} is not defined for the {theme} theme.");
         double Number(int group) => double.Parse(soft.Groups[group].Value, CultureInfo.InvariantCulture);
         return new Colour(Number(2), Number(3), Number(4), Number(5));
     }
@@ -56,49 +66,68 @@ public sealed partial class ContrastTests
         return (light + 0.05) / (dark + 0.05);
     }
 
-    private static void AssertRatio(string foreground, Colour background, string where, double required)
+    private static void AssertRatio(string theme, string foreground, Colour background, string where,
+        double required)
     {
-        var ratio = Ratio(Named(foreground), background);
-        Assert.True(ratio >= required,
-            string.Create(CultureInfo.InvariantCulture, $"--{foreground} on {where} is {ratio:0.00}:1, needs {required}:1."));
+        var ratio = Ratio(Named(theme, foreground), background);
+        Assert.True(ratio >= required, string.Create(CultureInfo.InvariantCulture,
+            $"{theme}: --{foreground} on {where} is {ratio:0.00}:1, needs {required}:1."));
+    }
+
+    private static readonly string[] Themes = ["dark", "light"];
+
+    private static readonly string[] TextColours =
+    [
+        "text", "text-muted", "accent", "lens", "error",
+        "syntax-keyword", "syntax-type", "syntax-builtin", "syntax-string", "syntax-number"
+    ];
+
+    public static TheoryData<string, string> EveryText => Pairs(TextColours);
+
+    public static TheoryData<string, string> Fills => Pairs(["accent", "error"]);
+
+    public static TheoryData<string, string> Backgrounds => Pairs(["bg", "surface"]);
+
+    private static TheoryData<string, string> Pairs(string[] names)
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var theme in Themes)
+        {
+            foreach (var name in names)
+            {
+                data.Add(theme, name);
+            }
+        }
+
+        return data;
     }
 
     [Theory]
-    [InlineData("text")]
-    [InlineData("text-muted")]
-    [InlineData("accent")]
-    [InlineData("lens")]
-    [InlineData("error")]
-    [InlineData("syntax-keyword")]
-    [InlineData("syntax-type")]
-    [InlineData("syntax-builtin")]
-    [InlineData("syntax-string")]
-    [InlineData("syntax-number")]
-    public void TextColour_OnEveryBackground_IsReadable(string name)
+    [MemberData(nameof(EveryText))]
+    public void TextColour_OnEveryBackground_IsReadable(string theme, string name)
     {
-        AssertRatio(name, Named("bg"), "bg", Text);
-        AssertRatio(name, Named("surface"), "surface", Text);
+        AssertRatio(theme, name, Named(theme, "bg"), "bg", Text);
+        AssertRatio(theme, name, Named(theme, "surface"), "surface", Text);
 
         // Code and values also sit on the highlight of the current line, a change or a selection.
         foreach (var highlight in new[] { "lens-soft", "error-soft", "selection" })
         {
-            AssertRatio(name, Named(highlight).Over(Named("surface")), highlight, Text);
+            AssertRatio(theme, name, Named(theme, highlight).Over(Named(theme, "surface")), highlight, Text);
         }
     }
 
+    /// <summary>A filled button or bar writes in the background colour.</summary>
     [Theory]
-    [InlineData("accent")]
-    [InlineData("error")]
-    public void DarkText_OnAFilledColour_IsReadable(string fill)
+    [MemberData(nameof(Fills))]
+    public void BackgroundText_OnAFilledColour_IsReadable(string theme, string fill)
     {
-        AssertRatio("bg", Named(fill), fill, Text);
+        AssertRatio(theme, "bg", Named(theme, fill), fill, Text);
     }
 
     [Theory]
-    [InlineData("bg")]
-    [InlineData("surface")]
-    public void InputBorder_CanBeSeen(string background)
+    [MemberData(nameof(Backgrounds))]
+    public void InputBorder_CanBeSeen(string theme, string background)
     {
-        AssertRatio("control-border", Named(background), background, Control);
+        AssertRatio(theme, "control-border", Named(theme, background), background, Control);
     }
 }

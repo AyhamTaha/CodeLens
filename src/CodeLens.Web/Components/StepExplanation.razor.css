@@ -1,8 +1,13 @@
 .explanation {
-    border-left: 3px solid var(--lens);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--lens);
+    border-radius: var(--radius-panel);
     padding: var(--space-2) var(--space-4);
+    /* Room for three lines, so the code below does not move with every step. */
+    min-height: 6.5rem;
 }
 
-h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0; }
+h2 { font-size: 0.85rem; font-weight: 600; color: var(--lens); margin: 0; }
 
-p { margin: var(--space-1) 0 0; }
+p { margin: var(--space-1) 0 0; font-size: 1.05rem; max-width: 75ch; }

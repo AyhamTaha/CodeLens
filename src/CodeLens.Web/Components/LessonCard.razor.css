@@ -1,4 +1,13 @@
-.lesson { margin-top: var(--space-3); }
+.lesson { position: relative; margin-top: var(--space-3); }
+
+.close { position: absolute; top: var(--space-2); right: var(--space-2); }
+
+/* Leaves room for the Close button beside the title. */
+.lesson-body > summary { padding-right: 6rem; min-height: 32px; }
+
+h2 { display: inline; font-size: 1rem; }
+
+.lesson-body > summary + * { margin-top: var(--space-3); }
 
 p { margin: 0 0 var(--space-2); }
 

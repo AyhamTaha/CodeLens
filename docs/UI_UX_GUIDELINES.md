@@ -2,9 +2,10 @@
 
 > Built (Milestones 6–11): editing, Run, Pause, Next, Previous, Reset, speed, keyboard shortcuts,
 > current and error lines, memory, arrays, input, output, problems, step explanations, the
-> examples and exercises list, the lesson card and the guide page. Not built: theme toggle (a
-> second theme is optional). Below 700px, panels stack under a toolbar that stays at the top;
-> this replaces the tabbed panels first planned, so that memory and arrays can be seen together.
+> examples and exercises list, the lesson card, exercise checks, dark and light themes and the
+> guide page. The toolbar stays at the top while scrolling. Below 900px the panels stack in one
+> column; this replaces the tabbed panels first planned, so that memory and heap can be seen
+> together.
 
 ## 1. Visual direction: "the lens"
 
@@ -18,33 +19,29 @@ values that just changed. Everything else stays quiet.
 3. **Language guide** (`/guide`): supported syntax and concepts.
 4. States: empty, compiling, error, waiting for input, finished, app loading.
 
-## 3. Workspace layout (desktop ≥ 1100px)
+## 3. Workspace layout (900px and wider)
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ CodeLens        Example ▾          Guide   Theme             │
-├──────────────────────────────────────────────────────────────┤
-│ ▶ Run  ❚❚ Pause  ◀ Previous  Next ▶  ↺ Reset   Step 4 · speed│
+│ CodeLens              Workspace  Language guide  Light theme │
+│ Examples and exercises          (lesson card, can be folded) │
+│ Run  Pause  Previous  Next step  Reset  Speed        Step 4  │  stays at the top
 ├───────────────────────────────┬──────────────────────────────┤
-│ Code editor                   │ Memory                       │
-│  1  int total = 0;            │ name   type   value          │
-│ ▶2  for (...)                 ├──────────────────────────────┤
-│                               │ Arrays   [0][1][2][3]        │
-├───────────────────────────────┴──────────────────────────────┤
-│ What just happened: "1 <= 2 is true, entering the loop."     │
-├──────────────────────────────────────────────────────────────┤
-│ Output                         │ Input                       │
-└──────────────────────────────────────────────────────────────┘
+│ What just happened            │ Input (only once asked for)  │
+│ Code                          │ Memory                       │
+│ Problems                      │ Heap                         │
+│ How it was worked out         │ Output                       │
+└───────────────────────────────┴──────────────────────────────┘
 ```
 
-Below 1100px the right column moves under the editor. Below 700px panels become tabs and the
-toolbar stays fixed.
+The left column says what happened and shows the code that did it; the right column shows what
+the program holds now. Below 900px the right column moves under the left one, in the same order.
 
 ## 4. Component hierarchy
 
 ```
 App → MainLayout → WorkspacePage
-  AppHeader (ExamplePicker, ThemeToggle)
+  AppHeader (page links, ThemeToggle)
   ExecutionToolbar
   CodeEditor          (CodeMirror interop, current line, error markers)
   DiagnosticsList
@@ -65,15 +62,17 @@ talks to `DebugSession`.
 
 | Token | Dark | Light |
 |---|---|---|
-| Background | `#0f1720` | `#f5f7f9` |
+| Background | `#0f1720` | `#eef2f6` |
 | Surface | `#17222e` | `#ffffff` |
-| Border | `#2a3949` | `#d5dde5` |
+| Border | `#2a3949` | `#cfd9e3` |
 | Text | `#e6edf3` | `#17222e` |
-| Muted text | `#9fb0c0` | `#52667a` |
-| Accent (actions) | `#4cc2c4` | `#0b7a7d` |
-| Lens (current line, changed value) | `#f2b84b` | `#9a6200` |
-| Error | `#ff7b72` | `#b3261e` |
-| Success | `#7ec98f` | `#1e7a3c` |
+| Muted text | `#9fb0c0` | `#475a6d` |
+| Accent (actions) | `#4cc2c4` | `#0a6669` |
+| Lens (current line, changed value) | `#f2b84b` | `#7d4e00` |
+| Error | `#ff7b72` | `#a8221b` |
+
+- The theme follows the device until the student presses the theme button; the choice is then
+  remembered. `theme.js` sets `data-theme` before the first paint.
 
 - Font ligatures are off, so `<=` is shown as typed.
 - Type: system UI stack for text; `Cascadia Code, Consolas, monospace` for code and values.
@@ -85,8 +84,8 @@ talks to `DebugSession`.
 
 ## 6. Accessibility
 
-- WCAG 2.1 AA contrast: `ContrastTests` measures every text colour on every background and
-  highlight (4.5:1) and the input borders (3:1) from `app.css`.
+- WCAG 2.1 AA contrast: `ContrastTests` measures, for both themes, every text colour on every
+  background and highlight (4.5:1) and the input borders (3:1) from `app.css`.
 - Never colour alone: current line has a ▶ marker; changed values get a label and border.
 - Full keyboard operation: `F10` next, `F9` previous, `Ctrl+Enter` run or pause; `Esc` then
   `Tab` leaves the editor; `Esc` closes the examples list.

@@ -80,7 +80,7 @@ public sealed class LibraryPageTests : BunitContext
 
         var lesson = page.Find(".lesson");
         Assert.Contains(exercise.Task, lesson.TextContent);
-        Assert.All(page.FindAll(".lesson details"), details => Assert.False(details.HasAttribute("open")));
+        Assert.All(page.FindAll(".lesson-body details"), details => Assert.False(details.HasAttribute("open")));
         Assert.Equal(exercise.Source, EditorText(page));
     }
 

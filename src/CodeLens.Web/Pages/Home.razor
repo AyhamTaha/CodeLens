@@ -25,23 +25,24 @@
 
 <KeyboardShortcuts OnPrevious="Controller.Previous" OnNext="Controller.Next" OnToggleRun="ToggleRunAsync" />
 
+@* Left: what happened and the code that did it. Right: what the program holds now. *@
 <div class="workspace">
     <div class="column">
+        <StepExplanation Text="@View.Explanation" Announce="!Controller.CanPause" />
         <CodeEditor Text="@Controller.Source"
                     TextChanged="Controller.Edit"
                     ReadOnly="Controller.CanPause"
                     CurrentLine="View.CurrentLine"
                     ErrorLine="View.ErrorLine" />
         <DiagnosticsList Diagnostics="View.Diagnostics" />
-        <StepExplanation Text="@View.Explanation" Announce="!Controller.CanPause" />
         <CalculationPanel Calculations="View.Calculations" />
     </div>
     <div class="column">
+        <InputPanel Request="View.Input" History="View.InputHistory" LeftOnLine="@View.LeftOnLine" OnSubmit="Controller.SubmitInputAsync" />
         <MemoryPanel Scopes="View.Scopes" RunningMethod="@View.RunningMethod" Waiting="View.Waiting" />
         <HeapPanel Arrays="View.Arrays" Texts="View.Texts" />
+        <OutputConsole Output="@View.Output" Announce="!Controller.CanPause" />
     </div>
-    <OutputConsole Output="@View.Output" Announce="!Controller.CanPause" />
-    <InputPanel Request="View.Input" History="View.InputHistory" LeftOnLine="@View.LeftOnLine" OnSubmit="Controller.SubmitInputAsync" />
 </div>
 
 @code {

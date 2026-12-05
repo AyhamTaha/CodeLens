@@ -201,6 +201,38 @@ public sealed class WorkspaceTests(PublishedSite site)
         Assert.Equal(375, await WidthAsync(workspace.Page));
     }
 
+    [BrowserFact]
+    public async Task Theme_Switched_IsKeptAfterAReload()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        var before = await BackgroundAsync(workspace.Page);
+
+        await workspace.Page.GetByRole(AriaRole.Button, new() { NameRegex = new("^(Light|Dark) theme$") })
+            .ClickAsync();
+        var switched = await BackgroundAsync(workspace.Page);
+        await workspace.Page.ReloadAsync();
+        await workspace.Editor.WaitForAsync(new() { Timeout = 60_000 });
+
+        Assert.NotEqual(before, switched);
+        Assert.Equal(switched, await BackgroundAsync(workspace.Page));
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
+    public async Task Desktop_AfterAStep_ExplanationAndMemoryAreBothInView()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site, width: 1366, height: 768);
+
+        await workspace.NextAsync(5);
+
+        await Expect(workspace.Explanation).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(workspace.Page.Locator("#memory-title")).ToBeInViewportAsync();
+        await Expect(workspace.Page.Locator(".cm-line-current")).ToBeInViewportAsync();
+    }
+
+    private static Task<string> BackgroundAsync(IPage page) =>
+        page.EvaluateAsync<string>("() => getComputedStyle(document.body).backgroundColor");
+
     private static Task<int> WidthAsync(IPage page) =>
         page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
 

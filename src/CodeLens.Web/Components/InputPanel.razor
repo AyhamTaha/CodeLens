@@ -1,81 +1,81 @@
-<section class="panel @(Request is null ? null : "waiting")" aria-labelledby="input-title">
-    <div class="panel-header">
-        <h2 id="input-title">Input</h2>
-    </div>
+@* Not shown for a program that has not read anything: it appears when there is something to do. *@
+@if (Request is not null || History.Count > 0 || LeftOnLine is not null)
+{
+    <section class="panel @(Request is null ? null : "waiting")" aria-labelledby="input-title">
+        <div class="panel-header">
+            <h2 id="input-title">Input</h2>
+        </div>
 
-    @if (Request is not null)
-    {
-        <form @onsubmit="SubmitAsync">
-            <label for="program-input">
-                @if (Request.VariableName is null)
-                {
-                    <text>A line to be read and thrown away</text>
-                }
-                else
-                {
-                    <text>Value for <code>@Request.VariableName</code> (@Request.Type)</text>
-                }
-            </label>
-            <div class="row">
-                <input id="program-input" class="text-input" autocomplete="off" spellcheck="false"
-                       maxlength="@Limits.MaxStringLength" @ref="_input" @bind="_value"
-                       aria-invalid="@(Request.Error is null ? "false" : "true")"
-                       aria-describedby="@(Request.Error is null ? "program-input-reading" : "program-input-reading program-input-error")" />
-                <button type="submit" class="button button-primary">Send</button>
-            </div>
-            <p id="program-input-reading" class="muted">@Request.Reading</p>
-            @if (Request.Error is not null)
-            {
-                <p id="program-input-error" class="error-text" role="alert">@Request.Error @Request.Suggestion</p>
-            }
-        </form>
-    }
-    else if (History.Count == 0 && LeftOnLine is null)
-    {
-        <p class="empty">When the program asks for input, you will type it here.</p>
-    }
-
-    @if (LeftOnLine is not null)
-    {
-        <p class="left-on-line">
-            Still on the typed line: <code class="typed">@LeftOnLine</code>
-            @if (LeftOnLine == "\"\"")
-            {
-                <span class="muted">Only the end of the line is left. A nextLine() now would take it and get empty text.</span>
-            }
-            else
-            {
-                <span class="muted">The next read takes from this before asking you again.</span>
-            }
-        </p>
-    }
-
-    @if (History.Count > 0)
-    {
-        <h3>Values read so far</h3>
-        <ol class="input-history" tabindex="0" aria-label="Values read so far">
-            @foreach (var entry in History)
-            {
-                <li>
-                    <span class="muted">Line @entry.Line:</span>@(" ")
-                    @if (entry.Target is null)
+        @if (Request is not null)
+        {
+            <form @onsubmit="SubmitAsync">
+                <label for="program-input">
+                    @if (Request.VariableName is null)
                     {
-                        <text><code class="typed">@entry.Text</code> was read and thrown away</text>
+                        <text>A line to be read and thrown away</text>
                     }
                     else
                     {
-                        <text><code>@entry.Target</code> read <code class="typed">@entry.Text</code></text>
-                        @if (entry.Kept is not null)
-                        {
-                            <text> and kept <code class="typed">@entry.Kept</code></text>
-                        }
+                        <text>Value for <code>@Request.VariableName</code> (@Request.Type)</text>
                     }
-                    @(entry.FromEarlierLine ? " (already typed)" : null)
-                </li>
-            }
-        </ol>
-    }
-</section>
+                </label>
+                <div class="row">
+                    <input id="program-input" class="text-input" autocomplete="off" spellcheck="false"
+                           maxlength="@Limits.MaxStringLength" @ref="_input" @bind="_value"
+                           aria-invalid="@(Request.Error is null ? "false" : "true")"
+                           aria-describedby="@(Request.Error is null ? "program-input-reading" : "program-input-reading program-input-error")" />
+                    <button type="submit" class="button button-primary">Send</button>
+                </div>
+                <p id="program-input-reading" class="muted">@Request.Reading</p>
+                @if (Request.Error is not null)
+                {
+                    <p id="program-input-error" class="error-text" role="alert">@Request.Error @Request.Suggestion</p>
+                }
+            </form>
+        }
+
+        @if (LeftOnLine is not null)
+        {
+            <p class="left-on-line">
+                Still on the typed line: <code class="typed">@LeftOnLine</code>
+                @if (LeftOnLine == "\"\"")
+                {
+                    <span class="muted">Only the end of the line is left. A nextLine() now would take it and get empty text.</span>
+                }
+                else
+                {
+                    <span class="muted">The next read takes from this before asking you again.</span>
+                }
+            </p>
+        }
+
+        @if (History.Count > 0)
+        {
+            <h3>Values read so far</h3>
+            <ol class="input-history" tabindex="0" aria-label="Values read so far">
+                @foreach (var entry in History)
+                {
+                    <li>
+                        <span class="muted">Line @entry.Line:</span>@(" ")
+                        @if (entry.Target is null)
+                        {
+                            <text><code class="typed">@entry.Text</code> was read and thrown away</text>
+                        }
+                        else
+                        {
+                            <text><code>@entry.Target</code> read <code class="typed">@entry.Text</code></text>
+                            @if (entry.Kept is not null)
+                            {
+                                <text> and kept <code class="typed">@entry.Kept</code></text>
+                            }
+                        }
+                        @(entry.FromEarlierLine ? " (already typed)" : null)
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+}
 
 @code {
     private ElementReference _input;

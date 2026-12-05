@@ -2,49 +2,53 @@
 @using CodeLens.Web.Library
 
 <section class="panel lesson" aria-labelledby="lesson-title">
-    <div class="panel-header">
-        <h2 id="lesson-title">@(Entry is Exercise ? "Exercise" : "Example"): @Entry.Title</h2>
-        <button type="button" class="button" @onclick="OnClose">Close</button>
-    </div>
+    <button type="button" class="button close" @onclick="OnClose">Close</button>
 
-    @if (Entry is CodeExample example)
-    {
-        <p>@example.Concept</p>
-        @if (example.SampleInputs.Length > 0)
+    @* Can be folded to give the code the room. Keyed, so the next lesson starts open. *@
+    <details class="lesson-body" open @key="Entry.Id">
+        <summary>
+            <h2 id="lesson-title">@(Entry is Exercise ? "Exercise" : "Example"): @Entry.Title</h2>
+        </summary>
+
+        @if (Entry is CodeExample example)
         {
-            <p class="muted">Try typing: <code>@string.Join(", ", example.SampleInputs)</code></p>
+            <p>@example.Concept</p>
+            @if (example.SampleInputs.Length > 0)
+            {
+                <p class="muted">Try typing: <code>@string.Join(", ", example.SampleInputs)</code></p>
+            }
         }
-    }
-    else if (Entry is Exercise exercise)
-    {
-        <p>@exercise.Task</p>
-        <p class="muted">
-            @if (exercise.SampleInputs.Length > 0)
-            {
-                <text>With the input <code>@string.Join(", ", exercise.SampleInputs)</code>, the output should be:</text>
-            }
-            else
-            {
-                <text>The output should be:</text>
-            }
-        </p>
-        <pre>@exercise.ExpectedOutput</pre>
-        <p class="muted">
-            The check runs your program @exercise.Cases.Length times, typing different values.
-        </p>
-        <p><button type="button" class="button button-primary" @onclick="OnCheck">Check my solution</button></p>
-        <CheckResults Report="Report" />
+        else if (Entry is Exercise exercise)
+        {
+            <p>@exercise.Task</p>
+            <p class="muted">
+                @if (exercise.SampleInputs.Length > 0)
+                {
+                    <text>With the input <code>@string.Join(", ", exercise.SampleInputs)</code>, the output should be:</text>
+                }
+                else
+                {
+                    <text>The output should be:</text>
+                }
+            </p>
+            <pre>@exercise.ExpectedOutput</pre>
+            <p class="muted">
+                The check runs your program @exercise.Cases.Length times, typing different values.
+            </p>
+            <p><button type="button" class="button button-primary" @onclick="OnCheck">Check my solution</button></p>
+            <CheckResults Report="Report" />
 
-        @* Keyed, so another exercise does not inherit an opened hint or solution. *@
-        <details @key="@($"hint-{exercise.Id}")">
-            <summary>Hint</summary>
-            <p>@exercise.Hint</p>
-        </details>
-        <details @key="@($"solution-{exercise.Id}")">
-            <summary>One possible solution</summary>
-            <pre>@exercise.Solution</pre>
-        </details>
-    }
+            @* Keyed, so another exercise does not inherit an opened hint or solution. *@
+            <details @key="@($"hint-{exercise.Id}")">
+                <summary>Hint</summary>
+                <p>@exercise.Hint</p>
+            </details>
+            <details @key="@($"solution-{exercise.Id}")">
+                <summary>One possible solution</summary>
+                <pre>@exercise.Solution</pre>
+            </details>
+        }
+    </details>
 </section>
 
 @code {
