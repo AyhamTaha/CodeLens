@@ -350,7 +350,7 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). The work was done on branch `java` and merge
 ### Additions after J7
 
 Chosen on 2026-12-05, in this order: saved code, for-each, more array exercises, two-dimensional
-arrays, challenges. Work is on branch `additions`.
+arrays, challenges. The work was done on branch `additions` and merged into `main` on 2026-12-05.
 
 | Addition | State |
 |---|---|
