@@ -149,6 +149,10 @@ public sealed class ExpressionWriter
                 _text.Append(" : ");
                 Append(choice.WhenFalse, Loosest, wrapNegative: false);
                 break;
+            case CallExpression call:
+                _text.Append(call.Name);
+                AppendArguments(call.Arguments);
+                break;
             case MathCallExpression call:
                 _text.Append("Math.").Append(Camel(call.Method.ToString()));
                 AppendArguments(call.Arguments);

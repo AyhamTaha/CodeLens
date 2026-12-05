@@ -76,7 +76,7 @@ public sealed class WorkspaceViewBuilderTests
     {
         var view = View("int[] a = { 1, 2 };\nString[] s = { \"x\" };\nint n = 0;", 3);
 
-        Assert.Equal(["a", "s"], view.Arrays.Select(array => array.Name));
+        Assert.Equal(["a", "s"], view.Arrays.Select(array => Assert.Single(array.UsedBy)));
         Assert.Equal(["int", "String"], view.Arrays.Select(array => array.ElementType));
         Assert.Equal([new ArrayCellView("1"), new ArrayCellView("2")], view.Arrays[0].Cells);
         Assert.Equal("\"x\"", view.Arrays[1].Cells[0].Value);
@@ -89,7 +89,7 @@ public sealed class WorkspaceViewBuilderTests
 
         Assert.Equal([new ArrayCellView("4"), new ArrayCellView("9", PreviousValue: "4")], view.Arrays[0].Cells);
         var row = Assert.Single(Assert.Single(view.Scopes).Variables);
-        Assert.Equal(("int[]", "{ 4, 9 }", "element 1 changed"), (row.Type, row.Value, row.ChangeNote));
+        Assert.Equal(("int[]", "array #1", "element 1 changed"), (row.Type, row.Value, row.ChangeNote));
     }
 
     [Fact]
@@ -112,11 +112,11 @@ public sealed class WorkspaceViewBuilderTests
     }
 
     [Fact]
-    public void Build_LongArray_IsShortenedInMemoryButNotInThePanel()
+    public void Build_LongArray_IsAReferenceInMemoryAndWholeInTheHeap()
     {
         var view = View("int[] a = new int[50];", 1);
 
-        Assert.Equal("{ 0, 0, 0, 0, 0, 0, 0, 0, ... }", view.Scopes[0].Variables[0].Value);
+        Assert.Equal("array #1", view.Scopes[0].Variables[0].Value);
         Assert.Equal(50, view.Arrays[0].Cells.Count);
     }
 

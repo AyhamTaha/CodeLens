@@ -1,8 +1,8 @@
 # Interpreter and Execution Design
 
-> Implemented, now for [Java stages 1 and 2](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md)
-> and the notes on [J1](notes/J1-java-core.md), [J2](notes/J2-more-basics.md) and
-> [J3](notes/J3-deeper-explanation.md).
+> Implemented, now for [Java stages 1 to 3](JAVA_SPECIFICATION.md). See [PROGRESS.md](PROGRESS.md)
+> and the notes on [J1](notes/J1-java-core.md), [J2](notes/J2-more-basics.md),
+> [J3](notes/J3-deeper-explanation.md) and [J4](notes/J4-methods-and-memory.md).
 
 ## 1. Approaches considered
 
@@ -40,7 +40,9 @@
 | `JumpInstruction` | target | silent | implemented |
 | `EnterScopeInstruction` | scope kind | silent | implemented |
 | `ExitScopeInstruction` | | silent | implemented |
-| `DeclareArrayInstruction` | name, type, length expression or element list | yes | implemented |
+| `NewArrayInstruction` | name, type, length expression or element list, whether it declares | yes | implemented |
+| `CallInstruction` | a call that is a whole statement | yes | implemented |
+| `ReturnInstruction` | optional value, whether it is the closing brace of a `void` method | yes | implemented |
 | `AssignElementInstruction` | name, index, value expression | yes | implemented |
 | `ReadInputInstruction` | name (none if the text is thrown away), Scanner method, declared type if new, index if an element | yes | implemented |
 | `CreateScannerInstruction` | name | yes | implemented |
@@ -49,7 +51,10 @@
 | `FallThroughInstruction` | the label being run into | yes | implemented |
 
 Every instruction carries the `SourceSpan` it came from. There is no `Halt`: the program is
-finished when no visible instruction remains.
+finished when no visible instruction remains in `main`.
+
+Each method is compiled into its own list, with jump targets inside that list. A `void` method
+ends with a `ReturnInstruction` for its closing brace.
 
 Expressions stay as trees and are evaluated recursively. They have no side effects, so the
 compiler lowers `x += e` to `x = x + e` and `x++` to `x = x + 1`, and does the same for an
@@ -138,11 +143,44 @@ silent run before a step always ends, and the step limit stops every endless loo
 | `Inputs` | Immutable list of accepted inputs, in order |
 | `Received` | The input the last step stored; null for other steps |
 | `Error` | Runtime diagnostic, if faulted |
+| `Heap` | Every array created so far; the one numbered n is at position n - 1 |
+| `Method` | The method being run; null for `main` |
+| `Callers` | The frames waiting for a call to return, the oldest first |
+| `Known` | Values the next instruction already has: returned calls and elements read before them |
+| `Called`, `Returned` | What the last step did, if it entered or left a method |
 
 A variable declared without a value is shown as unassigned. The flow analyzer guarantees that it
 is never read in that condition. Java's `null`, found in a new `String[]`, is a value of its own.
 
 "Running" is not a state of the program; it is the UI repeatedly asking for the next step.
+
+### Heap and references
+
+An array lives in `Heap`; a variable holds an `ArrayReference` with the array's number and element
+type. Assigning or passing it copies the reference only. Writing an element replaces that one
+array in the heap, so every variable referring to it shows the change. Nothing is removed from the
+heap during a run; the interface draws only what can still be reached.
+
+A `String` value is immutable, so it is held directly. Java's `==` on two `String`s is reference
+equality of the two .NET objects: the checker keeps one object for each distinct constant text,
+and joining text always makes a new object.
+
+### Methods and the call stack
+
+Expressions are still evaluated recursively, but a method takes many steps. When the evaluator
+reaches a call without a value, it stops with a `CallRequest` holding the evaluated arguments. The
+step then pushes a `CallFrame` (the caller's method, scopes, instruction position and `Known`
+values) and starts the method with a new scope for its parameters. On return the frame is popped
+and **the same instruction is run again**, now with the returned value in `Known`. A call that is
+a whole statement is not run again: the caller moves to the next instruction.
+
+Running an instruction again must not change its meaning. Variables of the caller cannot be
+changed by the method, but arrays can, so elements read before the call are remembered in `Known`
+too: in `a[0] + change(a)` the old `a[0]` is added, as in Java. Values are looked up by **node
+identity**, so two calls written the same way are two calls.
+
+The call stack is data in the state, so Previous works unchanged and deep recursion never deepens
+the C# call stack. More than 100 waiting calls is a `StackOverflowError` (`CL4015`).
 
 ## 6. History and Previous Step
 

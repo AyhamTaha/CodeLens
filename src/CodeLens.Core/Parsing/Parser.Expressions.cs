@@ -274,8 +274,8 @@ public sealed partial class Parser
                 return ParseParenthesized();
 
             case TokenKind.NewKeyword or TokenKind.LeftBrace:
-                throw Fail(DiagnosticCodes.NotSupported, "Arrays can only be created where they are declared.",
-                    suggestion: "For example: int[] a = new int[5];");
+                throw Fail(DiagnosticCodes.NotSupported, "A new array must be stored in a variable first.",
+                    suggestion: "For example: int[] a = new int[5]; and then use a.");
 
             case TokenKind.PlusPlus or TokenKind.MinusMinus:
                 throw Fail(DiagnosticCodes.NotSupported, $"'{token.Text}' cannot be used inside an expression.",
@@ -294,6 +294,16 @@ public sealed partial class Parser
         (TokenKind.Equals, TokenKind.Greater or TokenKind.Less) => "Write >= or <=, with the = second.",
         _ => "Write a number, some text, true, false or a variable name."
     };
+
+    /// <summary>name(arguments). Whether such a method exists is checked once all are known.</summary>
+    private CallExpression ParseCall()
+    {
+        var name = ExpectName();
+        var (arguments, close) = ParseArguments();
+        var call = new CallExpression(name.Text, name.Span, arguments, name.Span.Through(close.Span));
+        CheckDepth(call.Depth, call.Span);
+        return call;
+    }
 
     private Expression ParseParenthesized()
     {
@@ -317,7 +327,7 @@ public sealed partial class Parser
 
         if (Next.Kind == TokenKind.LeftParen)
         {
-            throw MethodsNotSupported(Current);
+            return ParseCall();
         }
 
         if (Current.Text == "null")

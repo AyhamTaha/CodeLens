@@ -1,7 +1,8 @@
 # Execution traces
 
 Written by `ExecutionTraceTests` from real runs; do not edit it by hand. The "What happened"
-column is the sentence the application shows. Memory is shown after the step.
+column is the sentence the application shows. Memory is shown after the step: the variables,
+then each array in the heap that they refer to by its number.
 
 ## 1. A for loop
 
@@ -71,18 +72,18 @@ The if inside the loop is checked every round, and runs its block only sometimes
 | Step | What happened | Memory | Output so far |
 |---|---|---|---|
 | 0 | The program was checked and is ready. Line 3 runs next. |  |  |
-| 1 | Line 3 declared int[] values with 3 elements: { 3, 9, 4 }. Line 4 runs next. | values = { 3, 9, 4 } |  |
-| 2 | Line 4 declared int largest with the value 3. Line 5 runs next. | values = { 3, 9, 4 }, largest = 3 |  |
-| 3 | Line 5 declared int i with the value 1. Line 5 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
-| 4 | Line 5 checked the for condition: it is true, so the loop body runs. Line 6 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
-| 5 | Line 6 checked the if condition: it is true, so its block runs. Line 7 runs next. | values = { 3, 9, 4 }, largest = 3, i = 1 |  |
-| 6 | Line 7 changed largest from 3 to 9. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 1 |  |
-| 7 | Line 5 changed i from 1 to 2. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
-| 8 | Line 5 checked the for condition: it is true, so the loop body runs. Line 6 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
-| 9 | Line 6 checked the if condition: it is false, so its block is skipped. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 2 |  |
-| 10 | Line 5 changed i from 2 to 3. Line 5 runs next. | values = { 3, 9, 4 }, largest = 9, i = 3 |  |
-| 11 | Line 5 checked the for condition: it is false, so the loop ends. Line 10 runs next. | values = { 3, 9, 4 }, largest = 9, i = 3 |  |
-| 12 | Line 10 printed "9" and ended the output line. The program has finished. | values = { 3, 9, 4 }, largest = 9 | 9 |
+| 1 | Line 3 declared int[] values with 3 elements: { 3, 9, 4 }. Line 4 runs next. | values = array #1, #1 = { 3, 9, 4 } |  |
+| 2 | Line 4 declared int largest with the value 3. Line 5 runs next. | values = array #1, largest = 3, #1 = { 3, 9, 4 } |  |
+| 3 | Line 5 declared int i with the value 1. Line 5 runs next. | values = array #1, largest = 3, i = 1, #1 = { 3, 9, 4 } |  |
+| 4 | Line 5 checked the for condition: it is true, so the loop body runs. Line 6 runs next. | values = array #1, largest = 3, i = 1, #1 = { 3, 9, 4 } |  |
+| 5 | Line 6 checked the if condition: it is true, so its block runs. Line 7 runs next. | values = array #1, largest = 3, i = 1, #1 = { 3, 9, 4 } |  |
+| 6 | Line 7 changed largest from 3 to 9. Line 5 runs next. | values = array #1, largest = 9, i = 1, #1 = { 3, 9, 4 } |  |
+| 7 | Line 5 changed i from 1 to 2. Line 5 runs next. | values = array #1, largest = 9, i = 2, #1 = { 3, 9, 4 } |  |
+| 8 | Line 5 checked the for condition: it is true, so the loop body runs. Line 6 runs next. | values = array #1, largest = 9, i = 2, #1 = { 3, 9, 4 } |  |
+| 9 | Line 6 checked the if condition: it is false, so its block is skipped. Line 5 runs next. | values = array #1, largest = 9, i = 2, #1 = { 3, 9, 4 } |  |
+| 10 | Line 5 changed i from 2 to 3. Line 5 runs next. | values = array #1, largest = 9, i = 3, #1 = { 3, 9, 4 } |  |
+| 11 | Line 5 checked the for condition: it is false, so the loop ends. Line 10 runs next. | values = array #1, largest = 9, i = 3, #1 = { 3, 9, 4 } |  |
+| 12 | Line 10 printed "9" and ended the output line. The program has finished. | values = array #1, largest = 9, #1 = { 3, 9, 4 } | 9 |
 
 ## 3. Input: one typed line, two reads
 
@@ -129,13 +130,13 @@ The failing step changes nothing, so Previous shows the moment before it.
 | Step | What happened | Memory | Output so far |
 |---|---|---|---|
 | 0 | The program was checked and is ready. Line 3 runs next. |  |  |
-| 1 | Line 3 declared int[] a with 2 elements: { 1, 2 }. Line 4 runs next. | a = { 1, 2 } |  |
-| 2 | Line 4 declared int i with the value 0. Line 4 runs next. | a = { 1, 2 }, i = 0 |  |
-| 3 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = { 1, 2 }, i = 0 |  |
-| 4 | Line 5 printed "1" and ended the output line. Line 4 runs next. | a = { 1, 2 }, i = 0 | 1 |
-| 5 | Line 4 changed i from 0 to 1. Line 4 runs next. | a = { 1, 2 }, i = 1 | 1 |
-| 6 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = { 1, 2 }, i = 1 | 1 |
-| 7 | Line 5 printed "2" and ended the output line. Line 4 runs next. | a = { 1, 2 }, i = 1 | 1 / 2 |
-| 8 | Line 4 changed i from 1 to 2. Line 4 runs next. | a = { 1, 2 }, i = 2 | 1 / 2 |
-| 9 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = { 1, 2 }, i = 2 | 1 / 2 |
-| 10 | Line 5 stopped the program: ArrayIndexOutOfBoundsException: Index 2 is outside the array 'a' of length 2. Memory and output show the moment before it. Use Previous to look back. | a = { 1, 2 }, i = 2 | 1 / 2 |
+| 1 | Line 3 declared int[] a with 2 elements: { 1, 2 }. Line 4 runs next. | a = array #1, #1 = { 1, 2 } |  |
+| 2 | Line 4 declared int i with the value 0. Line 4 runs next. | a = array #1, i = 0, #1 = { 1, 2 } |  |
+| 3 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = array #1, i = 0, #1 = { 1, 2 } |  |
+| 4 | Line 5 printed "1" and ended the output line. Line 4 runs next. | a = array #1, i = 0, #1 = { 1, 2 } | 1 |
+| 5 | Line 4 changed i from 0 to 1. Line 4 runs next. | a = array #1, i = 1, #1 = { 1, 2 } | 1 |
+| 6 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = array #1, i = 1, #1 = { 1, 2 } | 1 |
+| 7 | Line 5 printed "2" and ended the output line. Line 4 runs next. | a = array #1, i = 1, #1 = { 1, 2 } | 1 / 2 |
+| 8 | Line 4 changed i from 1 to 2. Line 4 runs next. | a = array #1, i = 2, #1 = { 1, 2 } | 1 / 2 |
+| 9 | Line 4 checked the for condition: it is true, so the loop body runs. Line 5 runs next. | a = array #1, i = 2, #1 = { 1, 2 } | 1 / 2 |
+| 10 | Line 5 stopped the program: ArrayIndexOutOfBoundsException: Index 2 is outside the array 'a' of length 2. Memory and output show the moment before it. Use Previous to look back. | a = array #1, i = 2, #1 = { 1, 2 } | 1 / 2 |

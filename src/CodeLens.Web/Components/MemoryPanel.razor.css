@@ -1,33 +1,21 @@
-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.explain { margin-top: 0; font-size: 0.85rem; }
 
-table + table { margin-top: var(--space-4); }
-
-caption {
-    text-align: left;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    /* A deep recursion scrolls here instead of pushing the rest of the page away. */
+    max-height: 28rem;
+    overflow-y: auto;
 }
 
-th, td {
-    text-align: left;
-    vertical-align: top;
-    padding: var(--space-2);
-    border-bottom: 1px solid var(--border);
-    overflow-wrap: anywhere;
-}
+.frame { border: 1px solid var(--border); border-radius: var(--radius-control); padding: var(--space-2); }
 
-thead th { font-weight: 500; font-size: 0.8rem; color: var(--text-muted); }
+.running { border: 2px solid var(--accent); }
 
-tbody th, .value { font-family: var(--font-code); }
+h3 { font-size: 0.95rem; font-weight: 500; margin: 0 0 var(--space-2); }
 
-tbody th:first-child, thead th:first-child { width: 30%; }
-
-thead th:nth-child(2) { width: 20%; }
-
-.changed { background: var(--lens-soft); }
-
-.changed th { box-shadow: inset 3px 0 0 var(--lens); }
-
-.was { display: block; color: var(--lens); font-size: 0.8rem; }
+.state { color: var(--text-muted); font-size: 0.8rem; }

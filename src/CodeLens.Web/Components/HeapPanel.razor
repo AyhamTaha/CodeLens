@@ -1,0 +1,65 @@
+<section class="panel" aria-labelledby="heap-title">
+    <div class="panel-header">
+        <h2 id="heap-title">Heap</h2>
+    </div>
+
+    @if (Arrays.Count == 0 && Texts.Count == 0)
+    {
+        <p class="empty">No objects yet. Arrays and Strings appear here, and variables refer to them.</p>
+    }
+
+    @foreach (var array in Arrays)
+    {
+        <h3 @key="array.Label">
+            <code>array @array.Label</code> <span class="muted">@(array.ElementType)[@array.Cells.Count]</span>
+        </h3>
+        <p class="users">@UsersOf(array.UsedBy)</p>
+        <ol class="cells" tabindex="0" aria-label="Elements of array @array.Label">
+            @for (var index = 0; index < array.Cells.Count; index++)
+            {
+                var cell = array.Cells[index];
+                <li class="cell @CellClass(cell)">
+                    <span class="index"><span class="visually-hidden">index </span>@index</span>
+                    <span class="value">@cell.Value</span>
+                    <span class="note">
+                        @if (cell.PreviousValue is not null)
+                        {
+                            @($"was {cell.PreviousValue}")
+                        }
+                        else if (cell.WasRead)
+                        {
+                            @("read")
+                        }
+                    </span>
+                </li>
+            }
+        </ol>
+    }
+
+    @if (Texts.Count > 0)
+    {
+        <h3>String objects</h3>
+        <ul class="texts">
+            @foreach (var text in Texts)
+            {
+                <li><code>@text.Text</code> <span class="users">@UsersOf(text.UsedBy)</span></li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private const int MaxUsersNamed = 8;
+
+    [Parameter, EditorRequired] public IReadOnlyList<ArrayView> Arrays { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<TextObjectView> Texts { get; set; } = [];
+
+    private static string UsersOf(IReadOnlyList<string> users) =>
+        users.Count == 0 ? "on its way into or out of a method"
+        : users.Count <= MaxUsersNamed ? $"used by {string.Join(", ", users)}"
+        : $"used by {string.Join(", ", users.Take(MaxUsersNamed))} and {users.Count - MaxUsersNamed} more";
+
+    private static string CellClass(ArrayCellView cell) =>
+        cell.PreviousValue is not null ? "written" : cell.WasRead ? "read" : string.Empty;
+}

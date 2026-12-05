@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Execution;
 using CodeLens.Core.Semantics;
@@ -34,15 +35,41 @@ public sealed partial class Compiler
 
         var program = new CompiledProgram([.. compiler._instructions])
         {
-            ConditionalTypes = checkedProgram.Info.ConditionalTypes
+            Methods = checkedProgram.Program.Methods.ToImmutableDictionary(
+                method => method.Name, method => LowerMethod(method, checkedProgram.Info), StringComparer.Ordinal),
+            ConditionalTypes = checkedProgram.Info.ConditionalTypes,
+            StringConstants = checkedProgram.Info.StringConstants
         };
         return new CompileResult(program, checkedProgram.Diagnostics);
+    }
+
+    private static CompiledMethod LowerMethod(MethodDeclaration method, SemanticInfo info)
+    {
+        var compiler = new Compiler(info);
+        foreach (var statement in method.Body.Statements)
+        {
+            compiler.Lower(statement);
+        }
+
+        // The closing brace. A method that gives a value never gets here, as the checker made sure.
+        compiler.Emit(new ReturnInstruction(null, IsImplicit: true, method.ClosingBrace));
+
+        return new CompiledMethod(method.Name,
+            [.. method.Parameters.Select(p => new MethodParameter(p.Name, new TypeSymbol(p.Type.Element, p.Type.IsArray)))],
+            method.ReturnType is { } type ? new TypeSymbol(type.Element, type.IsArray) : null,
+            [.. compiler._instructions]);
     }
 
     private void Lower(Statement statement)
     {
         switch (statement)
         {
+            case CallStatement call:
+                Emit(new CallInstruction(call.Call, call.Span));
+                break;
+            case ReturnStatement result:
+                Emit(new ReturnInstruction(result.Value, IsImplicit: false, result.Span));
+                break;
             case DeclarationStatement { Initializer: InputSource input } declaration:
                 // The checker rejects input for a whole array, so this declares a single value.
                 Emit(new ReadInputInstruction(declaration.Name, input.Method,
@@ -59,12 +86,20 @@ public sealed partial class Compiler
             case CloseScannerStatement close:
                 Emit(new CloseScannerInstruction(close.Scanner, close.Span));
                 break;
-            case DeclarationStatement { Type.IsArray: true } array:
-                LowerArrayDeclaration(array);
+            case DeclarationStatement { Initializer: NewArraySource created } declaration:
+                Emit(NewArray(declaration.Name, created, isDeclaration: true, declaration.Span));
+                break;
+            case DeclarationStatement { Initializer: ArrayListSource list } declaration:
+                Emit(new NewArrayInstruction(declaration.Name, new TypeSymbol(declaration.Type.Element, IsArray: true),
+                    null, [.. list.Elements], IsDeclaration: true, declaration.Span));
                 break;
             case DeclarationStatement declaration:
-                Emit(new DeclareInstruction(declaration.Name, new TypeSymbol(declaration.Type.Element),
+                Emit(new DeclareInstruction(declaration.Name,
+                    new TypeSymbol(declaration.Type.Element, declaration.Type.IsArray),
                     (Expression?)declaration.Initializer, declaration.Span));
+                break;
+            case AssignmentStatement { Value: NewArraySource created } assignment:
+                Emit(NewArray(assignment.Target.Name, created, isDeclaration: false, assignment.Span));
                 break;
             case AssignmentStatement assignment:
                 LowerAssignment(assignment);
@@ -129,22 +164,9 @@ public sealed partial class Compiler
         }
     }
 
-    private void LowerArrayDeclaration(DeclarationStatement declaration)
-    {
-        var type = new TypeSymbol(declaration.Type.Element, IsArray: true);
-
-        // The type checker guarantees one of these two initializers.
-        var instruction = declaration.Initializer switch
-        {
-            NewArraySource created => new DeclareArrayInstruction(
-                declaration.Name, type, created.Length, [], declaration.Span),
-            ArrayListSource list => new DeclareArrayInstruction(
-                declaration.Name, type, null, [.. list.Elements], declaration.Span),
-            _ => throw new InvalidOperationException($"'{declaration.Name}' has no array initializer.")
-        };
-
-        Emit(instruction);
-    }
+    private static NewArrayInstruction NewArray(string name, NewArraySource created, bool isDeclaration,
+        SourceSpan span) =>
+        new(name, new TypeSymbol(created.ElementType, IsArray: true), created.Length, [], isDeclaration, span);
 
     /// <summary>Emits target = target op operand. Reading an index twice is safe: it changes nothing.</summary>
     private void EmitUpdate(AssignmentTarget target, BinaryOperator op, Expression operand, SourceSpan span)

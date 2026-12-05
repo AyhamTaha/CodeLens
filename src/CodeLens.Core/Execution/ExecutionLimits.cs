@@ -16,6 +16,9 @@ public sealed record ExecutionLimits
 
     public int MaxArrayLength { get; init; } = 100;
 
+    /// <summary>How many calls may be waiting for each other at once.</summary>
+    public int MaxCallDepth { get; init; } = 100;
+
     public int MaxStringLength { get; init; } = 1_000;
 
     public int MaxOutputLength { get; init; } = 10_000;

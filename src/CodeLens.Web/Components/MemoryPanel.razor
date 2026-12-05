@@ -3,7 +3,38 @@
         <h2 id="memory-title">Memory</h2>
     </div>
 
-    @if (Scopes.Count == 0)
+    @if (RunningMethod is not null)
+    {
+        <p class="muted explain">The call stack: the running method is on top, and the ones below wait for it.</p>
+        <ol class="stack" aria-label="Call stack">
+            <li class="frame running">
+                <h3><code>@RunningMethod</code> <span class="state">running</span></h3>
+                @foreach (var scope in Scopes)
+                {
+                    <ScopeTable Scope="scope" />
+                }
+                @if (Scopes.Count == 0)
+                {
+                    <p class="empty">No variables.</p>
+                }
+            </li>
+            @foreach (var frame in Waiting)
+            {
+                <li class="frame">
+                    <h3><code>@frame.Method</code> <span class="state">waiting at line @frame.Line</span></h3>
+                    @foreach (var scope in frame.Scopes)
+                    {
+                        <ScopeTable Scope="scope" />
+                    }
+                    @if (frame.Scopes.Count == 0)
+                    {
+                        <p class="empty">No variables.</p>
+                    }
+                </li>
+            }
+        </ol>
+    }
+    else if (Scopes.Count == 0)
     {
         <p class="empty">No variables yet. They appear here as the program declares them.</p>
     }
@@ -11,39 +42,16 @@
     {
         @foreach (var scope in Scopes)
         {
-            <table>
-                <caption>@scope.Name</caption>
-                <thead>
-                    <tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Value</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var variable in scope.Variables)
-                    {
-                        <tr @key="variable.Name" class="@(variable.ChangeNote is null ? null : "changed")">
-                            <th scope="row">@variable.Name</th>
-                            <td class="muted">@variable.Type</td>
-                            <td>
-                                @if (variable.Value is null)
-                                {
-                                    <em class="muted">unassigned</em>
-                                }
-                                else
-                                {
-                                    <span class="value">@variable.Value</span>
-                                }
-                                @if (variable.ChangeNote is not null)
-                                {
-                                    <span class="was">@variable.ChangeNote</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+            <ScopeTable Scope="scope" />
         }
     }
 </section>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<ScopeView> Scopes { get; set; } = [];
+
+    /// <summary>Set while a method is being run; the panel then draws the call stack.</summary>
+    [Parameter] public string? RunningMethod { get; set; }
+
+    [Parameter] public IReadOnlyList<FrameView> Waiting { get; set; } = [];
 }

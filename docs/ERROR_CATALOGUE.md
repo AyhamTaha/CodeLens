@@ -366,7 +366,7 @@ def f()
 ```
 
 - Message: 'def' is not supported in CodeLens.
-- Suggestion: Your own methods come in a later stage. Write the statements in main.
+- Suggestion: Write methods in the class, outside main, for example: static int twice(int n) { return 2 * n; }
 
 ## CL2006: Capital If
 
@@ -374,25 +374,25 @@ def f()
 If (true) { }
 ```
 
-- Message: Calling 'If' is not supported.
+- Message: 'If' cannot be followed by a block.
 - Suggestion: Did you mean if? Capital letters matter.
 
-## CL2006: println
+## CL3001: println
 
 ```
 println(1);
 ```
 
-- Message: Calling 'println' is not supported.
+- Message: There is no method called 'println'.
 - Suggestion: Write System.out.println(value); in full.
 
-## CL2006: Reading without a Scanner
+## CL3001: Reading without a Scanner
 
 ```
 int n = nextInt();
 ```
 
-- Message: Calling 'nextInt' is not supported.
+- Message: There is no method called 'nextInt'.
 - Suggestion: Read through a Scanner, for example: int n = input.nextInt();
 
 ## CL2006: elif
@@ -405,14 +405,14 @@ if (x > 0) { } elif (x < 0) { }
 - Message: 'elif' is not a Java word.
 - Suggestion: Write else if, with a space.
 
-## CL2006: Calling an unknown function
+## CL3001: Calling an unknown function
 
 ```
 sqrt(4);
 ```
 
-- Message: Calling 'sqrt' is not supported.
-- Suggestion: Your own methods come in a later stage. Write the statements in main.
+- Message: There is no method called 'sqrt'.
+- Suggestion: Write Math.sqrt(...).
 
 ## CL2006: Console.WriteLine
 
@@ -953,6 +953,32 @@ public class Main { public static void main(String[] args) { Scanner in = new Sc
 
 - Message: Scanner has not been imported.
 - Suggestion: Add this line above the class: import java.util.Scanner;
+
+## CL3017: A method that may return nothing
+
+```
+public class Main { public static void main(String[] args) { }
+static int sign(int n) {
+    if (n > 0) {
+        return 1;
+    }
+} }
+```
+
+- Message: 'sign' can reach its end without returning a value.
+- Suggestion: Make sure every path ends with return, for example after the last if.
+
+## CL4015: A method that never stops calling itself
+
+```
+public class Main { public static void main(String[] args) { down(1); }
+static void down(int n) {
+    down(n + 1);
+} }
+```
+
+- Message: StackOverflowError: more than 100 calls are waiting for each other.
+- Suggestion: Check that the method can stop calling itself.
 
 ## CL4002: Division by zero
 

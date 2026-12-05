@@ -109,6 +109,60 @@ public static class Exercises
                 System.out.println(a[i]);
             }
             """),
-            ["1", "2", "3"], "3\n2\n1\n")
+            ["1", "2", "3"], "3\n2\n1\n"),
+
+        new("larger", "Methods", "Write a method",
+            "Finish the method larger so that it returns the bigger of its two numbers.",
+            "Compare a with b, and use return in both cases.",
+            JavaTemplate.Program("""
+            System.out.println(larger(3, 9));
+            System.out.println(larger(7, 2));
+            """, """
+            static int larger(int a, int b) {
+                // Return the bigger of a and b.
+                return a;
+            }
+            """),
+            JavaTemplate.Program("""
+            System.out.println(larger(3, 9));
+            System.out.println(larger(7, 2));
+            """, """
+            static int larger(int a, int b) {
+                if (a > b) {
+                    return a;
+                }
+                return b;
+            }
+            """),
+            [], "9\n7\n"),
+
+        new("double-all", "References", "Change an array in a method",
+            "Finish the method doubleAll so that every element of the array becomes twice as big.",
+            "The method receives a reference, so writing into values changes the array main sees.",
+            JavaTemplate.Program("""
+            int[] numbers = { 1, 2, 3 };
+            doubleAll(numbers);
+            for (int i = 0; i < numbers.length; i++) {
+                System.out.println(numbers[i]);
+            }
+            """, """
+            static void doubleAll(int[] values) {
+                // Make every element twice as big.
+            }
+            """),
+            JavaTemplate.Program("""
+            int[] numbers = { 1, 2, 3 };
+            doubleAll(numbers);
+            for (int i = 0; i < numbers.length; i++) {
+                System.out.println(numbers[i]);
+            }
+            """, """
+            static void doubleAll(int[] values) {
+                for (int i = 0; i < values.length; i++) {
+                    values[i] *= 2;
+                }
+            }
+            """),
+            [], "2\n4\n6\n")
     ];
 }

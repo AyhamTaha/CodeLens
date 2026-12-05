@@ -12,5 +12,8 @@ public enum ScopeKind
     ForLoop,
     ForBody,
     DoBody,
-    SwitchBlock
+    SwitchBlock,
+
+    /// <summary>The parameters and top-level variables of a method other than main.</summary>
+    Method
 }

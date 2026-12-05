@@ -21,9 +21,12 @@ public sealed class ExpressionEvaluatorTests
         ["d"] = new DoubleValue(2.5),
         ["b"] = new BoolValue(true),
         ["s"] = new StringValue("hi"),
-        ["a"] = new ArrayValue(ScalarType.Int, ImmutableList.Create<Value>(new IntValue(10), new IntValue(20))),
+        ["a"] = new ArrayReference(1, ScalarType.Int),
         ["u"] = null
     };
+
+    private static readonly ArrayValue[] Heap =
+        [new(ScalarType.Int, ImmutableList.Create<Value>(new IntValue(10), new IntValue(20)))];
 
     private static Expression ParseExpression(string expression)
     {
@@ -35,7 +38,7 @@ public sealed class ExpressionEvaluatorTests
 
     private static EvaluationResult Evaluate(string expression, ExecutionLimits? limits = null) =>
         new ExpressionEvaluator(limits ?? ExecutionLimits.Default)
-            .Evaluate(ParseExpression(expression), name => Variables[name]);
+            .Evaluate(ParseExpression(expression), name => Variables[name], heap: Heap);
 
     [Theory]
     [InlineData("1 + 2 * 3", "int", "7")]

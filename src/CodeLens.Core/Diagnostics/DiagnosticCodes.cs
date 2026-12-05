@@ -41,6 +41,7 @@ public static class DiagnosticCodes
     public const string SwitchSelector = "CL3014";
     public const string DuplicateCase = "CL3015";
     public const string CaseNotConstant = "CL3016";
+    public const string MissingReturn = "CL3017";
 
     public const string DivisionByZero = "CL4002";
     public const string IndexOutOfRange = "CL4004";
@@ -54,4 +55,5 @@ public static class DiagnosticCodes
     public const string ScannerClosed = "CL4012";
     public const string NullText = "CL4013";
     public const string TextIndexOutOfRange = "CL4014";
+    public const string StackOverflow = "CL4015";
 }

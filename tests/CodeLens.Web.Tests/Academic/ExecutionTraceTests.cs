@@ -100,7 +100,8 @@ public sealed class ExecutionTraceTests
         var text = new StringBuilder();
         text.Append("# Execution traces\n\n");
         text.Append("Written by `ExecutionTraceTests` from real runs; do not edit it by hand. The \"What happened\"\n");
-        text.Append("column is the sentence the application shows. Memory is shown after the step.\n");
+        text.Append("column is the sentence the application shows. Memory is shown after the step: the variables,\n");
+        text.Append("then each array in the heap that they refer to by its number.\n");
 
         for (var number = 0; number < Traces.Length; number++)
         {
@@ -183,7 +184,9 @@ public sealed class ExecutionTraceTests
         var view = WorkspaceViewBuilder.Build(state, [], isRunning: false);
         var memory = string.Join(", ", view.Scopes
             .SelectMany(scope => scope.Variables)
-            .Select(variable => $"{variable.Name} = {variable.Value ?? "unassigned"}"));
+            .Select(variable => $"{variable.Name} = {variable.Value ?? "unassigned"}")
+            .Concat(view.Arrays.Select(array =>
+                $"{array.Label} = {{ {string.Join(", ", array.Cells.Select(cell => cell.Value))} }}")));
         var output = state.OutputText.TrimEnd('\n').Replace("\n", " / ");
 
         text.Append($"| {state.StepCount} | {Cell(before + view.Explanation)} | {Cell(memory)} | {Cell(output)} |\n");

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using CodeLens.Core.Compilation;
 using CodeLens.Core.Diagnostics;
 
 namespace CodeLens.Core.Execution;
@@ -19,8 +20,34 @@ public sealed record ExecutionState
 
     public int StepCount { get; init; }
 
-    /// <summary>Open blocks, outermost first. There is always at least one.</summary>
+    /// <summary>Open blocks of the running method, outermost first. There is always at least one.</summary>
     public ImmutableList<Scope> Scopes { get; init; } = [Scope.Empty];
+
+    /// <summary>The running method, or null while main runs.</summary>
+    public CompiledMethod? Method { get; init; }
+
+    /// <summary>The methods waiting for a call to return, main first.</summary>
+    public ImmutableList<CallFrame> Callers { get; init; } = [];
+
+    /// <summary>
+    /// What the next instruction has already worked out, if it was interrupted by a call: the
+    /// values of its calls that have returned and of the elements it had read before them.
+    /// </summary>
+    public ImmutableList<Evaluated> Known { get; init; } = [];
+
+    /// <summary>The call the last step made, or null.</summary>
+    public CallRequest? Called { get; init; }
+
+    /// <summary>The return the last step made, or null.</summary>
+    public ReturnOutcome? Returned { get; init; }
+
+    /// <summary>
+    /// Every array created so far; the array numbered n is at position n - 1. None is removed, so a
+    /// reference stays valid in every later state.
+    /// </summary>
+    public ImmutableList<ArrayValue> Heap { get; init; } = [];
+
+    public ArrayValue ArrayOf(ArrayReference reference) => Heap[reference.Object - 1];
 
     /// <summary>The pieces written so far, in order.</summary>
     public ImmutableList<string> Output { get; init; } = [];

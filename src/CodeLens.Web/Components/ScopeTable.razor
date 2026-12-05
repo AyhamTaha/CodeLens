@@ -1,0 +1,34 @@
+@* The variables of one block. *@
+<table>
+    <caption>@Scope.Name</caption>
+    <thead>
+        <tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Value</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var variable in Scope.Variables)
+        {
+            <tr @key="variable.Name" class="@(variable.ChangeNote is null ? null : "changed")">
+                <th scope="row">@variable.Name</th>
+                <td class="muted">@variable.Type</td>
+                <td>
+                    @if (variable.Value is null)
+                    {
+                        <em class="muted">unassigned</em>
+                    }
+                    else
+                    {
+                        <span class="value">@variable.Value</span>
+                    }
+                    @if (variable.ChangeNote is not null)
+                    {
+                        <span class="was">@variable.ChangeNote</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public ScopeView Scope { get; set; } = default!;
+}

@@ -51,7 +51,12 @@ public static class CalculationDescriber
             .OfType<string>()
             .ToList();
 
-        if (calculation.Result is null)
+        if (calculation.Waiting is { } call)
+        {
+            notes.Add($"Java now runs {ExpressionWriter.Write(call, known)}. " +
+                "This line is finished after it returns.");
+        }
+        else if (calculation.Result is null)
         {
             notes.Add("The calculation stopped here.");
         }
@@ -59,7 +64,7 @@ public static class CalculationDescriber
         {
             var after = ExpressionWriter.TextOf(stored);
             AddIfNew(lines, after);
-            notes.Add(NoteOnStoring(calculation.Result, stored));
+            notes.Add(NoteOnStoring(calculation, stored));
         }
 
         return new CalculationView(TitleOf(calculation), lines, notes.Distinct().ToList());
@@ -121,26 +126,28 @@ public static class CalculationDescriber
         CalculationRole.Printed => "Text to print",
         CalculationRole.Selector => "Switch value",
         CalculationRole.Length => "Array length",
+        CalculationRole.Returned => "Value to return",
         CalculationRole.Element => string.Create(CultureInfo.InvariantCulture, $"Element {calculation.Position}"),
         _ => throw new InvalidOperationException($"{calculation.Role} has no title.")
     };
 
-    /// <summary>The value as it ended up in memory, if this calculation's result was stored.</summary>
-    private static Value? Stored(Calculation calculation, ExecutionState state) =>
-        state is not { Error: null, Change.NewValue: { } stored }
-            ? null
-            : calculation.Role switch
-            {
-                CalculationRole.Value => stored,
-                CalculationRole.Element => ((ArrayValue)stored).Elements[calculation.Position],
-                _ => null
-            };
-
-    private static string NoteOnStoring(Value result, Value stored)
+    /// <summary>The value as it ended up in memory or was given back, if this result went there.</summary>
+    private static Value? Stored(Calculation calculation, ExecutionState state) => (calculation.Role, state) switch
     {
-        var before = ExpressionWriter.TextOf(result);
+        (_, { Error: not null }) => null,
+        (CalculationRole.Returned, { Returned.Value: { } returned }) => returned,
+        (CalculationRole.Value, { Change.NewValue: { } stored }) => stored,
+        (CalculationRole.Element, { Change.NewValue: ArrayReference array }) =>
+            state.ArrayOf(array).Elements[calculation.Position],
+        _ => null
+    };
+
+    private static string NoteOnStoring(Calculation calculation, Value stored)
+    {
+        var before = ExpressionWriter.TextOf(calculation.Result!);
         var type = stored.Type == TypeSymbol.Int ? "an int" : $"a {stored.Type}";
-        return $"It is stored in {type}, so {before} becomes {ExpressionWriter.TextOf(stored)}.";
+        var done = calculation.Role == CalculationRole.Returned ? "returned as" : "stored in";
+        return $"It is {done} {type}, so {before} becomes {ExpressionWriter.TextOf(stored)}.";
     }
 
     private static string? NoteOn(Evaluated part, IReadOnlyDictionary<Expression, Value> known)
@@ -162,6 +169,12 @@ public static class CalculationDescriber
         }
 
         var right = ValueOf(binary.Right, known)!;
+        if (binary.Operator is BinaryOperator.Equal or BinaryOperator.NotEqual)
+        {
+            return NoteOnReferences(left, right, same: ((BoolValue)part.Value).Truth ==
+                (binary.Operator == BinaryOperator.Equal));
+        }
+
         var arithmetic = binary.Operator is BinaryOperator.Add or BinaryOperator.Subtract
             or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Remainder;
 
@@ -181,6 +194,17 @@ public static class CalculationDescriber
             ? NoteOnWholeNumbers(binary.Operator, a.Number, b.Number, result.Number)
             : null;
     }
+
+    /// <summary>Said when == finds two objects that a student might expect to count as equal.</summary>
+    private static string? NoteOnReferences(Value? left, Value? right, bool same) => (left, right, same) switch
+    {
+        (StringValue a, StringValue b, false) when a.Text == b.Text =>
+            "== asks whether both are the same object. These two have the same text but are two objects. " +
+            "To compare text, use equals.",
+        (ArrayReference, ArrayReference, false) =>
+            "== asks whether both are the same array. These are two arrays, whatever their elements.",
+        _ => null
+    };
 
     private static string? NoteOnWholeNumbers(BinaryOperator op, int left, int right, int result)
     {

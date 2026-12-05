@@ -36,6 +36,11 @@ public sealed record StringCallExpression(
     SourceSpan Span)
     : Expression(Span, Math.Max(Target.Depth, Arguments.Select(a => a.Depth).DefaultIfEmpty(0).Max()) + 1);
 
+/// <summary>A call of one of the program's own methods, such as square(n).</summary>
+public sealed record CallExpression(
+    string Name, SourceSpan NameSpan, IReadOnlyList<Expression> Arguments, SourceSpan Span)
+    : Expression(Span, Arguments.Select(a => a.Depth).DefaultIfEmpty(0).Max() + 1);
+
 public sealed record NameExpression(string Name, SourceSpan Span) : Expression(Span, 1);
 
 public sealed record LengthExpression(string ArrayName, SourceSpan Span) : Expression(Span, 1);

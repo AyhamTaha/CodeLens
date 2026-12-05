@@ -111,7 +111,7 @@ public sealed class MethodTests
         session.StepForward();
         session.StepForward();
 
-        Assert.Equal([new ElementRead("a", 1)], session.Current.Reads);
+        Assert.Equal([new ElementRead("a", 1, 1)], session.Current.Reads);
         Assert.Equal(ExecutionStatus.Completed, session.Current.Status);
     }
 }

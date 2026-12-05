@@ -64,7 +64,9 @@ public sealed class LibraryTests
         var topics = CodeExamples.All.Select(example => example.Topic).Distinct();
 
         Assert.Equal(
-            ["Variables", "Arithmetic", "Input and output", "Decisions", "Loops", "Arrays", "Errors"], topics);
+            ["Variables", "Arithmetic", "Input and output", "Decisions", "Loops", "Arrays", "Methods", "References",
+                "Errors"],
+            topics);
     }
 
     [Theory]

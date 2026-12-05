@@ -9,8 +9,8 @@ public static class GuideContent
     [
         new("program", "The shape of a program",
             [
-                "Statements are written inside main, which is inside a class. The program starts at the first " +
-                "line of main.",
+                "Statements are written inside methods, which are inside a class. The program starts at the " +
+                "first line of main.",
                 "Every statement ends with ;. Braces { } group lines. Capital letters matter.",
                 "// starts a comment to the end of the line. /* ... */ is a comment that can span lines."
             ],
@@ -65,7 +65,8 @@ public static class GuideContent
                 "toUpperCase(), toLowerCase(), equals(other) and equalsIgnoreCase(other).",
                 "Positions start at 0. substring stops just before end.",
                 "A String never changes: the methods give a new value, which you have to keep.",
-                "Compare text with equals. CodeLens refuses == between two Strings for now."
+                "Compare text with equals. == asks something else: whether both sides are the same String " +
+                "object."
             ],
             JavaTemplate.Program("""
             String name = "Sam";
@@ -185,11 +186,13 @@ public static class GuideContent
 
         new("arrays", "Arrays",
             [
-                "An array has one dimension and a fixed length, and is created where it is declared.",
+                "An array has one dimension and a fixed length. It is created in a declaration or an " +
+                "assignment.",
                 "new int[3] starts with zeros (0.0, false, the character number 0 or null for the other types).",
                 "Elements are numbered from 0 to length - 1. Any other index throws " +
                 "ArrayIndexOutOfBoundsException.",
-                "A whole array cannot yet be printed, compared or assigned to another variable."
+                "A variable holds a reference to an array. See References.",
+                "Printing a whole array is not supported: print its elements one by one."
             ],
             JavaTemplate.Program("""
             int[] a = new int[3];
@@ -200,12 +203,58 @@ public static class GuideContent
             System.out.println(days[1]);
             """), []),
 
+        new("methods", "Methods",
+            [
+                "Write your own methods in the class, next to main, with the word static: static int " +
+                "square(int x) { return x * x; }",
+                "The parameters are new variables that receive copies of the arguments. A method does not " +
+                "see the variables of main.",
+                "A method with a type must return a value on every path. A void method returns nothing, and " +
+                "return; leaves it early.",
+                "A method may call itself (recursion). At most 100 calls may be waiting for each other.",
+                "Two methods cannot have the same name, and only main can read input."
+            ],
+            JavaTemplate.Program("""
+            greet("Sam");
+            System.out.println(sum(4));
+            """, """
+            static void greet(String name) {
+                System.out.println("Hello " + name);
+            }
+
+            static int sum(int n) {
+                if (n == 0) {
+                    return 0;
+                }
+                return n + sum(n - 1);
+            }
+            """), []),
+
+        new("references", "References",
+            [
+                "Arrays and Strings are objects in the heap. A variable holds a reference to one.",
+                "b = a copies the reference: both names lead to the same array, and a change through one is " +
+                "seen through the other. A method that receives an array can change it.",
+                "== between arrays or Strings asks whether both sides are the same object, not whether the " +
+                "contents are equal.",
+                "Equal text written in the program is one shared object. Text joined while the program runs " +
+                "is a new object."
+            ],
+            JavaTemplate.Program("""
+            int[] a = { 1, 2 };
+            int[] b = a;
+            b[0] = 9;
+            System.out.println(a[0]);
+            System.out.println(a == b);
+            """), []),
+
         new("not-supported", "Not supported yet",
             [
                 "CodeLens runs the beginning of Java, not the whole language. It reads your program itself; it " +
                 "does not use a Java compiler.",
-                "Not yet: your own methods, == between Strings, objects, ArrayList, long, float, var, printf, " +
-                "two-dimensional arrays and exception handling.",
+                "Not yet: your own classes and objects, two methods with the same name, variables outside " +
+                "methods, ArrayList, long, float, var, printf, two-dimensional arrays and exception " +
+                "handling.",
                 "Programs cannot reach files, the network or other programs."
             ],
             null, [])

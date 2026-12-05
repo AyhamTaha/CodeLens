@@ -36,8 +36,8 @@
         <CalculationPanel Calculations="View.Calculations" />
     </div>
     <div class="column">
-        <MemoryPanel Scopes="View.Scopes" />
-        <ArrayPanel Arrays="View.Arrays" />
+        <MemoryPanel Scopes="View.Scopes" RunningMethod="@View.RunningMethod" Waiting="View.Waiting" />
+        <HeapPanel Arrays="View.Arrays" Texts="View.Texts" />
     </div>
     <OutputConsole Output="@View.Output" Announce="!Controller.CanPause" />
     <InputPanel Request="View.Input" History="View.InputHistory" LeftOnLine="@View.LeftOnLine" OnSubmit="Controller.SubmitInputAsync" />

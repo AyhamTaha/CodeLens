@@ -19,12 +19,12 @@ public sealed partial class Interpreter
         if (instruction.Index is not null)
         {
             var position = Evaluate(program, state, instruction.Index, log, CalculationRole.Index);
-            if (position.Error is not null)
+            if (position.Value is null)
             {
-                return Fault(state, instruction, position.Error);
+                return Interrupt(program, state, instruction, position, log);
             }
 
-            index = position.Value!.AsWholeNumber();
+            index = position.Value.AsWholeNumber();
         }
 
         if (state.ScannerClosed)

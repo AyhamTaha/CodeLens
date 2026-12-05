@@ -201,7 +201,98 @@ public sealed class JdkComparisonTests
             }
             """),
         Body("substring past the end", "System.out.println(\"abc\".substring(2, 5));"),
-        Body("null text", "String[] s = new String[1];\nSystem.out.println(s[0].length());")
+        Body("null text", "String[] s = new String[1];\nSystem.out.println(s[0].length());"),
+        Methods("evaluation order around calls", """
+            int[] a = { 1, 2 };
+            System.out.println(a[0] + bump(a));
+            System.out.println(bump(a) + a[0]);
+            a[0] += bump(a);
+            System.out.println(a[0]);
+            int i = 0;
+            a[next(a)] += 5;
+            System.out.println(a[0] + " " + a[1] + " " + i);
+            System.out.println(twice(twice(3)) - twice(1));
+            System.out.println(a[0] > 0 || bump(a) > 0);
+            System.out.println(a[0]);
+            """, """
+            static int bump(int[] values) {
+                values[0] += 10;
+                System.out.println("bump");
+                return values[0];
+            }
+
+            static int next(int[] values) {
+                System.out.println("next");
+                values[1]++;
+                return 1;
+            }
+
+            static int twice(int x) {
+                return x * 2;
+            }
+            """),
+        Methods("references and parameters", """
+            int[] a = { 1, 2 };
+            int[] b = a;
+            int n = 5;
+            change(a, n);
+            System.out.println(b[0] + " " + n);
+            b = fresh();
+            System.out.println(a == b);
+            System.out.println(a != b);
+            System.out.println(b.length + " " + a[1]);
+            half(7);
+            System.out.println(fib(12));
+            """, """
+            static void change(int[] values, int n) {
+                values[0] = 40;
+                n = 99;
+                values = new int[1];
+                values[0] = 7;
+            }
+
+            static int[] fresh() {
+                int[] made = new int[3];
+                return made;
+            }
+
+            static void half(double x) {
+                if (x > 100) {
+                    return;
+                }
+                System.out.println(x / 2);
+            }
+
+            static int fib(int n) {
+                if (n < 2) {
+                    return n;
+                }
+                return fib(n - 1) + fib(n - 2);
+            }
+            """),
+        Methods("string identity", """
+            String a = "Sam";
+            String b = "Sa";
+            String c = b + "m";
+            final String d = "Sa";
+            System.out.println(a == "Sam");
+            System.out.println(a == c);
+            System.out.println(a == d + "m");
+            System.out.println(a != c);
+            System.out.println(a.equals(c));
+            System.out.println(same(a, a));
+            System.out.println(a.substring(0) == a);
+            System.out.println(a.substring(1, 1) == "");
+            System.out.println(a.toUpperCase() == a);
+            System.out.println("sam".toLowerCase() == "sam");
+            String[] words = { "Sam", c };
+            System.out.println(words[0] == a);
+            System.out.println(words[1] == c);
+            """, """
+            static boolean same(String x, String y) {
+                return x == y;
+            }
+            """)
     ];
 
     /// <summary>Programs that neither Java nor CodeLens may run.</summary>
@@ -231,8 +322,24 @@ public sealed class JdkComparisonTests
                 }
                 System.out.println(1);
             }
-            """)
+            """),
+        Methods("missing return", "System.out.println(f(1));",
+            "static int f(int x) {\n    if (x > 0) {\n        return 1;\n    }\n}"),
+        Methods("wrong argument count", "f(1, 2);", "static void f(int x) { }"),
+        Methods("void used as a value", "int x = f();", "static void f() { }"),
+        Methods("constant not narrowed in a call", "f(65);", "static void f(char c) { }"),
+        Methods("after return", "f();", "static void f() {\n    return;\n    System.out.println(1);\n}"),
+        Methods("variable of main", "int n = 1;\nf();", "static void f() {\n    System.out.println(n);\n}")
     ];
+
+    private static Sample Methods(string name, string body, string methods)
+    {
+        const string classOpens = "public class Main {";
+        var program = JavaSource.Program(body);
+        var after = program.IndexOf(classOpens, StringComparison.Ordinal) + classOpens.Length;
+        Assert.True(after >= classOpens.Length, "The wrapper no longer starts the class as expected.");
+        return new(name, program.Insert(after, "\n" + methods + "\n"));
+    }
 
     private static Sample Body(string name, string body) => new(name, JavaSource.Program(body));
 

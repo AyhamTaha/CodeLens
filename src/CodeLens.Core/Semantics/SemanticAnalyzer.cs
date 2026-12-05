@@ -11,7 +11,7 @@ namespace CodeLens.Core.Semantics;
 public sealed partial class SemanticAnalyzer
 {
     private readonly DiagnosticBag _diagnostics = new();
-    private readonly ScopeStack _scopes = new();
+    private ScopeStack _scopes = new();
     private readonly HashSet<string> _reportedUnknownNames = new(StringComparer.Ordinal);
     private int _loopDepth;
     private bool _hasScanner;
@@ -25,10 +25,18 @@ public sealed partial class SemanticAnalyzer
     {
         info ??= new SemanticInfo();
         var analyzer = new SemanticAnalyzer(info);
+
+        // Every method is known before any body is checked, so they can be declared in any order.
+        analyzer.DeclareMethods(program.Methods);
         analyzer._scopes.TryDeclare("args", new Symbol(null));
         foreach (var statement in program.Statements)
         {
             analyzer.CheckStatement(statement);
+        }
+
+        foreach (var method in program.Methods)
+        {
+            analyzer.CheckMethod(method);
         }
 
         var diagnostics = analyzer._diagnostics.ToSortedList();
@@ -53,12 +61,18 @@ public sealed partial class SemanticAnalyzer
             case OutputStatement output:
                 if (output.Value is not null)
                 {
-                    TypeOf(output.Value);
+                    TypeOfSingle(output.Value);
                 }
 
                 break;
             case ScannerStatement scanner:
                 CheckScanner(scanner);
+                break;
+            case CallStatement call:
+                CheckCall(call.Call);
+                break;
+            case ReturnStatement result:
+                CheckReturn(result);
                 break;
             case DiscardInputStatement discard:
                 TypeOf(discard.Input);
@@ -126,8 +140,7 @@ public sealed partial class SemanticAnalyzer
         }
         else if (declaration.Initializer is NewArraySource or ArrayListSource)
         {
-            Report(DiagnosticCodes.TypeMismatch, $"'{declaration.Name}' is a single {type}, not an array.",
-                declaration.Initializer.Span, $"Write {type}[] to declare an array.");
+            ReportNotAnArray(declaration.Name, type, declaration.Initializer);
         }
         else if (declaration.Initializer is not null)
         {
@@ -143,7 +156,12 @@ public sealed partial class SemanticAnalyzer
 
     private void CheckScanner(ScannerStatement scanner)
     {
-        if (_hasScanner)
+        if (_method is not null)
+        {
+            Report(DiagnosticCodes.ScannerMisuse, "In CodeLens only main can read input.", scanner.NameSpan,
+                "Read in main and pass the value to the method.");
+        }
+        else if (_hasScanner)
         {
             Report(DiagnosticCodes.ScannerMisuse, "A program needs only one Scanner.", scanner.NameSpan,
                 "Remove this line and keep using the first Scanner.");
@@ -155,6 +173,11 @@ public sealed partial class SemanticAnalyzer
 
     private void Declare(string name, Symbol symbol, SourceSpan span)
     {
+        if (_method is null)
+        {
+            _namesOfMain.Add(name);
+        }
+
         if (!_scopes.TryDeclare(name, symbol))
         {
             Report(DiagnosticCodes.AlreadyDeclared, $"'{name}' is already declared.", span,
@@ -173,14 +196,7 @@ public sealed partial class SemanticAnalyzer
                     declaration.NameSpan, $"For example: {type} {declaration.Name} = new {element}[5];");
                 break;
             case NewArraySource created:
-                RequireWholeNumber(TypeOf(created.Length), created.Length.Span, "An array length");
-                if (created.ElementType != type.Scalar)
-                {
-                    Report(DiagnosticCodes.TypeMismatch,
-                        $"{Capitalized(type.WithArticle())} cannot hold a new {new TypeSymbol(created.ElementType, true)}.",
-                        created.Span, $"Write new {element}[...].");
-                }
-
+                CheckNewArray(type, created);
                 break;
             case ArrayListSource list:
                 foreach (var item in list.Elements)
@@ -190,22 +206,61 @@ public sealed partial class SemanticAnalyzer
 
                 break;
             default:
-                if (TypeOf(declaration.Initializer) is { } other)
-                {
-                    Report(DiagnosticCodes.TypeMismatch,
-                        $"{Capitalized(type.WithArticle())} cannot be filled from a single {other}.",
-                        declaration.Initializer.Span, "Use new or { ... }.");
-                }
-
+                RequireArray(type, TypeOf(declaration.Initializer), declaration.Initializer);
                 break;
         }
     }
 
+    private void CheckNewArray(TypeSymbol type, NewArraySource created)
+    {
+        RequireWholeNumber(TypeOf(created.Length), created.Length.Span, "An array length");
+        if (created.ElementType != type.Scalar)
+        {
+            Report(DiagnosticCodes.TypeMismatch,
+                $"{Capitalized(type.WithArticle())} cannot hold a new {new TypeSymbol(created.ElementType, true)}.",
+                created.Span, $"Write new {new TypeSymbol(type.Scalar)}[...].");
+        }
+    }
+
+    /// <summary>An array variable can only refer to an array of its own type.</summary>
+    private void RequireArray(TypeSymbol target, TypeSymbol? source, ValueSource value)
+    {
+        if (source is not { } type || type == target)
+        {
+            return;
+        }
+
+        Report(DiagnosticCodes.TypeMismatch,
+            type.IsArray
+                ? $"{Capitalized(target.WithArticle())} cannot refer to {type.WithArticle()}."
+                : $"{Capitalized(target.WithArticle())} cannot be filled from a single {type}.",
+            value.Span,
+            type.IsArray ? "Both must be arrays of the same type." : $"Use new {new TypeSymbol(target.Scalar)}[...].");
+    }
+
+    private void ReportNotAnArray(string name, TypeSymbol type, ValueSource value) =>
+        Report(DiagnosticCodes.TypeMismatch, $"'{name}' is a single {type}, not an array.", value.Span,
+            $"Write {type}[] to declare an array.");
+
     private void CheckAssignment(AssignmentStatement assignment)
     {
         var target = TypeOfTarget(assignment.Target);
-        var value = TypeOf(assignment.Value);
 
+        if (assignment.Value is NewArraySource created)
+        {
+            if (target is { IsArray: true } array)
+            {
+                CheckNewArray(array, created);
+            }
+            else if (target is { } single)
+            {
+                ReportNotAnArray(assignment.Target.Name, single, created);
+            }
+
+            return;
+        }
+
+        var value = TypeOf(assignment.Value);
         if (target is not { } targetType || value is not { } valueType)
         {
             return;
@@ -213,7 +268,27 @@ public sealed partial class SemanticAnalyzer
 
         if (assignment.Operator == AssignmentOperator.Assign)
         {
-            RequireAssignable(targetType, valueType, assignment.Value);
+            if (targetType.IsArray)
+            {
+                RequireArray(targetType, valueType, assignment.Value);
+            }
+            else
+            {
+                RequireAssignable(targetType, valueType, assignment.Value);
+            }
+
+            return;
+        }
+
+        if (targetType.IsArray)
+        {
+            ReportWholeArray(assignment.Target.Name, assignment.Target.Span);
+            return;
+        }
+
+        if (valueType.IsArray)
+        {
+            ReportWholeArray(assignment.Value);
             return;
         }
 
@@ -238,7 +313,12 @@ public sealed partial class SemanticAnalyzer
 
     private void CheckIncrement(IncrementStatement increment)
     {
-        if (TypeOfTarget(increment.Target) is { IsNumeric: false } type)
+        var target = TypeOfTarget(increment.Target);
+        if (target is { IsArray: true })
+        {
+            ReportWholeArray(increment.Target.Name, increment.Target.Span);
+        }
+        else if (target is { IsNumeric: false } type)
         {
             var symbol = increment.IsDecrement ? "--" : "++";
             Report(DiagnosticCodes.InvalidOperands, $"'{symbol}' needs a number, but this is {type.WithArticle()}.",
@@ -256,24 +336,9 @@ public sealed partial class SemanticAnalyzer
             return null;
         }
 
-        if (target.Index is not null)
-        {
-            return TypeOfElement(target.Name, target.Index, target.Span);
-        }
-
-        if (Lookup(target.Name, target.Span) is not { } type)
-        {
-            return null;
-        }
-
-        if (!type.IsArray)
-        {
-            return type;
-        }
-
-        Report(DiagnosticCodes.ArrayMisuse, $"The array '{target.Name}' cannot be changed as a whole.",
-            target.Span, $"Change one element, for example {target.Name}[0].");
-        return null;
+        return target.Index is not null
+            ? TypeOfElement(target.Name, target.Index, target.Span)
+            : Lookup(target.Name, target.Span);
     }
 
     private void CheckBlock(BlockStatement block)
@@ -333,7 +398,11 @@ public sealed partial class SemanticAnalyzer
 
     private void RequireAssignable(TypeSymbol target, TypeSymbol? source, ValueSource value)
     {
-        if (source is { } type && !target.Accepts(type) && !IsCharConstant(target, type, value))
+        if (source is { IsArray: true } && !target.IsArray)
+        {
+            ReportWholeArray(value);
+        }
+        else if (source is { } type && !target.Accepts(type) && !IsCharConstant(target, type, value))
         {
             Report(DiagnosticCodes.TypeMismatch,
                 $"{Capitalized(type.WithArticle())} cannot be stored in {target.WithArticle()}.", value.Span,

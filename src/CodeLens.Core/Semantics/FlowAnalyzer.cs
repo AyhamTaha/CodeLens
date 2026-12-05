@@ -29,7 +29,27 @@ internal sealed class FlowAnalyzer
     {
         var analyzer = new FlowAnalyzer(info);
         analyzer.Statements(program.Statements, new Point(Empty, true));
+        foreach (var method in program.Methods)
+        {
+            analyzer.Method(method);
+        }
+
         return analyzer._diagnostics.ToSortedList();
+    }
+
+    /// <summary>A method that gives a value must not be able to reach its closing brace.</summary>
+    private void Method(MethodDeclaration method)
+    {
+        _constants.Clear();
+        var assigned = method.Parameters.Aggregate(Empty, (set, parameter) => set.Add(parameter.Name));
+        var end = Statements(method.Body.Statements, new Point(assigned, true));
+
+        if (method.ReturnType is not null && end.Reachable)
+        {
+            _diagnostics.Report(DiagnosticCodes.MissingReturn,
+                $"'{method.Name}' can reach its end without returning a value.", method.NameSpan,
+                "Make sure every path ends with return, for example after the last if.");
+        }
     }
 
     private static ImmutableHashSet<string> Empty { get; } = ImmutableHashSet.Create<string>(StringComparer.Ordinal);
@@ -78,6 +98,8 @@ internal sealed class FlowAnalyzer
     {
         DeclarationStatement declaration => Declaration(declaration, point),
         ScannerStatement or DiscardInputStatement or CloseScannerStatement => point,
+        CallStatement call => Read(call.Call, point),
+        ReturnStatement result => Return(result, point),
         AssignmentStatement assignment => Assignment(assignment, point),
         IncrementStatement increment => Update(increment.Target, point),
         OutputStatement output => Read(output.Value, point),
@@ -231,6 +253,13 @@ internal sealed class FlowAnalyzer
         return statement.Initializer is DeclarationStatement declaration ? Forget(after, [declaration.Name]) : after;
     }
 
+    /// <summary>Nothing runs after return.</summary>
+    private Point Return(ReturnStatement statement, Point point)
+    {
+        Read(statement.Value, point);
+        return new Point(null, false);
+    }
+
     private static Point Leave(Point point, List<ImmutableHashSet<string>?> exits)
     {
         exits.Add(point.Assigned);
@@ -287,6 +316,13 @@ internal sealed class FlowAnalyzer
                 break;
             case CastExpression cast:
                 Read(cast.Operand, point);
+                break;
+            case CallExpression call:
+                foreach (var argument in call.Arguments)
+                {
+                    Read(argument, point);
+                }
+
                 break;
             case MathCallExpression call:
                 foreach (var argument in call.Arguments)

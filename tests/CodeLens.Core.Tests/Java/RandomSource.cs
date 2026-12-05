@@ -22,6 +22,32 @@ internal static class RandomSource
         "input.nextLine();", "input.close();", "String[] w = new String[2]; x = w[x].length();", "case 3:", "x = a.length();"
     ];
 
+    /// <summary>Lines that call methods or use references; added to the others by <see cref="Program"/>.</summary>
+    private static readonly string[] CallLines =
+    [
+        "x = f(x);", "x = f(f(a[0]));", "a[f(1)] += f(2);", "x += g(a) + a[0];", "x = a[0] + g(a);",
+        "show(a);", "a = make(x);", "int[] e = a; e[0]++;", "b = a == make(3);", "s = name(s) + name(s);",
+        "b = name(s) == s;", "if (f(x) > 0 && g(a) > 0) { x--; }", "x = b ? f(1) : g(a);",
+        "for (int i = 0; i < f(2); i += f(0) + 1) { show(a); }", "while (g(a) < 20) { x++; }",
+        "switch (f(x)) { case 1: show(a); break; }", "System.out.println(name(s) + f(x));", "return;",
+        "x = f(a);", "show(x);", "x = show(a);"
+    ];
+
+    /// <summary>A whole program: random main, and methods whose bodies are random too.</summary>
+    public static string Program(Random random, int most)
+    {
+        string[] all = [.. Lines, .. CallLines, .. CallLines];
+        string Some() => string.Join('\n', Enumerable.Range(0, random.Next(0, most)).Select(_ => all[random.Next(all.Length)]));
+
+        return "import java.util.Scanner;\npublic class Main { public static void main(String[] args) { " +
+            "Scanner input = new Scanner(System.in);\n" + Declarations + Some() + "\n}\n" +
+            "static int f(int p) {\n" + Declarations + Some() + "\nif (p > 0 && p < 200) { return f(p - 1) + 1; }\nreturn p;\n}\n" +
+            "static int g(int[] v) {\nif (v.length > 0) { v[0]++; return v[0]; }\nreturn g(v);\n}\n" +
+            "static void show(int[] v) {\n" + "System.out.println(v.length);\n}\n" +
+            "static int[] make(int n) { int[] r = new int[2]; return r; }\n" +
+            "static String name(String t) { return t.substring(0); }\n}";
+    }
+
     public static string Statements(Random random, int most)
     {
         var body = Enumerable.Range(0, random.Next(1, most + 1)).Select(_ => Lines[random.Next(Lines.Length)]);

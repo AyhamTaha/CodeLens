@@ -9,8 +9,8 @@ namespace CodeLens.Core.Execution;
 /// <summary>Creating arrays and writing their elements.</summary>
 public sealed partial class Interpreter
 {
-    private ExecutionState DeclareArray(CompiledProgram program, ExecutionState state,
-        DeclareArrayInstruction instruction, StepLog log)
+    private ExecutionState CreateArray(CompiledProgram program, ExecutionState state,
+        NewArrayInstruction instruction, StepLog log)
     {
         var elementType = instruction.Type.Scalar;
         var length = instruction.Elements.Length;
@@ -18,12 +18,12 @@ public sealed partial class Interpreter
         if (instruction.Length is not null)
         {
             var result = Evaluate(program, state, instruction.Length, log, CalculationRole.Length);
-            if (result.Error is not null)
+            if (result.Value is null)
             {
-                return Fault(state, instruction, result.Error);
+                return Interrupt(program, state, instruction, result, log);
             }
 
-            length = result.Value!.AsWholeNumber();
+            length = result.Value.AsWholeNumber();
         }
 
         // Checked before anything is allocated.
@@ -50,18 +50,21 @@ public sealed partial class Interpreter
             foreach (var expression in instruction.Elements)
             {
                 var result = Evaluate(program, state, expression, log, CalculationRole.Element, elements.Count);
-                if (result.Error is not null)
+                if (result.Value is null)
                 {
-                    return Fault(state, instruction, result.Error);
+                    return Interrupt(program, state, instruction, result, log);
                 }
 
-                elements.Add(result.Value!.ConvertTo(elementType));
+                elements.Add(result.Value.ConvertTo(elementType));
             }
         }
 
-        var array = new ArrayValue(elementType, elements.ToImmutable());
-        var declared = AddVariable(state, new Variable(instruction.Name, instruction.Type, array));
-        return MoveTo(program, declared, instruction, state.InstructionPointer + 1);
+        var allocated = state with { Heap = state.Heap.Add(new ArrayValue(elementType, elements.ToImmutable())) };
+        var reference = new ArrayReference(allocated.Heap.Count, elementType);
+        var stored = instruction.IsDeclaration
+            ? AddVariable(allocated, new Variable(instruction.Name, instruction.Type, reference))
+            : StoreVariable(allocated, instruction.Name, reference);
+        return MoveTo(program, stored, instruction, state.InstructionPointer + 1);
     }
 
     /// <summary>
@@ -72,24 +75,24 @@ public sealed partial class Interpreter
         AssignElementInstruction instruction, StepLog log)
     {
         var position = Evaluate(program, state, instruction.Index, log, CalculationRole.Index);
-        if (position.Error is not null)
+        if (position.Value is null)
         {
-            return Fault(state, instruction, position.Error);
+            return Interrupt(program, state, instruction, position, log);
         }
 
         var result = Evaluate(program, state, instruction.Value, log, CalculationRole.Value);
-        if (result.Error is not null)
+        if (result.Value is null)
         {
-            return Fault(state, instruction, result.Error);
+            return Interrupt(program, state, instruction, result, log);
         }
 
-        var index = position.Value!.AsWholeNumber();
+        var index = position.Value.AsWholeNumber();
         if (CheckIndex(state, instruction, instruction.Name, index, instruction.TargetSpan) is { } fault)
         {
             return fault;
         }
 
-        var assigned = StoreElement(state, instruction.Name, index, result.Value!);
+        var assigned = StoreElement(state, instruction.Name, index, result.Value);
         return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
     }
 
@@ -105,18 +108,27 @@ public sealed partial class Interpreter
     }
 
     // An array receives its value where it is declared, so it is never unassigned.
-    private static ArrayValue ArrayNamed(ExecutionState state, string name) => (ArrayValue)state.Find(name)!.Value!;
+    private static ArrayReference ReferenceNamed(ExecutionState state, string name) =>
+        (ArrayReference)state.Find(name)!.Value!;
+
+    private static ArrayValue ArrayNamed(ExecutionState state, string name) =>
+        state.ArrayOf(ReferenceNamed(state, name));
 
     /// <summary>Replaces one element, whose index has been checked, and records the change.</summary>
     private static ExecutionState StoreElement(ExecutionState state, string name, int index, Value value)
     {
-        var array = ArrayNamed(state, name);
+        var reference = ReferenceNamed(state, name);
+        var array = state.ArrayOf(reference);
         var widened = value.ConvertTo(array.ElementType);
         var updated = array with { Elements = array.Elements.SetItem(index, widened) };
 
-        return Store(state, state.Find(name)! with { Value = updated }) with
+        return state with
         {
+            Heap = state.Heap.SetItem(reference.Object - 1, updated),
             Change = new VariableChange(name, array.Elements[index], widened, IsDeclaration: false, index)
+            {
+                Object = reference.Object
+            }
         };
     }
 }

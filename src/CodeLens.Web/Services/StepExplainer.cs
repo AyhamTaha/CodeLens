@@ -1,4 +1,5 @@
 using CodeLens.Core.Execution;
+using CodeLens.Core.Semantics;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Web.Services;
@@ -37,6 +38,16 @@ public static class StepExplainer
 
     private static string Describe(ExecutionState state)
     {
+        if (state.Called is { } call)
+        {
+            return DescribeCall(state, call);
+        }
+
+        if (state.Returned is { } outcome)
+        {
+            return DescribeReturn(state, outcome);
+        }
+
         if (state.Control is { } control)
         {
             return DescribeControl(control);
@@ -120,7 +131,7 @@ public static class StepExplainer
             return change.NewValue switch
             {
                 null => $"declared {type} {change.Name}. It has no value yet.",
-                ArrayValue array => $"declared {type} {change.Name} with {Count(array)}: {value}.",
+                ArrayReference array => DescribeNewReference(state, type, change.Name, array),
                 _ => $"declared {type} {change.Name} with the value {value}."
             };
         }
@@ -132,13 +143,71 @@ public static class StepExplainer
             return $"gave {target} its first value, {value}.";
         }
 
-        return change.OldValue.Equals(change.NewValue)
+        var description = change.OldValue.Equals(change.NewValue)
             ? $"assigned {target} the value it already had, {value}."
             : $"changed {target} from {ValueFormatter.Format(change.OldValue, MaxQuotedLength)} to {value}.";
+
+        return change.Object is { } written ? description + SharedWith(state, written, change.Name) : description;
     }
 
-    private static string Count(ArrayValue array) =>
-        array.Elements.Count == 1 ? "1 element" : $"{array.Elements.Count} elements";
+    private static string DescribeNewReference(ExecutionState state, TypeSymbol type, string name,
+        ArrayReference reference)
+    {
+        var others = OtherUsers(state, reference.Object, name);
+        if (others.Count > 0)
+        {
+            return $"declared {type} {name}, referring to {reference.ToText()}, the same array as {Listed(others)}.";
+        }
+
+        var array = state.ArrayOf(reference);
+        var count = array.Elements.Count == 1 ? "1 element" : $"{array.Elements.Count} elements";
+        return $"declared {type} {name} with {count}: {ValueFormatter.Format(array, MaxQuotedLength)}.";
+    }
+
+    /// <summary>A note that a write through one name is seen through the others.</summary>
+    private static string SharedWith(ExecutionState state, int number, string written)
+    {
+        var others = OtherUsers(state, number, written);
+        return others.Count == 0
+            ? string.Empty
+            : $" {Listed(others)} {(others.Count == 1 ? "refers" : "refer")} to the same array.";
+    }
+
+    /// <summary>The variables other than the named one of the running method that refer to an array.</summary>
+    private static List<string> OtherUsers(ExecutionState state, int number, string name)
+    {
+        var own = state.Callers.IsEmpty ? name : $"{state.Method!.Name}: {name}";
+        return HeapViewBuilder.Users(state).GetValueOrDefault(number)?.Where(user => user != own).ToList() ?? [];
+    }
+
+    private static string Listed(IReadOnlyList<string> names) =>
+        names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} and {names[^1]}";
+
+    private static string DescribeCall(ExecutionState state, CallRequest call)
+    {
+        var values = state.Method!.Parameters.Select((parameter, i) =>
+            $"{parameter.Name} = {ValueFormatter.Format(call.Arguments[i], MaxQuotedLength)}");
+        return $"called {call.Method}({string.Join(", ", values)}). {call.Method} gets its own variables on top " +
+            $"of the call stack, and line {state.ExecutedSpan!.Value.Line} waits.";
+    }
+
+    private static string DescribeReturn(ExecutionState state, ReturnOutcome outcome)
+    {
+        if (outcome.Call is not { } call)
+        {
+            return $"used return, which ends {outcome.Method}.";
+        }
+
+        if (outcome.IsImplicit)
+        {
+            return $"reached the end of {outcome.Method} and returned to line {call.Span.Line}.";
+        }
+
+        var gave = outcome.Value is { } value
+            ? $"returned {ValueFormatter.Format(value, MaxQuotedLength)} from {outcome.Method}"
+            : $"returned from {outcome.Method}";
+        return $"{gave}, whose variables are removed.";
+    }
 
     private static string DescribeControl(ControlOutcome control) => (control.Kind, control.ConditionValue) switch
     {

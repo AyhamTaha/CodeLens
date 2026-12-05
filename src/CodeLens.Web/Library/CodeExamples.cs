@@ -256,7 +256,7 @@ public static class CodeExamples
 
         new("largest", "Arrays", "Finding the largest value",
             "An array holds several values of one type. Indexes start at 0, so the last index is length - " +
-            "1. In the Arrays panel, dashed cells are the ones the last step read.",
+            "1. In the Heap panel, dashed cells are the ones the last step read.",
             JavaTemplate.Program("""
             int[] values = { 12, 45, 7, 30 };
             int largest = values[0];
@@ -284,6 +284,78 @@ public static class CodeExamples
             System.out.println("Average: " + sum / marks.length);
             """),
             ["6", "7.5", "9"], "Mark 1:\nMark 2:\nMark 3:\nAverage: 7.5\n"),
+
+        new("methods", "Methods", "Calling a method",
+            "A call stops the current line, runs the method with its own variables, and comes back with the " +
+            "returned value. In the Memory panel, the running method is on top of the call stack and the " +
+            "ones below it wait.",
+            JavaTemplate.Program("""
+            int side = 3;
+            int total = square(side) + square(4);
+            System.out.println(total);
+            """, """
+            static int square(int x) {
+                int result = x * x;
+                return result;
+            }
+            """),
+            [], "25\n"),
+
+        new("recursion", "Methods", "A method that calls itself",
+            "factorial(4) asks factorial(3), which asks factorial(2), which asks factorial(1). Each call " +
+            "has its own n. Watch the call stack grow, then shrink as each call returns its answer to the " +
+            "one below.",
+            JavaTemplate.Program("""
+            System.out.println(factorial(4));
+            """, """
+            static int factorial(int n) {
+                if (n <= 1) {
+                    return 1;
+                }
+                return n * factorial(n - 1);
+            }
+            """),
+            [], "24\n"),
+
+        new("same-array", "References", "Two names, one array",
+            "A variable of an array type holds a reference to an array in the heap. b = a copies the " +
+            "reference, not the elements, and a method receives a reference too. new makes a second array, " +
+            "and == asks whether two references lead to the same one.",
+            JavaTemplate.Program("""
+            int[] a = { 1, 2, 3 };
+            int[] b = a;
+            b[0] = 10;
+            addOne(a);
+            System.out.println(b[0]);
+
+            int[] c = new int[3];
+            c[0] = 11;
+            c[1] = 2;
+            c[2] = 3;
+            System.out.println(a == b);
+            System.out.println(a == c);
+            """, """
+            static void addOne(int[] values) {
+                values[0]++;
+            }
+            """),
+            [], "11\ntrue\nfalse\n"),
+
+        new("same-text", "References", "== and equals on Strings",
+            "== asks whether two variables refer to the same String object. equals asks whether the " +
+            "characters are the same. Text built while the program runs is a new object. The Heap panel " +
+            "lists the String objects and who uses each one.",
+            JavaTemplate.Program("""
+            String first = "Sam";
+            String second = "Sam";
+            String start = "Sa";
+            String built = start + "m";
+
+            System.out.println(first == second);
+            System.out.println(first == built);
+            System.out.println(first.equals(built));
+            """),
+            [], "true\nfalse\ntrue\n"),
 
         new("past-the-end", "Errors", "One step past the end",
             "This program has a mistake on purpose: <= lets i reach 3, but the last index is 2. Run it, " +

@@ -48,8 +48,8 @@ App → MainLayout → WorkspacePage
   ExecutionToolbar
   CodeEditor          (CodeMirror interop, current line, error markers)
   DiagnosticsList
-  MemoryPanel → VariableRow
-  ArrayPanel  → ArrayView → ArrayCell
+  MemoryPanel → ScopeTable   (the call stack while a method runs)
+  HeapPanel                  (arrays and their cells, String objects)
   StepExplanation
   CalculationPanel    (how the last step's expressions were worked out)
   OutputConsole
@@ -92,10 +92,14 @@ talks to `DebugSession`.
 - Step explanation and output use `aria-live="polite"`, switched off while Run is active.
 - Visible focus ring; respect `prefers-reduced-motion`.
 
-## 7. Memory and array visualization model
+## 7. Memory and heap visualization model
 
 - `MemoryPanel` is a view of `ExecutionState.Scopes`, grouped by scope, innermost last.
 - Each row: name, type, value (`unassigned` if none), and `was 3` when the last step changed it.
+- While a method runs, each frame is a box headed by its method; the running one is on top and
+  outlined, the others say which line is waiting.
+- A variable of an array type shows `array #1`. The array is drawn once, in the heap, with the
+  names that refer to it. `String` objects are listed there with their users.
 - Arrays: one cell per element with the index above. The written index is "lens" highlighted;
   indexes read by the last step get a dashed outline. Long arrays scroll horizontally.
 - All highlights come from `ExecutionState.Change` and `Reads`, so stepping backwards shows them

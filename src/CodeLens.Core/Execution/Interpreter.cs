@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Diagnostics;
@@ -20,7 +21,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
 
     public ExecutionState Start(CompiledProgram program)
     {
-        var line = NextVisibleLine(program, 0);
+        var line = NextVisibleLine(program.Instructions, 0);
         return new ExecutionState
         {
             Status = line is null ? ExecutionStatus.Completed : ExecutionStatus.Ready,
@@ -42,7 +43,8 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             return state;
         }
 
-        var ready = RunSilentInstructions(program, state) with
+        var code = CodeOf(program, state.Method);
+        var ready = RunSilentInstructions(code, state) with
         {
             Change = null,
             Reads = [],
@@ -50,9 +52,11 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             Control = null,
             Received = null,
             CreatedScanner = null,
-            ClosedScanner = null
+            ClosedScanner = null,
+            Called = null,
+            Returned = null
         };
-        var instruction = program.Instructions[ready.InstructionPointer];
+        var instruction = code[ready.InstructionPointer];
 
         if (ready.StepCount >= limits.MaxSteps)
         {
@@ -62,11 +66,13 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             return Fault(ready, instruction, error) with { StepCount = ready.StepCount };
         }
 
-        var log = new StepLog([], calculations);
+        var log = new StepLog([], calculations, KnownValues(ready));
         var next = instruction switch
         {
+            CallInstruction call => CallOnItsOwn(program, ready, call, log),
+            ReturnInstruction result => Return(program, ready, result, log),
             DeclareInstruction declare => Declare(program, ready, declare, log),
-            DeclareArrayInstruction array => DeclareArray(program, ready, array, log),
+            NewArrayInstruction array => CreateArray(program, ready, array, log),
             AssignInstruction assign => Assign(program, ready, assign, log),
             AssignElementInstruction element => AssignElement(program, ready, element, log),
             ReadInputInstruction read => RequestInput(program, ready, read, log),
@@ -98,12 +104,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     /// Ends when it reaches a visible instruction. It cannot cycle, because every loop in a
     /// compiled program contains a Branch.
     /// </summary>
-    private static ExecutionState RunSilentInstructions(CompiledProgram program, ExecutionState state)
+    private static ExecutionState RunSilentInstructions(ImmutableArray<Instruction> code, ExecutionState state)
     {
         var pointer = state.InstructionPointer;
         var scopes = state.Scopes;
 
-        while (program.Instructions[pointer] is SilentInstruction silent)
+        while (code[pointer] is SilentInstruction silent)
         {
             switch (silent)
             {
@@ -127,11 +133,11 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     /// <summary>The line of the first visible instruction reached from a position, or null at the end.</summary>
-    private static int? NextVisibleLine(CompiledProgram program, int pointer)
+    private static int? NextVisibleLine(ImmutableArray<Instruction> code, int pointer)
     {
-        while (pointer < program.Instructions.Length)
+        while (pointer < code.Length)
         {
-            switch (program.Instructions[pointer])
+            switch (code[pointer])
             {
                 case JumpInstruction jump:
                     pointer = jump.Target;
@@ -149,7 +155,7 @@ public sealed partial class Interpreter(ExecutionLimits limits)
 
     private static ExecutionState MoveTo(CompiledProgram program, ExecutionState state, Instruction executed, int pointer)
     {
-        var nextLine = NextVisibleLine(program, pointer);
+        var nextLine = NextVisibleLine(CodeOf(program, state.Method), pointer);
 
         return state with
         {
@@ -157,7 +163,8 @@ public sealed partial class Interpreter(ExecutionLimits limits)
             InstructionPointer = pointer,
             NextLine = nextLine,
             StepCount = state.StepCount + 1,
-            ExecutedSpan = executed.Span
+            ExecutedSpan = executed.Span,
+            Known = []
         };
     }
 
@@ -175,16 +182,23 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     private EvaluationResult Evaluate(CompiledProgram program, ExecutionState state, Expression expression,
         StepLog log, CalculationRole role, int position = 0)
     {
-        var parts = log.Calculations is null ? null : new List<Evaluated>();
+        // The parts are needed to explain the step, and to carry on after a call.
+        var parts = log.Calculations is null && program.Methods.Count == 0 ? null : new List<Evaluated>();
         var result = _evaluator.Evaluate(expression, name => state.Find(name)?.Value, log.Reads,
-            program.ConditionalTypes, parts);
+            program.ConditionalTypes, parts, state.Heap, log.Known, program.StringConstants);
+
+        if (parts is not null)
+        {
+            log.Taken.AddRange(parts.Where(part => part.Node is CallExpression or IndexExpression));
+        }
 
         // A literal on its own leaves nothing to explain.
-        if (parts is not null && (parts.Count > 0 || result.Error is not null))
+        if (log.Calculations is not null && (parts!.Count > 0 || result.Error is not null))
         {
-            log.Calculations!.Add(new Calculation(role, expression, [.. parts], result.Value)
+            log.Calculations.Add(new Calculation(role, expression, [.. parts], result.Value)
             {
-                Position = position
+                Position = position,
+                Waiting = result.Call?.Call
             });
         }
 
@@ -192,7 +206,14 @@ public sealed partial class Interpreter(ExecutionLimits limits)
     }
 
     /// <summary>What one step notes while it evaluates expressions.</summary>
-    private sealed record StepLog(List<ElementRead> Reads, ICollection<Calculation>? Calculations);
+    /// <param name="Known">The values the instruction had already taken before this step.</param>
+    private sealed record StepLog(
+        List<ElementRead> Reads, ICollection<Calculation>? Calculations,
+        IReadOnlyDictionary<Expression, Value>? Known)
+    {
+        /// <summary>The calls and elements this step used, kept if a call interrupts it.</summary>
+        public List<Evaluated> Taken { get; } = [];
+    }
 
     private ExecutionState Declare(CompiledProgram program, ExecutionState state, DeclareInstruction instruction,
         StepLog log)
@@ -201,12 +222,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         if (instruction.Initializer is not null)
         {
             var result = Evaluate(program, state, instruction.Initializer, log, CalculationRole.Value);
-            if (result.Error is not null)
+            if (result.Value is null)
             {
-                return Fault(state, instruction, result.Error);
+                return Interrupt(program, state, instruction, result, log);
             }
 
-            value = result.Value!.ConvertTo(instruction.Type.Scalar);
+            value = result.Value.ConvertTo(instruction.Type.Scalar);
         }
 
         var declared = AddVariable(state, new Variable(instruction.Name, instruction.Type, value));
@@ -255,12 +276,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         StepLog log)
     {
         var result = Evaluate(program, state, instruction.Value, log, CalculationRole.Value);
-        if (result.Error is not null)
+        if (result.Value is null)
         {
-            return Fault(state, instruction, result.Error);
+            return Interrupt(program, state, instruction, result, log);
         }
 
-        var assigned = StoreVariable(state, instruction.Name, result.Value!);
+        var assigned = StoreVariable(state, instruction.Name, result.Value);
         return MoveTo(program, assigned, instruction, state.InstructionPointer + 1);
     }
 
@@ -271,12 +292,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         if (instruction.Value is not null)
         {
             var result = Evaluate(program, state, instruction.Value, log, CalculationRole.Printed);
-            if (result.Error is not null)
+            if (result.Value is null)
             {
-                return Fault(state, instruction, result.Error);
+                return Interrupt(program, state, instruction, result, log);
             }
 
-            shown = result.Value!.ToText();
+            shown = result.Value.ToText();
         }
 
         var text = shown + (instruction.AppendsNewLine ? "\n" : string.Empty);
@@ -305,12 +326,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         if (instruction.Condition is not null)
         {
             var result = Evaluate(program, state, instruction.Condition, log, CalculationRole.Condition);
-            if (result.Error is not null)
+            if (result.Value is null)
             {
-                return Fault(state, instruction, result.Error);
+                return Interrupt(program, state, instruction, result, log);
             }
 
-            value = ((BoolValue)result.Value!).Truth;
+            value = ((BoolValue)result.Value).Truth;
         }
 
         var decided = state with { Control = new ControlOutcome(instruction.Kind, value) };
@@ -322,12 +343,12 @@ public sealed partial class Interpreter(ExecutionLimits limits)
         StepLog log)
     {
         var result = Evaluate(program, state, instruction.Selector, log, CalculationRole.Selector);
-        if (result.Error is not null)
+        if (result.Value is null)
         {
-            return Fault(state, instruction, result.Error);
+            return Interrupt(program, state, instruction, result, log);
         }
 
-        var value = result.Value!;
+        var value = result.Value;
         if (value is NullValue)
         {
             return Fault(state, instruction, new Diagnostic(DiagnosticCodes.NullText,

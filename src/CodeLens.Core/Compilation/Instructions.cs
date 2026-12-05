@@ -20,14 +20,23 @@ public sealed record AssignInstruction(string Name, Expression Value, SourceSpan
 
 /// <summary>Creates an array, either of a given length or from a list of elements.</summary>
 /// <param name="Length">Set for "new T[n]"; null when Elements lists the contents.</param>
-public sealed record DeclareArrayInstruction(
-    string Name, TypeSymbol Type, Expression? Length, ImmutableArray<Expression> Elements, SourceSpan Span)
-    : Instruction(Span);
+/// <param name="IsDeclaration">False when an existing variable is pointed at the new array.</param>
+public sealed record NewArrayInstruction(
+    string Name, TypeSymbol Type, Expression? Length, ImmutableArray<Expression> Elements, bool IsDeclaration,
+    SourceSpan Span) : Instruction(Span);
 
 /// <param name="TargetSpan">The "a[i]" part, used to report an index outside the array.</param>
 public sealed record AssignElementInstruction(
     string Name, Expression Index, SourceSpan TargetSpan, Expression Value, SourceSpan Span)
     : Instruction(Span);
+
+/// <summary>A call on a line of its own. A call inside a larger statement is part of that statement.</summary>
+public sealed record CallInstruction(CallExpression Call, SourceSpan Span) : Instruction(Span);
+
+/// <summary>Leaves a method. In main it ends the program.</summary>
+/// <param name="Value">Null in a void method.</param>
+/// <param name="IsImplicit">True for the one at the closing brace of a method, which nobody wrote.</param>
+public sealed record ReturnInstruction(Expression? Value, bool IsImplicit, SourceSpan Span) : Instruction(Span);
 
 /// <summary>Waits for the user, then stores what was sent.</summary>
 /// <param name="Name">Null when the text is thrown away, as by input.nextLine(); on its own.</param>

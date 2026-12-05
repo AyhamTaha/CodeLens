@@ -1,8 +1,9 @@
 # CodeLens Java subset
 
-> **Approved on 2026-12-03. Stages 1 and 2 (sections 2 and 3) are implemented.** Stage 3 is not
-> yet. `input.nextLine();` and `input.close();` on their own lines, `input.next().charAt(0)`, and
-> the J2 restrictions in section 8 were approved on 2026-12-05.
+> **Approved on 2026-12-03. Stages 1 to 3 (sections 2 to 4) are implemented.**
+> `input.nextLine();` and `input.close();` on their own lines, `input.next().charAt(0)`, and the
+> J2 restrictions in section 8 were approved on 2026-12-05. **The stage 3 restrictions, in the
+> second table of section 8, were chosen while implementing it and are awaiting approval.**
 > This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
 > the earlier teaching language and is kept for history.
 
@@ -26,7 +27,7 @@ public class Main {
 ```
 
 - One public class with any name. `import java.util.Scanner;` is required to use `Scanner`.
-- Stages 1 and 2: the class contains only `main`. Stage 3 adds other `static` methods.
+- The class contains `main` and, from stage 3, other `static` methods, in any order.
 - `args` cannot be used.
 
 ## 2. Stage 1: the core
@@ -72,6 +73,20 @@ How they were implemented:
 `static` methods with parameters and return values, recursion, a call stack; arrays assigned and
 passed as references (aliasing); `==` on strings and arrays, shown with a drawing of stack and heap.
 
+How they were implemented:
+
+- A call may be a whole statement or a part of any expression. Java's order of evaluation is kept
+  around it: in `a[0] + change(a)` the element is read before the method runs.
+- Parameter and return types are the types of stages 1 and 2 and arrays of them; `void` for a
+  method that gives nothing back. Arguments are converted as in an assignment, except that a
+  constant is not narrowed: `f(65)` is not accepted for a `char` parameter.
+- `return;` in `main` ends the program. A method with a type must return on every path.
+- A variable of an array type holds a reference. Arrays are shown in a heap, numbered from `#1`,
+  with the variables that refer to each.
+- `==` on `String`s compares objects, as Java does: equal constant text is one object, text joined
+  while running is a new one, and `substring`, `toUpperCase` and `toLowerCase` give the same
+  object back when nothing changes.
+
 ## 5. Java behaviour to reproduce
 
 Checked with JDK 21 on 2026-12-03.
@@ -99,6 +114,10 @@ Checked with JDK 21 on 2026-12-03.
 | `nextInt` on `ten` | `InputMismatchException`; the program stops |
 | `nextLine` right after `nextInt` | returns the rest of that line, often empty |
 | two `nextInt` and one line `3 4` | both are read from that line |
+| `a[0] + change(a)`, where `change` writes `a[0]` | adds the value read before the call |
+| `b = a; b[0] = 9;` with arrays | `a[0]` is `9` too |
+| `"Sa" + "m" == "Sam"`; the same with a `String` variable for `"Sa"` | `true`; `false` |
+| a method that calls itself without an end | `StackOverflowError` |
 | reading a variable not assigned on every path | compile error: might not have been initialized |
 | a statement after `while (true) { }` | compile error: unreachable statement |
 
@@ -111,6 +130,7 @@ student can step back from the failure.
 
 Unchanged from the current specification: 10,000 characters of source, nesting 64, 5,000 steps,
 arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characters of stored text.
+Stage 3 adds one: at most 100 calls may be waiting for each other, then `StackOverflowError`.
 
 ## 8. Differences from Java
 
@@ -119,7 +139,7 @@ arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characte
 | stops at the limits above; arrays have 0 to 100 elements; a typed line has at most 1,000 characters | limited by memory |
 | bodies need braces; a block or `;` on its own is rejected | allowed |
 | an input call must be the whole right-hand side, so `input.next().charAt(0) == 'y'` or `switch (input.next().charAt(0))` is rejected | allowed |
-| the only calls that may stand on their own are `input.nextLine();` and `input.close();`, neither of them in a `for` header | any call may |
+| of the library calls, only `input.nextLine();` and `input.close();` may stand on their own; neither they nor your own methods may be called in a `for` header | any call may |
 | both choices of `?:` must be of one kind: two numbers, two `boolean`s, two `char`s or two `String`s | unrelated values are allowed in some places |
 | `switch` uses `case value:` and `default:` only | also arrows and several values in one case |
 | `equals` and `equalsIgnoreCase` take a `String` | `equals` takes anything and may answer `false` |
@@ -130,9 +150,21 @@ arrays of 100, strings of 1,000, 10,000 characters of output, 1,000,000 characte
 | one variable per declaration | `int a, b;` is allowed |
 | a `final` variable needs its value where it is declared | may be given later |
 | a decimal number needs digits on both sides of the dot; a whole number cannot start with `0` | `.5` and `5.` are allowed; a leading `0` means octal |
-| stages 1 and 2 reject `==` and `!=` between strings, and array assignment | compare or copy references |
 | a variable cannot be named `Scanner`, `String`, `Math` or `System` | some are allowed |
 | exception messages are worded for beginners, after Java's exception name | Java's own text and stack trace |
+
+Stage 3 restrictions, **awaiting approval**:
+
+| CodeLens | Java |
+|---|---|
+| method names are unique: no overloading, and no second `main` | overloading is allowed |
+| your methods are `static` or `public static`; `private` is not accepted | other modifiers |
+| no variables outside methods (`static` fields) | allowed |
+| a method is called by its name alone, not as `Main.square(3)` | both |
+| only `main` can create a `Scanner` and read from it | a Scanner can be passed on or shared |
+| `new int[n]` stands in a declaration or an assignment, not after `return` or as an argument; `{ ... }` only in a declaration | `return new int[3];` and `new int[] { 1 }` are allowed |
+| a whole array cannot be printed | prints a type code and a number |
+| at most 100 waiting calls | thousands |
 
 ## 9. Not planned
 

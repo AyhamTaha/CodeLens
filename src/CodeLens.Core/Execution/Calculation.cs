@@ -24,21 +24,27 @@ public enum CalculationRole
     Length,
 
     /// <summary>One value of a list between braces.</summary>
-    Element
+    Element,
+
+    /// <summary>The value a method gives back.</summary>
+    Returned
 }
 
 /// <summary>One part of an expression and the value it gave.</summary>
 public sealed record Evaluated(Expression Node, Value Value);
 
-/// <summary>How one expression was worked out.</summary>
+/// <summary>How one expression was worked out, perhaps only up to a call.</summary>
 /// <param name="Parts">
 /// Every part that was evaluated, except literals, in the order Java evaluates them. A part that was
 /// skipped, such as the right side of a decided &amp;&amp;, is not listed.
 /// </param>
-/// <param name="Result">The value of the whole expression, or null if working it out failed.</param>
+/// <param name="Result">The value of the whole expression, or null if it failed or is waiting.</param>
 public sealed record Calculation(
     CalculationRole Role, Expression Expression, ImmutableArray<Evaluated> Parts, Value? Result)
 {
     /// <summary>For a list element: its index in the list.</summary>
     public int Position { get; init; }
+
+    /// <summary>The call that has to run before the rest can be worked out.</summary>
+    public CallExpression? Waiting { get; init; }
 }

@@ -27,12 +27,15 @@ internal static class TestPrograms
         return session.Current;
     }
 
+    private static string Show(ExecutionState state, Value? value) =>
+        value is ArrayReference array ? state.ArrayOf(array).ToText() : value?.ToText() ?? "?";
+
     /// <summary>One state as a line of text: status, next line, variables and output.</summary>
     public static string Describe(this ExecutionState state)
     {
         var variables = string.Join(", ", state.Scopes
             .SelectMany(scope => scope.Variables)
-            .Select(v => $"{v.Type} {v.Name}={v.Value?.ToText() ?? "?"}"));
+            .Select(v => $"{v.Type} {v.Name}={Show(state, v.Value)}"));
         var next = state.NextLine?.ToString() ?? "-";
         var error = state.Error is null ? string.Empty : $" error={state.Error.Code}";
 

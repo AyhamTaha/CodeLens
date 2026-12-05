@@ -14,7 +14,8 @@ internal static class ConstantExpression
     /// <returns>The value, or null if the expression is not a constant.</returns>
     public static Value? ValueOf(Expression expression, Func<string, Value?> constant, SemanticInfo info) =>
         IsConstant(expression, constant)
-            ? Evaluator.Evaluate(expression, constant, conditionalTypes: info.ConditionalTypes).Value
+            ? Evaluator.Evaluate(expression, constant, conditionalTypes: info.ConditionalTypes,
+                intern: info.Intern).Value
             : null;
 
     // The parser limits the depth of a tree, so this recursion is bounded.

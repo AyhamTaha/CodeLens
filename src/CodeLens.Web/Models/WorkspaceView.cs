@@ -24,7 +24,16 @@ public sealed record WorkspaceView
 
     public IReadOnlyList<ScopeView> Scopes { get; init; } = [];
 
+    /// <summary>The method <see cref="Scopes"/> belong to, or null while no call is being run.</summary>
+    public string? RunningMethod { get; init; }
+
+    /// <summary>The methods waiting for a call to return, the nearest caller first.</summary>
+    public IReadOnlyList<FrameView> Waiting { get; init; } = [];
+
     public IReadOnlyList<ArrayView> Arrays { get; init; } = [];
+
+    /// <summary>The String objects in use.</summary>
+    public IReadOnlyList<TextObjectView> Texts { get; init; } = [];
 
     public string Output { get; init; } = string.Empty;
 

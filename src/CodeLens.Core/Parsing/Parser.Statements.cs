@@ -7,7 +7,8 @@ namespace CodeLens.Core.Parsing;
 public sealed partial class Parser
 {
     private const string UseSubsetTypes = "Declare variables with int, double, boolean, char or String.";
-    private const string LaterMethods = "Your own methods come in a later stage. Write the statements in main.";
+    private const string MethodExample =
+        "Write methods in the class, outside main, for example: static int twice(int n) { return 2 * n; }";
     private const string NoExceptions = "There are no exceptions yet. Check values with if before using them.";
 
     /// <summary>Words that start something outside the subset, and what to do instead.</summary>
@@ -22,11 +23,11 @@ public sealed partial class Parser
         ["short"] = "Use int.",
         ["byte"] = "Use int.",
 
-        ["return"] = "main simply runs to its last line. Use break to leave a loop.",
-        ["private"] = LaterMethods,
-        ["protected"] = LaterMethods,
-        ["def"] = LaterMethods,
-        ["function"] = LaterMethods,
+        ["private"] = MethodExample,
+        ["protected"] = MethodExample,
+        ["def"] = MethodExample,
+        ["function"] = MethodExample,
+        ["foreach"] = "Count with an index: for (int i = 0; i < a.length; i++).",
         ["try"] = NoExceptions,
         ["throw"] = NoExceptions
     };
@@ -79,6 +80,8 @@ public sealed partial class Parser
                 return EndWithSemicolon(new BreakStatement(Advance().Span));
             case TokenKind.ContinueKeyword:
                 return EndWithSemicolon(new ContinueStatement(Advance().Span));
+            case TokenKind.Identifier when Current.Text == "return":
+                return EndWithSemicolon(ParseReturn());
             case TokenKind.Identifier when Current.Text == "System" && Next.Kind == TokenKind.Dot:
                 return EndWithSemicolon(ParseOutput());
             case TokenKind.Identifier when Current.Text == "Scanner" && Next.Kind == TokenKind.Identifier:
@@ -87,12 +90,12 @@ public sealed partial class Parser
                 return EndWithSemicolon(ParseScannerStatement());
             case TokenKind.Identifier:
                 RejectUnsupportedStart();
-                return EndWithSemicolon(ParseSimple());
+                return EndWithSemicolon(Next.Kind == TokenKind.LeftParen ? ParseCallStatement() : ParseSimple());
             case TokenKind.PlusPlus or TokenKind.MinusMinus:
                 return EndWithSemicolon(ParseSimple());
             case TokenKind.PublicKeyword or TokenKind.StaticKeyword or TokenKind.VoidKeyword:
-                throw Fail(DiagnosticCodes.NotSupported, "Methods inside main are not possible.",
-                    suggestion: LaterMethods);
+                throw Fail(DiagnosticCodes.NotSupported, "A method cannot be declared inside another method.",
+                    suggestion: MethodExample);
             case TokenKind.ClassKeyword or TokenKind.ImportKeyword:
                 throw Fail(DiagnosticCodes.NotSupported, $"'{Current.Text}' cannot be used inside main.",
                     suggestion: Current.Kind == TokenKind.ImportKeyword
@@ -175,35 +178,41 @@ public sealed partial class Parser
                 suggestion: "Use System.out.println(value); to write.");
         }
 
-        if (Next.Kind == TokenKind.LeftParen)
-        {
-            throw MethodsNotSupported(Current);
-        }
     }
 
-    /// <summary>Explains a call, guessing what the student was reaching for from its name.</summary>
-    private SyntaxErrorException MethodsNotSupported(Token name)
+    private CallStatement ParseCallStatement()
+    {
+        var name = Current;
+        var call = ParseCall();
+
+        // "iff (x) {" or "elif (x) {" is a misspelled word, not a call.
+        if (Current.Kind == TokenKind.LeftBrace)
+        {
+            throw MisspelledWord(name);
+        }
+
+        return new CallStatement(call, call.Span);
+    }
+
+    private SyntaxErrorException MisspelledWord(Token name)
     {
         var text = name.Text;
         if (text is "elif" or "elsif" or "elseif")
         {
-            return Fail(DiagnosticCodes.NotSupported, $"'{text}' is not a Java word.",
-                suggestion: "Write else if, with a space.");
+            return Fail(DiagnosticCodes.NotSupported, $"'{text}' is not a Java word.", name.Span,
+                "Write else if, with a space.");
         }
 
-        var suggestion = text switch
-        {
-            "println" or "print" or "printf" or "write" or "echo" or "puts" =>
-                "Write System.out.println(value); in full.",
-            "nextInt" or "nextDouble" or "nextLine" or "readInt" or "input" or "scanf" =>
-                "Read through a Scanner, for example: int n = input.nextInt();",
-            _ => KnownWords.FirstOrDefault(known => known.Equals(text, StringComparison.OrdinalIgnoreCase)) is { } meant
-                ? $"Did you mean {meant}? Capital letters matter."
-                : LaterMethods
-        };
+        var meant = KnownWords.FirstOrDefault(known => known.Equals(text, StringComparison.OrdinalIgnoreCase));
+        return Fail(DiagnosticCodes.NotSupported, $"'{Excerpt.Of(text)}' cannot be followed by a block.", name.Span,
+            meant is null ? MethodExample : $"Did you mean {meant}? Capital letters matter.");
+    }
 
-        return Fail(DiagnosticCodes.NotSupported, $"Calling '{Excerpt.Of(text)}' is not supported.",
-            suggestion: suggestion);
+    private ReturnStatement ParseReturn()
+    {
+        var keyword = Advance();
+        var value = Current.Kind == TokenKind.Semicolon ? null : ParseExpression();
+        return new ReturnStatement(value, keyword.Span.Through(Previous.Span));
     }
 
     private DeclarationStatement ParseFinalDeclaration()
@@ -233,7 +242,8 @@ public sealed partial class Parser
 
         if (Current.Kind == TokenKind.LeftParen)
         {
-            throw MethodsNotSupported(name);
+            throw Fail(DiagnosticCodes.NotSupported, "A method cannot be declared inside another method.", name.Span,
+                MethodExample);
         }
 
         if (Current.Kind == TokenKind.LeftBracket)
@@ -436,7 +446,9 @@ public sealed partial class Parser
         }
 
         Advance();
-        var value = op == AssignmentOperator.Assign ? ParseInputOrExpression() : ParseExpression();
+        var value = op != AssignmentOperator.Assign ? ParseExpression()
+            : Current.Kind == TokenKind.NewKeyword ? ParseNewArray()
+            : ParseInputOrExpression();
         return new AssignmentStatement(target, op.Value, value, target.Span.Through(Previous.Span));
     }
 

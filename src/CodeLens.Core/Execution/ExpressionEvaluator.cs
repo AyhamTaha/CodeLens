@@ -15,19 +15,33 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     /// <param name="elementsRead">If given, receives every array element whose value was used.</param>
     /// <param name="conditionalTypes">The type each ?: gives; without it the chosen value is kept as it is.</param>
     /// <param name="parts">If given, receives every part evaluated, except literals, in order.</param>
+    /// <param name="heap">The arrays that references point to; needed by expressions that use one.</param>
+    /// <param name="known">
+    /// Values already taken, for nodes of this statement that must not be evaluated again: calls
+    /// that have returned, and elements read before a call that may since have changed them.
+    /// </param>
     public EvaluationResult Evaluate(Expression expression, Func<string, Value?> read,
         ICollection<ElementRead>? elementsRead = null,
         IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? conditionalTypes = null,
-        ICollection<Evaluated>? parts = null)
+        ICollection<Evaluated>? parts = null,
+        IReadOnlyList<ArrayValue>? heap = null,
+        IReadOnlyDictionary<Expression, Value>? known = null,
+        IReadOnlyDictionary<Expression, StringValue>? constants = null,
+        Func<string, StringValue>? intern = null)
     {
         try
         {
-            var memory = new Memory(read, elementsRead, conditionalTypes, parts);
+            var memory = new Memory(read, elementsRead, conditionalTypes, parts, heap ?? [], known, constants,
+                intern);
             return new EvaluationResult(Visit(expression, memory), null);
         }
         catch (RuntimeFaultException fault)
         {
             return new EvaluationResult(null, fault.Diagnostic);
+        }
+        catch (CallNeededException needed)
+        {
+            return new EvaluationResult(null, null, needed.Request);
         }
     }
 
@@ -44,7 +58,15 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
 
     private Value Visit(Expression expression, Memory memory)
     {
-        var value = Compute(expression, memory);
+        var value = memory.Known is { } known && known.TryGetValue(expression, out var taken) ? taken
+            : memory.Constants is { } constants && constants.TryGetValue(expression, out var constant) ? constant
+            : Compute(expression, memory);
+
+        // Only set while a constant is worked out before the run: every text then is the shared one.
+        if (value is StringValue text && memory.Intern is { } intern)
+        {
+            value = intern(text.Text);
+        }
 
         if (expression is not (IntLiteralExpression or DoubleLiteralExpression or BoolLiteralExpression
             or StringLiteralExpression or CharLiteralExpression))
@@ -66,8 +88,12 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
         ConditionalExpression choice => Choose(choice, memory),
         MathCallExpression call => MathCall(call, memory),
         StringCallExpression call => StringCall(call, memory),
+        // A call that has returned is in the known values, so reaching here means it has not run.
+        CallExpression call => throw new CallNeededException(new CallRequest(call,
+            [.. call.Arguments.Select(argument => Visit(argument, memory))])),
         NameExpression name => Read(name.Name, name.Span, memory),
-        LengthExpression length => new IntValue(ReadArray(length.ArrayName, length.Span, memory).Elements.Count),
+        LengthExpression length =>
+            new IntValue(ArrayAt(ReadReference(length.ArrayName, length.Span, memory), memory).Elements.Count),
         IndexExpression index => Element(index, memory),
         UnaryExpression unary => Unary(unary, Visit(unary.Operand, memory)),
         BinaryExpression binary => Binary(binary, memory),
@@ -78,13 +104,16 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     private static Value Read(string name, SourceSpan span, Memory memory) =>
         memory.Read(name) ?? throw new InvalidOperationException($"'{name}' has no value on line {span.Line}.");
 
-    private static ArrayValue ReadArray(string name, SourceSpan span, Memory memory) =>
-        (ArrayValue)Read(name, span, memory);
+    private static ArrayReference ReadReference(string name, SourceSpan span, Memory memory) =>
+        (ArrayReference)Read(name, span, memory);
+
+    private static ArrayValue ArrayAt(ArrayReference reference, Memory memory) => memory.Heap[reference.Object - 1];
 
     private Value Element(IndexExpression expression, Memory memory)
     {
-        var array = ReadArray(expression.ArrayName, expression.Span, memory);
+        var reference = ReadReference(expression.ArrayName, expression.Span, memory);
         var index = Visit(expression.Index, memory).AsWholeNumber();
+        var array = ArrayAt(reference, memory);
         var length = array.Elements.Count;
 
         if (index < 0 || index >= length)
@@ -93,7 +122,7 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
                 IndexOutOfRange(expression.ArrayName, index, length, expression.Span));
         }
 
-        memory.ElementsRead?.Add(new ElementRead(expression.ArrayName, index));
+        memory.ElementsRead?.Add(new ElementRead(expression.ArrayName, index, reference.Object));
         return array.Elements[index];
     }
 
@@ -190,8 +219,10 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     };
 
     private static bool AreEqual(Value left, Value right) =>
-        !IsNumber(left) || !IsNumber(right) ? left.Equals(right)
+        IsText(left) ? ReferenceEquals(left, right)
+        : !IsNumber(left) || !IsNumber(right) ? left.Equals(right)
         : left is DoubleValue || right is DoubleValue ? ToDouble(left) == ToDouble(right)
+
         : ToLong(left) == ToLong(right);
 
     private StringValue Concatenate(Value left, Value right, SourceSpan span)
@@ -274,7 +305,15 @@ public sealed partial class ExpressionEvaluator(ExecutionLimits limits)
     /// <summary>What an evaluation may look at, and where it notes the elements it used.</summary>
     private readonly record struct Memory(
         Func<string, Value?> Read, ICollection<ElementRead>? ElementsRead,
-        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? ConditionalTypes, ICollection<Evaluated>? Parts);
+        IReadOnlyDictionary<ConditionalExpression, TypeSymbol>? ConditionalTypes, ICollection<Evaluated>? Parts,
+        IReadOnlyList<ArrayValue> Heap, IReadOnlyDictionary<Expression, Value>? Known,
+        IReadOnlyDictionary<Expression, StringValue>? Constants, Func<string, StringValue>? Intern);
+
+    /// <summary>Leaves an evaluation that cannot go on until a method has run.</summary>
+    private sealed class CallNeededException(CallRequest request) : Exception
+    {
+        public CallRequest Request { get; } = request;
+    }
 
     /// <summary>Leaves a deeply nested evaluation. It never escapes <see cref="Evaluate"/>.</summary>
     private sealed class RuntimeFaultException(Diagnostic diagnostic) : Exception

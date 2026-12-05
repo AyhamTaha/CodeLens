@@ -15,6 +15,22 @@ public sealed partial class Interpreter
     private ExecutionState CountStoredText(ExecutionState before, ExecutionState after, Instruction instruction)
     {
         var added = after.Change?.NewValue is { } value ? TextLength(value) : 0;
+        for (var i = before.Heap.Count; i < after.Heap.Count; i++)
+        {
+            added += after.Heap[i].Elements.Sum(TextLength);
+        }
+
+        // The arguments of a call and a returned value are texts the step may have built.
+        if (after.Called is { } call)
+        {
+            added += call.Arguments.Sum(TextLength);
+        }
+
+        if (after.Returned?.Value is { } returned)
+        {
+            added += TextLength(returned);
+        }
+
         var total = before.StoredTextLength + added;
 
         if (added == 0 || total <= limits.MaxStoredTextLength)
@@ -29,11 +45,9 @@ public sealed partial class Interpreter
             "Every step is remembered so that Previous can return to it. Store long text fewer times."));
     }
 
-    /// <summary>Numbers and booleans have a fixed small size; only text is counted.</summary>
-    private static int TextLength(Value value) => value switch
-    {
-        StringValue text => text.Text.Length,
-        ArrayValue array => array.Elements.Sum(TextLength),
-        _ => 0
-    };
+    /// <summary>
+    /// Numbers, booleans and references have a fixed small size; only text is counted. The text of a
+    /// new array is counted when the array is created, not each time a variable is pointed at it.
+    /// </summary>
+    private static int TextLength(Value value) => value is StringValue text ? text.Text.Length : 0;
 }

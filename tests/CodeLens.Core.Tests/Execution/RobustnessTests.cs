@@ -14,14 +14,22 @@ public sealed class RobustnessTests
     /// problem reported must come with advice.
     /// </summary>
     [Fact]
-    public void RandomPrograms_AlwaysEndAndAlwaysAdvise()
+    public void RandomPrograms_AlwaysEndAndAlwaysAdvise() =>
+        Explore(random => RandomSource.Statements(random, most: 6), enough: 500);
+
+    /// <summary>The same for programs with methods, calls inside expressions and shared arrays.</summary>
+    [Fact]
+    public void RandomProgramsWithMethods_AlwaysEndAndAlwaysAdvise() =>
+        Explore(random => RandomSource.Program(random, most: 3), enough: 200);
+
+    private static void Explore(Func<Random, string> generate, int enough)
     {
         var random = new Random(2026);
         var ran = 0;
 
         for (var run = 0; run < 3000; run++)
         {
-            var source = RandomSource.Statements(random, most: 6);
+            var source = generate(random);
 
             var compiled = Wrapped.Compile(source);
             Assert.All(compiled.Diagnostics, d => Assert.False(d.Suggestion is null, $"{d.Code} {d.Message}"));
@@ -54,6 +62,9 @@ public sealed class RobustnessTests
                 }
 
                 Assert.True(++actions < 20_000, source);
+
+                // Repeating a step for its calculations must work from every state.
+                _ = session.Calculations;
             }
 
             if (session.Current.Error is { } error)
@@ -62,6 +73,6 @@ public sealed class RobustnessTests
             }
         }
 
-        Assert.True(ran > 500, $"Only {ran} programs compiled.");
+        Assert.True(ran > enough, $"Only {ran} programs compiled.");
     }
 }

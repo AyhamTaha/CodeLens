@@ -340,7 +340,37 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier versio
 | J1 Java core | **Done** (2026-12-03) |
 | J2 More basics | **Done** (2026-12-05) |
 | J3 Deeper explanation | **Done** (2026-12-05) |
-| J4 to J7 | not started |
+| J4 Methods and memory drawing | **Done** (2026-12-05) |
+| J5 to J7 | not started |
+
+### J4: methods, the call stack and the heap
+
+Delivered:
+- `static` methods with parameters, return values and recursion; a call stack that Previous steps
+  back through.
+- Arrays are references: assigning, passing, returning and comparing them. `==` between `String`s
+  behaves as in Java.
+- Memory draws the call stack; a Heap panel draws each array once, with the names that refer to
+  it, and lists `String` objects.
+- Examples (4 new), exercises (2 new), guide sections, editor colouring, error catalogue and
+  execution traces. Study notes in [notes/J4-methods-and-memory.md](notes/J4-methods-and-memory.md).
+- A check in the built-in browser found the method's name written twice in each frame. A test was
+  changed, failed, and passed after the fix.
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1345 passed, 0 failed, 2 skipped
+  (1064 engine, 267 interface, 14 browser). The 2 skipped are the JDK comparison.
+- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21), now with programs for methods, references and
+  `==`: 2 passed, 0 failed.
+- Built-in browser: recursion, two names for one array, and `==` on text at 1280 wide; the call
+  stack and heap also at 375 wide, with no sideways scrolling there. No console errors.
+
+Not verified: screen readers, other browsers, real touch devices. The browser tests do not look at
+the call stack or the heap. The pictures have not been tried with students.
+
+**Awaiting approval:** the stage 3 restrictions in
+[section 8 of the specification](JAVA_SPECIFICATION.md#8-differences-from-java).
 
 ### J3: deeper explanation
 

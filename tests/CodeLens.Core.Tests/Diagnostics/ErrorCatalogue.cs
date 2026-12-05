@@ -87,12 +87,12 @@ internal static class ErrorCatalogue
         new("For-each loop", "int[] a = { 1 };\nfor (int x : a) { }", "CL2006", "Count with an index"),
         new("Arrow in a switch", "switch (1) { case 1 -> System.out.println(1); }", "CL2006", "break;"),
         new("case outside a switch", "case 1: break;", "CL2003", "braces of a switch"),
-        new("Defining a function", "def f()", "CL2006", "in main"),
+        new("Defining a function", "def f()", "CL2006", "outside main"),
         new("Capital If", "If (true) { }", "CL2006", "Did you mean if"),
-        new("println", "println(1);", "CL2006", "System.out.println(value)"),
-        new("Reading without a Scanner", "int n = nextInt();", "CL2006", "input.nextInt()"),
+        new("println", "println(1);", "CL3001", "System.out.println(value)"),
+        new("Reading without a Scanner", "int n = nextInt();", "CL3001", "input.nextInt()"),
         new("elif", "int x = 0;\nif (x > 0) { } elif (x < 0) { }", "CL2006", "else if"),
-        new("Calling an unknown function", "sqrt(4);", "CL2006", "in main"),
+        new("Calling an unknown function", "sqrt(4);", "CL3001", "Math.sqrt"),
         new("Console.WriteLine", "Console.WriteLine(1);", "CL2006", "System.out.println(value)"),
         new("printf", "System.out.printf(\"%d\", 1);", "CL2006", "System.out.println"),
 
@@ -158,7 +158,16 @@ internal static class ErrorCatalogue
             "public class Main { public static void main(String[] args) { Scanner in = new Scanner(System.in); } }",
             "CL3012", "import java.util.Scanner;"),
 
+        new("A method that may return nothing",
+            "public class Main { public static void main(String[] args) { }\n" +
+            "static int sign(int n) {\n    if (n > 0) {\n        return 1;\n    }\n} }",
+            "CL3017", "every path"),
+
         // While running
+        new("A method that never stops calling itself",
+            "public class Main { public static void main(String[] args) { down(1); }\n" +
+            "static void down(int n) {\n    down(n + 1);\n} }",
+            "CL4015", "stop calling itself"),
         new("Division by zero", "int zero = 0;\nSystem.out.println(1 / zero);", "CL4002", "not zero"),
         new("Index outside the array", "int[] a = { 1, 2 };\nSystem.out.println(a[2]);", "CL4004", "Valid indexes are 0 to 1"),
         new("Index outside a one-element array", "int[] a = { 1 };\nSystem.out.println(a[1]);", "CL4004", "The only valid index is 0"),

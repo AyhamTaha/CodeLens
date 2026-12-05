@@ -15,7 +15,7 @@ import { tags } from "@lezer/highlight";
 const types = new Set(["int", "double", "boolean", "char", "String", "Scanner"]);
 const keywords = new Set([
     "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "true", "false",
-    "new", "final", "public", "static", "class", "void", "import"
+    "new", "final", "public", "static", "class", "void", "return", "import"
 ]);
 const builtins = new Set([
     "System", "println", "print", "nextInt", "nextDouble", "nextBoolean", "next", "nextLine", "close",

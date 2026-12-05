@@ -102,8 +102,16 @@ public sealed record BoolValue(bool Truth) : Value
     public override string ToText() => Truth ? "true" : "false";
 }
 
+/// <summary>
+/// A String. Two values with the same text are equal as records, but Java's == asks whether they are
+/// one object, which here is whether they are the same instance. Immutable states share instances, so
+/// a value copied from variable to variable stays the same object.
+/// </summary>
 public sealed record StringValue(string Text) : Value
 {
+    /// <summary>The object that "" in a program stands for.</summary>
+    public static StringValue Empty { get; } = new(string.Empty);
+
     public override TypeSymbol Type => TypeSymbol.String;
 
     public override string ToText() => Text;
@@ -123,6 +131,19 @@ public sealed record NullValue : Value
     public override string ToText() => "null";
 }
 
+/// <summary>
+/// What an array variable holds, as in Java: not the elements but which array is meant. Two
+/// variables with an equal reference share one array, and == compares exactly this.
+/// </summary>
+/// <param name="Object">The number of the array in <see cref="ExecutionState.Heap"/>, from 1.</param>
+public sealed record ArrayReference(int Object, ScalarType ElementType) : Value
+{
+    public override TypeSymbol Type => new(ElementType, IsArray: true);
+
+    public override string ToText() => string.Create(CultureInfo.InvariantCulture, $"array #{Object}");
+}
+
+/// <summary>The contents of one array. It lives in the heap; variables hold references to it.</summary>
 public sealed record ArrayValue(ScalarType ElementType, ImmutableList<Value> Elements) : Value
 {
     public override TypeSymbol Type => new(ElementType, IsArray: true);

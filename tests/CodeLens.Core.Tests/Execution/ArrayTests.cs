@@ -16,7 +16,7 @@ public sealed class ArrayTests
     }
 
     private static ArrayValue Array(ExecutionState state, string name) =>
-        Assert.IsType<ArrayValue>(state.Find(name)!.Value);
+        state.ArrayOf(Assert.IsType<ArrayReference>(state.Find(name)!.Value));
 
     [Fact]
     public void Run_NewArrays_StartWithDefaultElements()
@@ -60,7 +60,7 @@ public sealed class ArrayTests
         var change = session.Current.Change!;
         Assert.True(change.IsDeclaration);
         Assert.Null(change.Index);
-        Assert.Equal("{ 1, 2 }", change.NewValue!.ToText());
+        Assert.Equal("{ 1, 2 }", session.Current.ArrayOf((ArrayReference)change.NewValue!).ToText());
         Assert.Equal(1, session.Current.StepCount);
     }
 
@@ -141,7 +141,7 @@ public sealed class ArrayTests
 
         session.StepForward();
 
-        Assert.Equal(new VariableChange("a", new IntValue(4), new IntValue(9), IsDeclaration: false, Index: 1),
+        Assert.Equal(new VariableChange("a", new IntValue(4), new IntValue(9), IsDeclaration: false, Index: 1) { Object = 1 },
             session.Current.Change);
         Assert.Equal("{ 4, 4 }", Array(before, "a").ToText());
         Assert.Equal("{ 4, 9 }", Array(session.Current, "a").ToText());

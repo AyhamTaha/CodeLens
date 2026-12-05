@@ -13,6 +13,26 @@ public sealed class SemanticInfo
     public Dictionary<ConditionalExpression, TypeSymbol> ConditionalTypes { get; } =
         new(ReferenceEqualityComparer.Instance);
 
+    /// <summary>
+    /// Each expression whose text is known before the program runs, with its object. Java makes one
+    /// object for each such text, however often it is written.
+    /// </summary>
+    public Dictionary<Expression, StringValue> StringConstants { get; } = new(ReferenceEqualityComparer.Instance);
+
+    private readonly Dictionary<string, StringValue> _pool =
+        new(StringComparer.Ordinal) { [string.Empty] = StringValue.Empty };
+
+    /// <summary>The one object for a constant text.</summary>
+    public StringValue Intern(string text)
+    {
+        if (!_pool.TryGetValue(text, out var value))
+        {
+            _pool[text] = value = new StringValue(text);
+        }
+
+        return value;
+    }
+
     /// <summary>The value of each case label, as the type of its switch.</summary>
     public Dictionary<SwitchLabel, Value> CaseValues { get; } = new(ReferenceEqualityComparer.Instance);
 }

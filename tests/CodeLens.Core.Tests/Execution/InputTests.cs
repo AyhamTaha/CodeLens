@@ -113,9 +113,10 @@ public sealed class InputTests
 
         session.SubmitInput("8");
 
-        Assert.Equal(new VariableChange("a", new IntValue(2), new IntValue(8), IsDeclaration: false, 1),
+        Assert.Equal(new VariableChange("a", new IntValue(2), new IntValue(8), IsDeclaration: false, 1) { Object = 1 },
             session.Current.Change);
-        Assert.Equal("{ 1, 8 }", session.Current.Find("a")!.Value!.ToText());
+        Assert.Equal("{ 1, 8 }",
+            session.Current.ArrayOf((ArrayReference)session.Current.Find("a")!.Value!).ToText());
         Assert.Equal("a", session.Current.Received!.Variable);
         Assert.Equal(1, session.Current.Received.Index);
     }
@@ -125,11 +126,11 @@ public sealed class InputTests
     {
         var session = Waiting("int[] i = { 0 };\nint[] a = { 1 };\na[i[0]] = input.nextInt();");
 
-        Assert.Equal([new ElementRead("i", 0)], session.Current.Reads);
+        Assert.Equal([new ElementRead("i", 0, 1)], session.Current.Reads);
 
         session.SubmitInput("2");
 
-        Assert.Equal([new ElementRead("i", 0)], session.Current.Reads);
+        Assert.Equal([new ElementRead("i", 0, 1)], session.Current.Reads);
     }
 
     [Theory]

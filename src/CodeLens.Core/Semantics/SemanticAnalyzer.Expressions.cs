@@ -1,4 +1,5 @@
 using CodeLens.Core.Diagnostics;
+using CodeLens.Core.Execution;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Semantics;
@@ -8,9 +9,22 @@ public sealed partial class SemanticAnalyzer
     /// <summary>
     /// The type of a value, or null when it has a mistake that is already reported.
     /// Callers stay silent about null, so one mistake produces one message.
-    /// Array names never have a type here: arrays are only used through [i] and .Length.
+    /// An array name has an array type; places that need a single value use <see cref="TypeOfSingle"/>.
     /// </summary>
-    private TypeSymbol? TypeOf(ValueSource value) => value switch
+    private TypeSymbol? TypeOf(ValueSource value)
+    {
+        var type = TypeWithin(value);
+
+        // Java works out a constant text before running, and reuses one object for it.
+        if (type == TypeSymbol.String && value is Expression expression && ConstantOf(expression) is StringValue text)
+        {
+            _info.StringConstants[expression] = text;
+        }
+
+        return type;
+    }
+
+    private TypeSymbol? TypeWithin(ValueSource value) => value switch
     {
         IntLiteralExpression => TypeSymbol.Int,
         DoubleLiteralExpression => TypeSymbol.Double,
@@ -21,8 +35,9 @@ public sealed partial class SemanticAnalyzer
         ConditionalExpression choice => TypeOfConditional(choice),
         MathCallExpression call => TypeOfMathCall(call),
         StringCallExpression call => TypeOfStringCall(call),
+        CallExpression call => TypeOfCall(call),
         InputSource input => TypeOfInput(input),
-        NameExpression name => TypeOfName(name),
+        NameExpression name => Lookup(name.Name, name.Span),
         IndexExpression index => TypeOfElement(index.ArrayName, index.Index, index.Span),
         LengthExpression length => TypeOfLength(length),
         UnaryExpression unary => TypeOfUnary(unary),
@@ -95,6 +110,11 @@ public sealed partial class SemanticAnalyzer
             return $"Write {name.ToLowerInvariant()} in small letters.";
         }
 
+        if (_method is not null && _namesOfMain.Contains(name))
+        {
+            return $"'{name}' belongs to main, and a method cannot see it. Pass it as a parameter.";
+        }
+
         if (_scopes.WasDeclaredInEndedBlock(name))
         {
             return $"'{name}' was declared inside a block that has ended. Declare it before that block.";
@@ -105,18 +125,35 @@ public sealed partial class SemanticAnalyzer
             : "Declare it before using it.";
     }
 
-    private TypeSymbol? TypeOfName(NameExpression name)
+    /// <summary>The type of a value that must not be a whole array.</summary>
+    private TypeSymbol? TypeOfSingle(ValueSource value)
     {
-        var type = Lookup(name.Name, name.Span);
+        var type = TypeOf(value);
         if (type is not { IsArray: true })
         {
             return type;
         }
 
-        Report(DiagnosticCodes.ArrayMisuse, $"The array '{name.Name}' cannot be used as a single value.",
-            name.Span, $"Use {name.Name}[0] or {name.Name}.length.");
+        ReportWholeArray(value);
         return null;
     }
+
+    private void ReportWholeArray(ValueSource value)
+    {
+        if (value is NameExpression name)
+        {
+            ReportWholeArray(name.Name, name.Span);
+        }
+        else
+        {
+            Report(DiagnosticCodes.ArrayMisuse, "A whole array cannot be used as a single value.", value.Span,
+                "Use one element, or the length.");
+        }
+    }
+
+    private void ReportWholeArray(string name, SourceSpan span) =>
+        Report(DiagnosticCodes.ArrayMisuse, $"The array '{name}' cannot be used as a single value.", span,
+            $"Use {name}[0] or {name}.length.");
 
     private TypeSymbol? TypeOfElement(string name, Expression index, SourceSpan span)
     {
@@ -198,7 +235,7 @@ public sealed partial class SemanticAnalyzer
     private TypeSymbol? TypeOfCast(CastExpression cast)
     {
         var target = new TypeSymbol(cast.Target);
-        if (TypeOf(cast.Operand) is { IsNumeric: false } operand)
+        if (TypeOfSingle(cast.Operand) is { IsNumeric: false } operand)
         {
             Report(DiagnosticCodes.TypeMismatch, $"{Capitalized(operand.WithArticle())} cannot be cast to {target}.",
                 cast.Span, operand == TypeSymbol.String
@@ -211,7 +248,7 @@ public sealed partial class SemanticAnalyzer
 
     private TypeSymbol? TypeOfUnary(UnaryExpression unary)
     {
-        if (TypeOf(unary.Operand) is not { } operand)
+        if (TypeOfSingle(unary.Operand) is not { } operand)
         {
             return null;
         }
@@ -237,7 +274,32 @@ public sealed partial class SemanticAnalyzer
         var left = TypeOf(binary.Left);
         var right = TypeOf(binary.Right);
 
-        return left is { } l && right is { } r ? ResultOfBinary(binary.Operator, l, r, binary.Span) : null;
+        if (left is not { } l || right is not { } r)
+        {
+            return null;
+        }
+
+        if (!l.IsArray && !r.IsArray)
+        {
+            return ResultOfBinary(binary.Operator, l, r, binary.Span);
+        }
+
+        // Java compares two arrays with == and != by asking whether they are the same array.
+        if (binary.Operator is BinaryOperator.Equal or BinaryOperator.NotEqual && l.IsArray && r.IsArray)
+        {
+            if (l == r)
+            {
+                return TypeSymbol.Bool;
+            }
+
+            Report(DiagnosticCodes.InvalidOperands,
+                $"'{Symbol(binary.Operator)}' cannot combine {l.WithArticle()} and {r.WithArticle()}.", binary.Span,
+                "Compare two arrays of the same type.");
+            return null;
+        }
+
+        ReportWholeArray(l.IsArray ? binary.Left : binary.Right);
+        return null;
     }
 
     /// <summary>Which types each operator takes, as in Java for the types of the subset.</summary>
@@ -250,8 +312,11 @@ public sealed partial class SemanticAnalyzer
         {
             BinaryOperator.Or or BinaryOperator.And =>
                 left == TypeSymbol.Bool && right == TypeSymbol.Bool ? TypeSymbol.Bool : null,
+            // Between two Strings, as between two arrays, these ask whether both are one object.
             BinaryOperator.Equal or BinaryOperator.NotEqual =>
-                (left == TypeSymbol.Bool && right == TypeSymbol.Bool) || bothNumeric ? TypeSymbol.Bool : null,
+                (left == right && (left == TypeSymbol.Bool || left == TypeSymbol.String)) || bothNumeric
+                    ? TypeSymbol.Bool
+                    : null,
             BinaryOperator.Less or BinaryOperator.LessOrEqual or
                 BinaryOperator.Greater or BinaryOperator.GreaterOrEqual =>
                 bothNumeric ? TypeSymbol.Bool : null,
@@ -261,19 +326,13 @@ public sealed partial class SemanticAnalyzer
 
         if (result is null)
         {
-            var comparesText = op is BinaryOperator.Equal or BinaryOperator.NotEqual &&
-                left == TypeSymbol.String && right == TypeSymbol.String;
             Report(DiagnosticCodes.InvalidOperands,
-                comparesText
-                    ? $"'{Symbol(op)}' between two Strings is not supported yet."
-                    : $"'{Symbol(op)}' cannot combine {left.WithArticle()} and {right.WithArticle()}.",
+                $"'{Symbol(op)}' cannot combine {left.WithArticle()} and {right.WithArticle()}.",
                 span,
-                comparesText
-                    ? "In Java it asks whether both are the same object, not the same text. Use a.equals(b)."
-                    : (left == TypeSymbol.Char && right == TypeSymbol.String) ||
-                        (left == TypeSymbol.String && right == TypeSymbol.Char)
-                        ? "A char is written with single quotes, for example 'a'."
-                        : AdviceForOperands(op));
+                (left == TypeSymbol.Char && right == TypeSymbol.String) ||
+                    (left == TypeSymbol.String && right == TypeSymbol.Char)
+                    ? "A char is written with single quotes, for example 'a'."
+                    : AdviceForOperands(op));
         }
 
         return result;

@@ -37,8 +37,11 @@ public static class WorkspaceViewBuilder
             Diagnostics = state.Error is null ? [] : [state.Error],
             Explanation = StepExplainer.Explain(state),
             Calculations = CalculationDescriber.Describe(calculations ?? [], state),
-            Scopes = ScopesOf(state),
-            Arrays = ArraysOf(state),
+            Scopes = ScopesOf(state.Scopes, inCall: !state.Callers.IsEmpty, state.Change),
+            RunningMethod = state.Callers.IsEmpty ? null : state.Method!.Name,
+            Waiting = WaitingOf(state),
+            Arrays = HeapViewBuilder.ArraysOf(state),
+            Texts = HeapViewBuilder.TextsOf(state),
             Input = RequestOf(state),
             InputHistory = state.Inputs
                 .Select(input => new InputEntryView(input.Line, TargetOfInput(input.Variable, input.Index),
@@ -97,16 +100,29 @@ public static class WorkspaceViewBuilder
     public static string TargetOf(string variable, int? index) =>
         index is null ? variable : string.Create(CultureInfo.InvariantCulture, $"{variable}[{index}]");
 
-    private static List<ScopeView> ScopesOf(ExecutionState state) => state.Scopes
-        .Where(scope => scope.Variables.Count > 0)
-        .Select(scope => new ScopeView(
-            NameOf(scope.Kind),
-            scope.Variables.Select(variable => View(variable, state.Change)).ToList()))
+    private static List<ScopeView> ScopesOf(IEnumerable<Scope> scopes, bool inCall, VariableChange? change) =>
+        scopes
+            .Where(scope => scope.Variables.Count > 0)
+            .Select(scope => new ScopeView(
+                NameOf(scope.Kind, inCall),
+                scope.Variables.Select(variable => View(variable, change)).ToList()))
+            .ToList();
+
+    /// <summary>The methods waiting for a call, the nearest caller first.</summary>
+    private static List<FrameView> WaitingOf(ExecutionState state) => state.Callers
+        .Reverse()
+        .Select(frame => new FrameView(frame.Method?.Name ?? "main", frame.Call.Span.Line,
+            ScopesOf(frame.Scopes, inCall: true, change: null)))
         .ToList();
 
-    private static string NameOf(ScopeKind kind) => kind switch
+    /// <param name="inCall">
+    /// Whether the call stack is drawn. Each frame is then headed by its method's name, and the
+    /// method's own table is called "variables".
+    /// </param>
+    private static string NameOf(ScopeKind kind, bool inCall) => kind switch
     {
-        ScopeKind.Program => "main",
+        ScopeKind.Program => inCall ? "variables" : "main",
+        ScopeKind.Method => "variables",
         ScopeKind.IfBlock => "if block",
         ScopeKind.ElseBlock => "else block",
         ScopeKind.WhileBody => "while body",
@@ -116,26 +132,6 @@ public static class WorkspaceViewBuilder
         ScopeKind.ForBody => "for body",
         _ => throw new InvalidOperationException($"{kind} has no name.")
     };
-
-    private static List<ArrayView> ArraysOf(ExecutionState state) => state.Scopes
-        .SelectMany(scope => scope.Variables)
-        .Where(variable => variable.Value is ArrayValue)
-        .Select(variable => View(variable.Name, (ArrayValue)variable.Value!, state))
-        .ToList();
-
-    /// <summary>One cell per element, marked if the last step wrote or read it. O(length).</summary>
-    private static ArrayView View(string name, ArrayValue array, ExecutionState state)
-    {
-        var read = state.Reads.Where(r => r.Array == name).Select(r => r.Index).ToHashSet();
-        var written = state.Change is { Index: not null } change && change.Name == name ? change : null;
-
-        var cells = array.Elements.Select((element, index) => written?.Index == index
-            ? new ArrayCellView(ValueFormatter.FormatElement(element),
-                PreviousValue: ValueFormatter.FormatElement(written.OldValue!))
-            : new ArrayCellView(ValueFormatter.FormatElement(element), WasRead: read.Contains(index)));
-
-        return new ArrayView(name, new TypeSymbol(array.ElementType).ToString(), cells.ToList());
-    }
 
     private static VariableView View(Variable variable, VariableChange? change) => new(
         variable.Name,

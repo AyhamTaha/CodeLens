@@ -109,7 +109,7 @@ public sealed partial class SemanticAnalyzer
     /// <returns>The types of all arguments, or null if one has a mistake that is already reported.</returns>
     private List<TypeSymbol>? TypesOf(IReadOnlyList<Expression> arguments)
     {
-        var types = arguments.Select(argument => TypeOf(argument)).ToList();
+        var types = arguments.Select(argument => TypeOfSingle(argument)).ToList();
         return types.All(type => type is not null) ? types.Select(type => type!.Value).ToList() : null;
     }
 

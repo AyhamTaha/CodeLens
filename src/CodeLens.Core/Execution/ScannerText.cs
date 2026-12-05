@@ -50,7 +50,7 @@ internal static class ScannerText
             ? Accept(new BoolValue(token.Equals("true", StringComparison.OrdinalIgnoreCase)))
             : Mismatch(token, "true or false", span),
         ScannerMethod.NextChar => Accept(new CharValue(token[0])),
-        _ => Accept(new StringValue(token))
+        _ => Accept(token.Length == 0 ? StringValue.Empty : new StringValue(token))
     };
 
     public static Diagnostic Nothing(SourceSpan span) =>

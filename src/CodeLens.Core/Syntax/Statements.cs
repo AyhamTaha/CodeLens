@@ -54,6 +54,22 @@ public sealed record SwitchSection(IReadOnlyList<SwitchLabel> Labels, IReadOnlyL
 /// <param name="Value">Null for default.</param>
 public sealed record SwitchLabel(Expression? Value, SourceSpan Span) : SyntaxNode(Span);
 
+/// <summary>A call on a line of its own, such as show(values); a returned value is dropped.</summary>
+public sealed record CallStatement(CallExpression Call, SourceSpan Span) : Statement(Span);
+
+/// <param name="Value">Null for return; on its own.</param>
+public sealed record ReturnStatement(Expression? Value, SourceSpan Span) : Statement(Span);
+
+public sealed record Parameter(TypeSyntax Type, string Name, SourceSpan NameSpan) : SyntaxNode(NameSpan);
+
+/// <summary>A static method of the program.</summary>
+/// <param name="ReturnType">Null for void.</param>
+/// <param name="Span">From the first word to the closing brace.</param>
+/// <param name="ClosingBrace">Where a void method returns when it runs to its end.</param>
+public sealed record MethodDeclaration(
+    string Name, SourceSpan NameSpan, TypeSyntax? ReturnType, IReadOnlyList<Parameter> Parameters,
+    BlockStatement Body, SourceSpan ClosingBrace, SourceSpan Span) : SyntaxNode(Span);
+
 public sealed record BreakStatement(SourceSpan Span) : Statement(Span);
 
 public sealed record ContinueStatement(SourceSpan Span) : Statement(Span);

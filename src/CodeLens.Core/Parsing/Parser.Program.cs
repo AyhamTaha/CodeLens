@@ -1,10 +1,11 @@
 using CodeLens.Core.Diagnostics;
 using CodeLens.Core.Lexing;
+using CodeLens.Core.Semantics;
 using CodeLens.Core.Syntax;
 
 namespace CodeLens.Core.Parsing;
 
-/// <summary>The shape around the statements: an optional import, one class, and its main method.</summary>
+/// <summary>The shape around the statements: an optional import and one class of static methods.</summary>
 public sealed partial class Parser
 {
     private const string ShapeAdvice =
@@ -15,12 +16,31 @@ public sealed partial class Parser
     private ProgramSyntax ParseProgram()
     {
         var statements = new List<Statement>();
+        var methods = new List<MethodDeclaration>();
+        var hasMain = false;
         try
         {
             ParseHeader();
-            while (Current.Kind is not (TokenKind.RightBrace or TokenKind.EndOfFile))
+            do
             {
-                ParseStatementInto(statements);
+                var start = Current;
+                var (returnType, name) = ParseMethodStart();
+                if (!hasMain && IsMain(returnType, name))
+                {
+                    hasMain = true;
+                    ParseMainParameters();
+                    ParseBody(statements, "main needs a closing }.");
+                }
+                else
+                {
+                    methods.Add(ParseMethod(start, returnType, name));
+                }
+            }
+            while (Current.Kind is not (TokenKind.RightBrace or TokenKind.EndOfFile));
+
+            if (!hasMain)
+            {
+                throw ShapeError();
             }
 
             ParseFooter();
@@ -34,10 +54,96 @@ public sealed partial class Parser
             // Already reported. Going on would only produce follow-up errors.
         }
 
-        return new ProgramSyntax(statements);
+        return new ProgramSyntax(statements) { Methods = methods };
     }
 
-    /// <summary>Everything up to the first statement of main.</summary>
+    /// <summary>"public static type name", up to the parenthesis.</summary>
+    private (TypeSyntax? ReturnType, Token Name) ParseMethodStart()
+    {
+        // "public static" in either order.
+        var isPublic = false;
+        var isStatic = false;
+        while (Current.Kind is TokenKind.PublicKeyword or TokenKind.StaticKeyword)
+        {
+            isPublic |= Current.Kind == TokenKind.PublicKeyword;
+            isStatic |= Advance().Kind == TokenKind.StaticKeyword;
+        }
+
+        TypeSyntax? returnType = null;
+        if (!Match(TokenKind.VoidKeyword))
+        {
+            returnType = IsTypeKeyword(Current.Kind) ? ParseType() : throw ShapeError();
+        }
+
+        // Java only starts a program at a main that is public and static.
+        var startsProgram = returnType is null && Current.Text == "main" && Ahead(2).Text == "String";
+        if (startsProgram && !(isPublic && isStatic))
+        {
+            throw ShapeError();
+        }
+
+        if (!isStatic)
+        {
+
+            throw Fail(DiagnosticCodes.NotSupported, "A method needs the word static.", Current.Span,
+                "CodeLens has no objects yet, so write: static " + MethodShape(returnType));
+        }
+
+        var name = ExpectName();
+        Expect(TokenKind.LeftParen, "(");
+        return (returnType, name);
+    }
+
+    /// <summary>The method a program starts in: void main with String parameters.</summary>
+    private bool IsMain(TypeSyntax? returnType, Token name) =>
+        name.Text == "main" && returnType is null && Current.Text == "String";
+
+    private static string MethodShape(TypeSyntax? returnType) =>
+        (returnType is null ? "void" : new TypeSymbol(returnType.Element, returnType.IsArray).ToString()) +
+        " name(...)";
+
+    private MethodDeclaration ParseMethod(Token start, TypeSyntax? returnType, Token name)
+    {
+        var parameters = new List<Parameter>();
+        if (Current.Kind != TokenKind.RightParen)
+        {
+            do
+            {
+                if (!IsTypeKeyword(Current.Kind))
+                {
+                    throw Fail(DiagnosticCodes.ExpectedToken, "Expected the type of a parameter.",
+                        suggestion: "Every parameter has its own type, for example: (int a, int b)");
+                }
+
+                var type = ParseType();
+                var parameter = ExpectName();
+                parameters.Add(new Parameter(type, parameter.Text, parameter.Span));
+            }
+            while (Match(TokenKind.Comma));
+        }
+
+        Expect(TokenKind.RightParen, ")");
+        var open = Expect(TokenKind.LeftBrace, "{", "A method has its statements between { and }.");
+
+        var statements = new List<Statement>();
+        var close = ParseBody(statements, "Every { needs a matching }.");
+        var body = new BlockStatement(statements, open.Span.Through(close.Span));
+        return new MethodDeclaration(name.Text, name.Span, returnType, parameters, body, close.Span,
+            start.Span.Through(close.Span));
+    }
+
+    /// <summary>The statements of a method and its closing brace.</summary>
+    private Token ParseBody(List<Statement> statements, string advice)
+    {
+        while (Current.Kind is not (TokenKind.RightBrace or TokenKind.EndOfFile))
+        {
+            ParseStatementInto(statements);
+        }
+
+        return Expect(TokenKind.RightBrace, "}", advice);
+    }
+
+    /// <summary>Everything up to the first member of the class.</summary>
     private void ParseHeader()
     {
         while (Current.Kind == TokenKind.ImportKeyword)
@@ -49,30 +155,11 @@ public sealed partial class Parser
         ExpectShape(TokenKind.ClassKeyword);
         ExpectShapeName();
         ExpectShape(TokenKind.LeftBrace);
+    }
 
-        // "public static" in either order.
-        var isPublic = false;
-        var isStatic = false;
-        while (Current.Kind is TokenKind.PublicKeyword or TokenKind.StaticKeyword)
-        {
-            isPublic |= Current.Kind == TokenKind.PublicKeyword;
-            isStatic |= Advance().Kind == TokenKind.StaticKeyword;
-        }
-
-        if (!isPublic || !isStatic)
-        {
-            throw ShapeError();
-        }
-
-        ExpectShape(TokenKind.VoidKeyword);
-        if (Current.Text != "main")
-        {
-            throw Fail(DiagnosticCodes.NotSupported, "Only the main method is supported for now.",
-                suggestion: LaterMethods);
-        }
-
-        Advance();
-        ExpectShape(TokenKind.LeftParen);
+    /// <summary>"String[] args) {", the rest of the first line of main.</summary>
+    private void ParseMainParameters()
+    {
         if (Current.Text != "String")
         {
             throw ShapeError();
@@ -119,17 +206,9 @@ public sealed partial class Parser
         Expect(TokenKind.Semicolon, ";");
     }
 
-    /// <summary>The closing braces of main and of the class.</summary>
+    /// <summary>The closing brace of the class.</summary>
     private void ParseFooter()
     {
-        Expect(TokenKind.RightBrace, "}", "main needs a closing }.");
-
-        if (Current.Kind is TokenKind.PublicKeyword or TokenKind.StaticKeyword or TokenKind.VoidKeyword)
-        {
-            throw Fail(DiagnosticCodes.NotSupported, "Only the main method is supported for now.",
-                suggestion: LaterMethods);
-        }
-
         Expect(TokenKind.RightBrace, "}", "The class needs a closing }.");
 
         if (Current.Kind != TokenKind.EndOfFile)
