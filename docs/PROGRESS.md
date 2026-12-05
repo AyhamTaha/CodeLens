@@ -341,7 +341,33 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). Work is on branch `java`; the earlier versio
 | J2 More basics | **Done** (2026-12-05) |
 | J3 Deeper explanation | **Done** (2026-12-05) |
 | J4 Methods and memory drawing | **Done** (2026-12-05) |
-| J5 to J7 | not started |
+| J5 Checked exercises | **Done** (2026-12-05) |
+| J6 and J7 | not started |
+
+### J5: checked exercises
+
+Delivered:
+- **Check my solution** on every exercise: the program is run once for each of 3 or 4 cases and
+  each result shows what was typed, and for a failure the expected output, the student's output and
+  why a run was stopped. Steps already shown are not disturbed; editing removes old results.
+- Four exercises now read their values (fix the loop, smallest value, write a method, change an
+  array), so that printing the shown answer does not pass.
+- Study notes in [notes/J5-checked-exercises.md](notes/J5-checked-exercises.md).
+
+Verified:
+- `dotnet build CodeLens.slnx --no-incremental`: 0 warnings, 0 errors.
+- `dotnet test CodeLens.slnx` with `CODELENS_BROWSER_TESTS=1`: 1383 passed, 0 failed, 2 skipped
+  (1078 engine, 291 interface, 14 browser). The 2 skipped are the JDK comparison.
+- JDK comparison (`CODELENS_JDK_TESTS=1`, JDK 21), now running every case of every exercise
+  solution: 2 passed, 0 failed.
+- Built-in browser: a failing check at 1280 and 375 wide (no sideways scrolling at 375), a compile
+  error, and a repaired program passing all its cases. No console errors.
+
+Not verified: screen readers, other browsers, real touch devices. The browser tests do not press
+the check button. The exercises have not been tried with students.
+
+Known limits: a check looks only at output, so a program that works out the answer in an
+unintended way passes, and so does one that recognises the listed inputs. Progress is not saved.
 
 ### J4: methods, the call stack and the heap
 
@@ -369,8 +395,9 @@ Verified:
 Not verified: screen readers, other browsers, real touch devices. The browser tests do not look at
 the call stack or the heap. The pictures have not been tried with students.
 
-**Awaiting approval:** the stage 3 restrictions in
-[section 8 of the specification](JAVA_SPECIFICATION.md#8-differences-from-java).
+The stage 3 restrictions in
+[section 8 of the specification](JAVA_SPECIFICATION.md#8-differences-from-java) were approved on
+2026-12-05.
 
 ### J3: deeper explanation
 

@@ -214,6 +214,15 @@ expression was for, every part except literals with its value in evaluation orde
 result. The history does not keep this. `DebugSession.Calculations` repeats the step from the
 state before the one shown, which gives the same result because `Step` is pure.
 
+### Checking an exercise
+
+`SolutionChecker` compiles the source once and runs it once for each `TestCase` (lines to type,
+expected output) with the same `Interpreter` and limits, keeping only the current state, not a
+history. A case passes if the program finishes and its output lines match; spaces at the ends of
+lines and empty lines at the end are ignored. It fails with a reason if the output differs, the
+run is stopped by an error or a limit, or the program asks for more input than the case has. A
+program with compile errors is not run. The cost is O(cases × steps), at most 5,000 steps a case.
+
 ## 7. Input
 
 Reading works like Java's `Scanner` and runs in two pure functions, so nothing ever blocks.

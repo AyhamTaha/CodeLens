@@ -1,3 +1,4 @@
+@using CodeLens.Core.Checking
 @using CodeLens.Web.Library
 
 <section class="panel lesson" aria-labelledby="lesson-title">
@@ -28,7 +29,11 @@
             }
         </p>
         <pre>@exercise.ExpectedOutput</pre>
-        <p class="muted small">CodeLens does not check your answer. Compare your output with this one.</p>
+        <p class="muted">
+            The check runs your program @exercise.Cases.Length times, typing different values.
+        </p>
+        <p><button type="button" class="button button-primary" @onclick="OnCheck">Check my solution</button></p>
+        <CheckResults Report="Report" />
 
         @* Keyed, so another exercise does not inherit an opened hint or solution. *@
         <details @key="@($"hint-{exercise.Id}")">
@@ -46,4 +51,8 @@
     [Parameter, EditorRequired] public LibraryEntry Entry { get; set; } = default!;
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public CheckReport? Report { get; set; }
+
+    [Parameter] public EventCallback OnCheck { get; set; }
 }

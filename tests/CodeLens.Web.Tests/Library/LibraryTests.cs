@@ -1,3 +1,4 @@
+using CodeLens.Core.Checking;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Diagnostics;
@@ -110,9 +111,26 @@ public sealed class LibraryTests
         });
     }
 
+    private static CheckReport Check(string source, Exercise exercise) =>
+        SolutionChecker.Check(source, exercise.Cases, ExecutionLimits.Default);
+
     [Theory]
     [MemberData(nameof(ExerciseIds))]
-    public void Exercise_SolutionProducesTheExpectedOutput(string id)
+    public void Exercise_SolutionPassesEveryCase(string id)
+    {
+        var exercise = ExerciseById(id);
+
+        var report = Check(exercise.Solution, exercise);
+
+        Assert.Empty(report.CompileErrors);
+        Assert.All(report.Cases, result => Assert.True(result.Outcome == CaseOutcome.Passed,
+            $"{string.Join(", ", result.Case.Inputs)}: {result.Output}{result.Error?.Message}"));
+    }
+
+    /// <summary>The first case is the one shown with the task, so it must run as the task says.</summary>
+    [Theory]
+    [MemberData(nameof(ExerciseIds))]
+    public void Exercise_SampleRunOfTheSolutionIsWhatTheTaskShows(string id)
     {
         var exercise = ExerciseById(id);
 
@@ -124,20 +142,33 @@ public sealed class LibraryTests
 
     [Theory]
     [MemberData(nameof(ExerciseIds))]
-    public void Exercise_StarterRunsButIsNotYetSolved(string id)
+    public void Exercise_StarterRunsButDoesNotPass(string id)
     {
         var exercise = ExerciseById(id);
 
-        var state = Run(exercise.Source, exercise.SampleInputs);
+        var report = Check(exercise.Source, exercise);
 
-        Assert.False(
-            state.Status == ExecutionStatus.Completed && state.OutputText == exercise.ExpectedOutput);
+        Assert.Empty(report.CompileErrors);
+        Assert.False(report.Passed);
+    }
+
+    /// <summary>Printing the shown answer without working it out must not be enough.</summary>
+    [Theory]
+    [MemberData(nameof(ExerciseIds))]
+    public void Exercise_HasCasesWithDifferentAnswers(string id)
+    {
+        var exercise = ExerciseById(id);
+
+        Assert.True(exercise.Cases.Length >= 3);
+        Assert.True(exercise.Cases.Select(test => test.ExpectedOutput).Distinct().Count() >= 2);
     }
 
     [Fact]
     public void EndlessLoopExercise_IsStoppedByTheStepLimit()
     {
-        var state = Run(ExerciseById("fix-the-loop").Source, []);
+        var exercise = ExerciseById("fix-the-loop");
+
+        var state = Run(exercise.Source, exercise.SampleInputs);
 
         Assert.Equal(DiagnosticCodes.StepLimitReached, state.Error!.Code);
     }

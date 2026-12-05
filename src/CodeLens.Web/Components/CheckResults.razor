@@ -1,0 +1,81 @@
+@using CodeLens.Core.Checking
+
+@* The live region exists before there are results, so that their arrival is announced. *@
+<div class="check-results">
+    <p class="summary" role="status">@Summary</p>
+
+    @if (Report is { CompileErrors.IsEmpty: false })
+    {
+        <ul class="errors">
+            @foreach (var error in Report.CompileErrors)
+            {
+                <li>Line @error.Span.Line: @error.Message @error.Suggestion</li>
+            }
+        </ul>
+    }
+    else if (Report is not null)
+    {
+        <ol>
+            @for (var index = 0; index < Report.Cases.Length; index++)
+            {
+                var result = Report.Cases[index];
+                var passed = result.Outcome == CaseOutcome.Passed;
+                <li class="@(passed ? "passed" : "failed")">
+                    <p class="verdict">
+                        <span aria-hidden="true">@(passed ? "✓" : "✗")</span>
+                        Check @(index + 1): @(passed ? "passed" : "not passed")
+                    </p>
+                    <p class="muted">Typed: <code>@TypedIn(result.Case)</code></p>
+                    @if (!passed)
+                    {
+                        <details @key="result" open="@(index == FirstFailure)">
+                            <summary>What went wrong</summary>
+                            @if (result.Error is not null)
+                            {
+                                <p class="stopped">Line @result.Error.Span.Line: @result.Error.Message @result.Error.Suggestion</p>
+                            }
+                            else if (result.Outcome == CaseOutcome.NeededMoreInput)
+                            {
+                                <p class="stopped">
+                                    Your program asked for more input than this check types. Read each value once.
+                                </p>
+                            }
+                            <div class="compare">
+                                <figure>
+                                    <figcaption>Expected output</figcaption>
+                                    <pre tabindex="0">@result.Case.ExpectedOutput</pre>
+                                </figure>
+                                <figure>
+                                    <figcaption>@(result.Output.Length == 0 ? "Your output: nothing" : "Your output")</figcaption>
+                                    <pre tabindex="0">@result.Output</pre>
+                                </figure>
+                            </div>
+                        </details>
+                    }
+                </li>
+            }
+        </ol>
+        <p class="muted">
+            Spaces at the ends of lines and empty lines at the end are ignored. Everything else must match.
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter] public CheckReport? Report { get; set; }
+
+    private int FirstFailure => Report is null
+        ? -1
+        : Report.Cases.TakeWhile(result => result.Outcome == CaseOutcome.Passed).Count();
+
+    private string Summary => Report switch
+    {
+        null => string.Empty,
+        { CompileErrors.IsEmpty: false } => "Your program has mistakes, so it was not run:",
+        { Passed: true } => $"All {Report.Cases.Length} checks passed.",
+        _ => $"{Report.Cases.Count(result => result.Outcome == CaseOutcome.Passed)} of {Report.Cases.Length} checks passed."
+    };
+
+    private static string TypedIn(TestCase test) =>
+        test.Inputs.IsEmpty ? "nothing" : string.Join(", ", test.Inputs);
+}

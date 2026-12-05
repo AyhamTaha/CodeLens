@@ -69,7 +69,7 @@ inside an expression, so nothing is printed or read twice.
 
 No overloading, no `static` fields, no classes of your own; only `main` reads input; `new` arrays
 only in declarations and assignments. The full list is in section 8 of the
-[specification](../JAVA_SPECIFICATION.md#8-differences-from-java) and awaits approval.
+[specification](../JAVA_SPECIFICATION.md#8-differences-from-java).
 
 ## Questions a professor may ask
 

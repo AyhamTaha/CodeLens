@@ -55,6 +55,7 @@ App → MainLayout → WorkspacePage
   OutputConsole
   InputPanel
   LibraryDrawer
+  LessonCard → CheckResults  (the answer to an exercise, run against its cases)
 ```
 
 Components receive state through parameters and raise events. Only `WorkspaceController`

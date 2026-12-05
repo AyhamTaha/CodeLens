@@ -11,7 +11,8 @@
 
 @if (Controller.Lesson is { } lesson)
 {
-    <LessonCard Entry="lesson" OnClose="Controller.CloseLesson" />
+    <LessonCard Entry="lesson" Report="Controller.Report" OnCheck="Controller.CheckSolution"
+                OnClose="Controller.CloseLesson" />
 }
 
 <ExecutionToolbar Status="View.Status" StepNumber="View.StepNumber"

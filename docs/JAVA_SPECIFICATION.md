@@ -2,8 +2,7 @@
 
 > **Approved on 2026-12-03. Stages 1 to 3 (sections 2 to 4) are implemented.**
 > `input.nextLine();` and `input.close();` on their own lines, `input.next().charAt(0)`, and the
-> J2 restrictions in section 8 were approved on 2026-12-05. **The stage 3 restrictions, in the
-> second table of section 8, were chosen while implementing it and are awaiting approval.**
+> restrictions in section 8, those of J2 and those of stage 3, were approved on 2026-12-05.
 > This document replaces [LANGUAGE_SPECIFICATION.md](LANGUAGE_SPECIFICATION.md), which describes
 > the earlier teaching language and is kept for history.
 
@@ -153,7 +152,7 @@ Stage 3 adds one: at most 100 calls may be waiting for each other, then `StackOv
 | a variable cannot be named `Scanner`, `String`, `Math` or `System` | some are allowed |
 | exception messages are worded for beginners, after Java's exception name | Java's own text and stack trace |
 
-Stage 3 restrictions, **awaiting approval**:
+Stage 3 restrictions, approved on 2026-12-05:
 
 | CodeLens | Java |
 |---|---|
@@ -165,6 +164,7 @@ Stage 3 restrictions, **awaiting approval**:
 | `new int[n]` stands in a declaration or an assignment, not after `return` or as an argument; `{ ... }` only in a declaration | `return new int[3];` and `new int[] { 1 }` are allowed |
 | a whole array cannot be printed | prints a type code and a number |
 | at most 100 waiting calls | thousands |
+| your methods cannot be called in a `for` header | allowed |
 
 ## 9. Not planned
 

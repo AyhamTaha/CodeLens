@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using CodeLens.Core.Checking;
 
 namespace CodeLens.Web.Library;
 
@@ -16,8 +17,13 @@ public sealed record CodeExample(
     string ExpectedOutput, string? ExpectedError = null)
     : LibraryEntry(Id, Topic, Title, Source, SampleInputs, ExpectedOutput);
 
-/// <summary>A task for the student. Nothing checks the answer; the expected output is shown to compare.</summary>
+/// <summary>A task for the student, checked by running their program with several inputs.</summary>
+/// <param name="MoreCases">Further runs, besides the sample one that is shown with the task.</param>
 public sealed record Exercise(
     string Id, string Topic, string Title, string Task, string Hint, string Source, string Solution,
-    ImmutableArray<string> SampleInputs, string ExpectedOutput)
-    : LibraryEntry(Id, Topic, Title, Source, SampleInputs, ExpectedOutput);
+    ImmutableArray<string> SampleInputs, string ExpectedOutput, ImmutableArray<TestCase> MoreCases)
+    : LibraryEntry(Id, Topic, Title, Source, SampleInputs, ExpectedOutput)
+{
+    /// <summary>Every run a solution has to get right, the sample first.</summary>
+    public ImmutableArray<TestCase> Cases => [new(SampleInputs, ExpectedOutput), .. MoreCases];
+}

@@ -1,8 +1,9 @@
 using System.Collections.Immutable;
+using CodeLens.Core.Checking;
 
 namespace CodeLens.Web.Library;
 
-/// <summary>Small tasks, easiest first. LibraryTests runs every starter and solution.</summary>
+/// <summary>Small tasks, easiest first. LibraryTests checks every starter and solution.</summary>
 public static class Exercises
 {
     public static ImmutableArray<Exercise> All { get; } =
@@ -26,7 +27,12 @@ public static class Exercises
                 System.out.println("odd");
             }
             """),
-            ["7"], "Enter a number:\nodd\n"),
+            ["7"], "Enter a number:\nodd\n",
+            [
+                Case("Enter a number:\neven\n", "10"),
+                Case("Enter a number:\neven\n", "0"),
+                Case("Enter a number:\nodd\n", "-3")
+            ]),
 
         new("sum-to-n", "Loops", "Add up to n",
             "Read a number n and print the sum of all whole numbers from 1 to n.",
@@ -47,37 +53,50 @@ public static class Exercises
             }
             System.out.println(sum);
             """),
-            ["4"], "10\n"),
+            ["4"], "10\n", [Case("1\n", "1"), Case("55\n", "10"), Case("0\n", "0")]),
 
         new("fix-the-loop", "Loops", "Fix the endless loop",
-            "This loop should print 1, 2 and 3, but it never ends. Find out why and repair it.",
+            "This loop should read n and print the numbers from 1 to n, but it never ends. Find out why " +
+            "and repair it.",
             "Step through a few rounds and watch the value of i in the Memory panel.",
             JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int n = input.nextInt();
             int i = 1;
-            while (i <= 3) {
+            while (i <= n) {
                 System.out.println(i);
             }
             """),
             JavaTemplate.Program("""
+            Scanner input = new Scanner(System.in);
+            int n = input.nextInt();
             int i = 1;
-            while (i <= 3) {
+            while (i <= n) {
                 System.out.println(i);
                 i++;
             }
             """),
-            [], "1\n2\n3\n"),
+            ["3"], "1\n2\n3\n", [Case("1\n", "1"), Case("1\n2\n3\n4\n5\n", "5")]),
 
         new("smallest", "Arrays", "Smallest value",
-            "Print the smallest value in the array.",
+            "The program reads four numbers into an array. Print the smallest one.",
             "Compare each element with the smallest one found so far.",
             JavaTemplate.Program("""
-            int[] values = { 8, 3, 11, 6 };
+            Scanner input = new Scanner(System.in);
+            int[] values = new int[4];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = input.nextInt();
+            }
             int smallest = values[0];
             // Look at the other elements and keep the smallest.
             System.out.println(smallest);
             """),
             JavaTemplate.Program("""
-            int[] values = { 8, 3, 11, 6 };
+            Scanner input = new Scanner(System.in);
+            int[] values = new int[4];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = input.nextInt();
+            }
             int smallest = values[0];
             for (int i = 1; i < values.length; i++) {
                 if (values[i] < smallest) {
@@ -86,7 +105,8 @@ public static class Exercises
             }
             System.out.println(smallest);
             """),
-            [], "3\n"),
+            ["8", "3", "11", "6"], "3\n",
+            [Case("1\n", "1", "5", "9", "7"), Case("2\n", "9", "8", "7", "2"), Case("-9\n", "-4", "-9", "-1", "-2")]),
 
         new("backwards", "Arrays", "Print backwards",
             "The program reads three numbers into an array. Print them from last to first.",
@@ -109,14 +129,17 @@ public static class Exercises
                 System.out.println(a[i]);
             }
             """),
-            ["1", "2", "3"], "3\n2\n1\n"),
+            ["1", "2", "3"], "3\n2\n1\n",
+            [Case("8\n7\n7\n", "7", "7", "8"), Case("5\n0\n-1\n", "-1", "0", "5")]),
 
         new("larger", "Methods", "Write a method",
-            "Finish the method larger so that it returns the bigger of its two numbers.",
+            "The program reads two numbers. Finish the method larger so that it returns the bigger one.",
             "Compare a with b, and use return in both cases.",
             JavaTemplate.Program("""
-            System.out.println(larger(3, 9));
-            System.out.println(larger(7, 2));
+            Scanner input = new Scanner(System.in);
+            int first = input.nextInt();
+            int second = input.nextInt();
+            System.out.println(larger(first, second));
             """, """
             static int larger(int a, int b) {
                 // Return the bigger of a and b.
@@ -124,8 +147,10 @@ public static class Exercises
             }
             """),
             JavaTemplate.Program("""
-            System.out.println(larger(3, 9));
-            System.out.println(larger(7, 2));
+            Scanner input = new Scanner(System.in);
+            int first = input.nextInt();
+            int second = input.nextInt();
+            System.out.println(larger(first, second));
             """, """
             static int larger(int a, int b) {
                 if (a > b) {
@@ -134,13 +159,18 @@ public static class Exercises
                 return b;
             }
             """),
-            [], "9\n7\n"),
+            ["3", "9"], "9\n", [Case("7\n", "7", "2"), Case("5\n", "5", "5"), Case("-3\n", "-8", "-3")]),
 
         new("double-all", "References", "Change an array in a method",
-            "Finish the method doubleAll so that every element of the array becomes twice as big.",
+            "The program reads three numbers into an array. Finish the method doubleAll so that every " +
+            "element becomes twice as big.",
             "The method receives a reference, so writing into values changes the array main sees.",
             JavaTemplate.Program("""
-            int[] numbers = { 1, 2, 3 };
+            Scanner input = new Scanner(System.in);
+            int[] numbers = new int[3];
+            for (int i = 0; i < numbers.length; i++) {
+                numbers[i] = input.nextInt();
+            }
             doubleAll(numbers);
             for (int i = 0; i < numbers.length; i++) {
                 System.out.println(numbers[i]);
@@ -151,7 +181,11 @@ public static class Exercises
             }
             """),
             JavaTemplate.Program("""
-            int[] numbers = { 1, 2, 3 };
+            Scanner input = new Scanner(System.in);
+            int[] numbers = new int[3];
+            for (int i = 0; i < numbers.length; i++) {
+                numbers[i] = input.nextInt();
+            }
             doubleAll(numbers);
             for (int i = 0; i < numbers.length; i++) {
                 System.out.println(numbers[i]);
@@ -163,6 +197,9 @@ public static class Exercises
                 }
             }
             """),
-            [], "2\n4\n6\n")
+            ["1", "2", "3"], "2\n4\n6\n",
+            [Case("0\n-10\n14\n", "0", "-5", "7"), Case("200\n2\n18\n", "100", "1", "9")])
     ];
+
+    private static TestCase Case(string expected, params string[] inputs) => new([.. inputs], expected);
 }

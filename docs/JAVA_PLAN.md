@@ -10,7 +10,7 @@ can be presented. The current version stays at commit `f93df9f`; the work happen
 | J2 More basics (**done** 2026-12-05) | 5 and 6 | section 3, `input.nextLine();` / `input.close();` on their own, and `input.next().charAt(0)` |
 | J3 Deeper explanation (**done** 2026-12-05) | 7 | each step shows how the expression was worked out: `i < 5` then `2 < 5` then `true` |
 | J4 Methods and memory drawing (**done** 2026-12-05) | 8 to 10 | section 4: call stack, recursion, stack and heap picture |
-| J5 Checked exercises | 11 | exercises run against fixed inputs and compare the output |
+| J5 Checked exercises (**done** 2026-12-05) | 11 | exercises run against fixed inputs and compare the output |
 | J6 New design | 12 | clearer layout for beginners, light theme |
 | J7 Final | 13 | full tests, documents and academic pack rewritten for Java, demo |
 

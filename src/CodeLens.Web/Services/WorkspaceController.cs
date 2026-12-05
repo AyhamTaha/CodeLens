@@ -1,3 +1,4 @@
+using CodeLens.Core.Checking;
 using CodeLens.Core.Compilation;
 using CodeLens.Core.Debugging;
 using CodeLens.Core.Diagnostics;
@@ -48,6 +49,9 @@ public sealed class WorkspaceController(ExecutionLimits limits)
 
     /// <summary>The example or exercise being worked on, or null.</summary>
     public LibraryEntry? Lesson { get; private set; }
+
+    /// <summary>The last check of the exercise's answer, until the code or the lesson changes.</summary>
+    public CheckReport? Report { get; private set; }
 
     /// <summary>True when the editor holds something the application did not put there.</summary>
     public bool HasOwnCode => Source != _suppliedSource;
@@ -110,10 +114,26 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Runs the code in the editor against every case of the exercise. The steps being shown are
+    /// a separate run and are left as they are.
+    /// </summary>
+    public void CheckSolution()
+    {
+        if (Lesson is not Exercise exercise)
+        {
+            return;
+        }
+
+        Report = SolutionChecker.Check(Source, exercise.Cases, limits);
+        Changed?.Invoke();
+    }
+
     /// <summary>Hides the lesson text. The code stays.</summary>
     public void CloseLesson()
     {
         Lesson = null;
+        Report = null;
         Changed?.Invoke();
     }
 
@@ -124,6 +144,7 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         _session = null;
         _errors = [];
         _resume = null;
+        Report = null;
     }
 
     /// <summary>The first call checks and prepares the program; later calls execute one step.</summary>
