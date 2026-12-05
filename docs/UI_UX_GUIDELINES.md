@@ -39,6 +39,9 @@ the program holds now. Below 900px the right column moves under the left one, in
 
 The heap draws about 600 elements at a time and says how many arrays are not drawn.
 
+The code is saved in the browser at each change, and a line under the editor says so, or says
+that it could not be saved. Reloading brings back the code and its lesson.
+
 ## 4. Component hierarchy
 
 ```

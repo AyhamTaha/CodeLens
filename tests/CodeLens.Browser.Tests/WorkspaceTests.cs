@@ -19,6 +19,22 @@ public sealed class WorkspaceTests(PublishedSite site)
     }
 
     [BrowserFact]
+    public async Task Reload_AfterTypingInAnExercise_KeepsTheCodeAndTheTask()
+    {
+        await using var workspace = await WorkspacePage.OpenAsync(site);
+        await workspace.Button("Examples and exercises").ClickAsync();
+        await workspace.Button("Even or odd").ClickAsync();
+        await workspace.WriteAsync(JavaSource.Program("int kept = 42;"));
+        await Expect(workspace.Page.Locator(".saved-note")).ToContainTextAsync("saved in this browser");
+
+        await workspace.Page.ReloadAsync();
+
+        await Expect(workspace.Editor).ToContainTextAsync("int kept = 42;", new() { Timeout = 60_000 });
+        await Expect(workspace.Page.Locator("#lesson-title")).ToContainTextAsync("Even or odd");
+        Assert.Empty(workspace.Problems);
+    }
+
+    [BrowserFact]
     public async Task Policy_InlineScript_IsBlocked()
     {
         await using var workspace = await WorkspacePage.OpenAsync(site);

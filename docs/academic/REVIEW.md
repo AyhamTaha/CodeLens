@@ -48,7 +48,7 @@ These are the heaviest shapes tried, not a proof of a maximum. WebAssembly is sl
 | Can it reach files or the network? | The subset has no such construct; the source has no `HttpClient` or file access |
 | Can it inject markup? | No `MarkupString` or `innerHTML` in the source; Razor encodes text |
 | Script policy | meta CSP without inline script, checked by a test; see [ARCHITECTURE.md](../ARCHITECTURE.md) |
-| What is stored in the browser? | only the chosen theme, one word |
+| What is stored in the browser? | the chosen theme and, since an addition after this review, the code in the editor with the name of its lesson |
 | Secrets in the repository | a pattern search of the tracked files found none |
 | Vulnerable packages | `dotnet list package --vulnerable --include-transitive` and `npm audit`: none reported on 2026-12-05 |
 | The JDK comparison test | compiles and runs only programs written in this repository, and only when switched on |

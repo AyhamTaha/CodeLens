@@ -59,10 +59,10 @@ source text
 | `Pages` | Routable screens |
 | `Layout` | App frame |
 | `Components` | Editor, toolbar, memory, heap, console, examples, exercise check, theme button |
-| `Services` | `EditorInterop`, `ShortcutInterop`, `ThemeInterop`, `WorkspaceController` (compile, step, run, pause), `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`, `RunSettings` |
+| `Services` | `EditorInterop`, `ShortcutInterop`, `ThemeInterop`, `WorkStorage`, `WorkspaceController` (compile, step, run, pause), `WorkspaceViewBuilder`, `StepExplainer`, `ValueFormatter`, `RunSettings` |
 | `Models` | View records such as `WorkspaceView`: what the panels draw |
 | `Library` | Examples, exercises and guide text as data: `CodeExamples`, `Exercises`, `GuideContent`. They are teaching content for this interface, so they are not in the engine |
-| `wwwroot` | CSS tokens of both themes, bundled editor JavaScript, `shortcuts.js`, `theme.js` |
+| `wwwroot` | CSS tokens of both themes, bundled editor JavaScript, `shortcuts.js`, `theme.js`, `storage.js` |
 
 Services are registered with dependency injection in `Program.cs`. Pure classes such as the
 lexer are constructed directly; an interface is added only where there is a real second
@@ -89,8 +89,10 @@ Home page ◄──────┘ View = WorkspaceViewBuilder.Build(state) → 
   draws about 600 elements at a time.
 - Output and variable values are rendered as text through Razor (HTML-encoded). `MarkupString`
   must never be used with student data.
-- The only thing CodeLens keeps in the browser is the chosen theme (`localStorage`, one word).
-  Student code is not saved.
+- CodeLens keeps two things in the browser's `localStorage`, and sends neither anywhere: the
+  chosen theme, and the code in the editor with the name of its lesson, so a reload does not lose
+  it. On a shared computer the next person using that browser sees the code. Saved text is read
+  back as text only; if storage is blocked or full the page says the code was not saved.
 - **Limitations:** execution is on the browser's single UI thread, so every operation must stay
   bounded. A user can still modify their own copy of a WebAssembly app; that affects only them.
 

@@ -347,6 +347,27 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). The work was done on branch `java` and merge
 | J6 New design | **Done** (2026-12-05) |
 | J7 Final | **Done** (2026-12-05), except the student's own rehearsal |
 
+### Additions after J7
+
+Chosen on 2026-12-05, in this order: saved code, for-each, more array exercises, two-dimensional
+arrays, challenges. Work is on branch `additions`.
+
+| Addition | State |
+|---|---|
+| Saved code | **Done** (2026-12-05) |
+| for-each | waiting for approval of its specification |
+| Array examples and exercises | not started |
+| Two-dimensional arrays | not started |
+| Challenges | not started |
+
+Saved code: the editor's code and lesson are kept in `localStorage` (`storage.js`, `WorkStorage`,
+`AutoSave`) and restored when the page opens, unless something was already typed.
+
+Verified: `dotnet build CodeLens.slnx` 0 warnings, 0 errors. `dotnet test CodeLens.slnx`: 1078
+engine and 331 interface tests passed, 0 failed, 2 skipped (JDK comparison). Browser tests with
+`CODELENS_BROWSER_TESTS=1`: 18 passed, including one that reloads the published page. The new
+interface tests did not compile or failed before their code; the browser test was added after it.
+
 ### J7: final
 
 Delivered:

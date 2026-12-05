@@ -11,7 +11,7 @@ current line, memory by block, the call stack, arrays and `String` objects in th
 explanation of each step and how its expressions were worked out, line by line. There are built-in examples, a language guide, and exercises that CodeLens checks by running your
 program with several inputs.
 Mistakes are reported with advice, listed in the
-[error catalogue](docs/ERROR_CATALOGUE.md). There are a dark and a light theme. Keys: F10 next step, F9 previous,
+[error catalogue](docs/ERROR_CATALOGUE.md). The code is kept in the browser across reloads. There are a dark and a light theme. Keys: F10 next step, F9 previous,
 Ctrl+Enter run or pause. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Requirements

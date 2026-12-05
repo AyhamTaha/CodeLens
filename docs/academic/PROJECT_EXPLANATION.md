@@ -35,7 +35,7 @@ source text
 | Project | Contains | May depend on |
 |---|---|---|
 | `CodeLens.Core` | the language engine | only .NET; a test checks it |
-| `CodeLens.Web` | pages, components, services, three small scripts | `Core` |
+| `CodeLens.Web` | pages, components, services, four small scripts | `Core` |
 | `CodeLens.Core.Tests` | engine tests | `Core` |
 | `CodeLens.Web.Tests` | interface tests without a browser, comparison with a JDK | `Web` |
 | `CodeLens.Browser.Tests` | tests of the published site in Edge | the published files |
@@ -163,7 +163,7 @@ In the complexity column, n is the length of the source or the number of syntax 
 | `WorkspaceViewBuilder`, `HeapViewBuilder` | pure functions from a state to what the panels draw |
 | `StepExplainer`, `CalculationDescriber` | the words about the last step, read from the state |
 | `Components/` | toolbar, editor, memory, heap, output, input, problems, library, check results |
-| `editor.js`, `shortcuts.js`, `theme.js` | the only hand-written JavaScript: editor, keys, theme |
+| `editor.js`, `shortcuts.js`, `theme.js`, `storage.js` | the only hand-written JavaScript: editor, keys, theme, saved code |
 
 - **Run** is a loop that waits and then steps, on the browser's one thread. The wait is a
   function given to the controller, so tests run without real delays. A cancellation token stops
@@ -202,7 +202,7 @@ The traces are in [EXECUTION_TRACES.md](EXECUTION_TRACES.md).
 - Unusual programs with several hundred operations on one line make steps and exercise checks
   slow ([review](REVIEW.md)).
 - Name and type errors are reported only after grammar errors are fixed.
-- Code is not saved: reloading the page loses it.
+- One program is saved, in the browser it was written in; there are no files or accounts.
 - Tested in Edge (and by hand in the Claude desktop app's browser), not in other engines, on real
   touch devices or with a screen reader.
 - Not published to a hosting service; a host needs a fallback to `index.html` for `/guide`.

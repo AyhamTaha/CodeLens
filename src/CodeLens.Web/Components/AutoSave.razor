@@ -1,0 +1,84 @@
+@implements IDisposable
+@inject IJSRuntime JS
+@inject WorkspaceController Controller
+
+@* Brings the saved code back when the page opens, then saves each change. *@
+<p class="saved-note muted small">
+    @switch (_saved)
+    {
+        case true:
+            @("Your code is saved in this browser.")
+            break;
+        case false:
+            @("Your code could not be saved. Copy it before you close the page.")
+            break;
+    }
+</p>
+
+@code {
+    private WorkStorage _storage = default!;
+    private SavedWork? _last;
+    private bool? _saved;
+    private bool _listening;
+    private bool _disposed;
+
+    protected override void OnInitialized() => _storage = new WorkStorage(JS);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var found = await _storage.LoadAsync();
+
+        // The student may have left the page meanwhile; nothing must keep listening for it.
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (found is not null)
+        {
+            Controller.Restore(found);
+            _saved = true;
+        }
+
+        // With nothing saved yet, the untouched sample is not worth saving.
+        _last = found ?? Controller.Work;
+        Controller.Changed += OnChanged;
+        _listening = true;
+        await SaveIfChangedAsync();
+        StateHasChanged();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(SaveIfChangedAsync);
+
+    // Changes are also raised by every step, which leaves the code as it was.
+    private async Task SaveIfChangedAsync()
+    {
+        var work = Controller.Work;
+        if (work == _last)
+        {
+            return;
+        }
+
+        _last = work;
+        var saved = await _storage.SaveAsync(work);
+        if (saved != _saved)
+        {
+            _saved = saved;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_listening)
+        {
+            Controller.Changed -= OnChanged;
+        }
+    }
+}

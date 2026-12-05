@@ -50,6 +50,9 @@ public sealed class WorkspaceController(ExecutionLimits limits)
     /// <summary>The example or exercise being worked on, or null.</summary>
     public LibraryEntry? Lesson { get; private set; }
 
+    /// <summary>The code and lesson, as they are saved in the browser.</summary>
+    public SavedWork Work => new(Source, Lesson?.Id);
+
     /// <summary>The last check of the exercise's answer, until the code or the lesson changes.</summary>
     public CheckReport? Report { get; private set; }
 
@@ -111,6 +114,25 @@ public sealed class WorkspaceController(ExecutionLimits limits)
         Lesson = entry;
         _suppliedSource = entry.Source;
         Replace(entry.Source);
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Brings back saved work when the page opens. It never replaces anything the student has done
+    /// since, and an empty editor is not worth bringing back.
+    /// </summary>
+    public void Restore(SavedWork saved)
+    {
+        if (Lesson is not null || Source != SampleProgram || string.IsNullOrWhiteSpace(saved.Source))
+        {
+            return;
+        }
+
+        Lesson = CodeExamples.All.Cast<LibraryEntry>()
+            .Concat(Exercises.All)
+            .FirstOrDefault(entry => entry.Id == saved.LessonId);
+        _suppliedSource = Lesson?.Source ?? SampleProgram;
+        Replace(saved.Source);
         Changed?.Invoke();
     }
 
