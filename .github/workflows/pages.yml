@@ -1,0 +1,59 @@
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Windows, where the project is developed and its tests are run.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # Nothing is published unless the engine and interface tests pass.
+      - run: dotnet test CodeLens.slnx -c Release
+
+      - run: dotnet publish src/CodeLens.Web -c Release -o site
+
+      # The site lives under /<repository>/, not at the root of the address. A static host knows
+      # no /guide file, so the same page is also its "not found" page.
+      - name: Prepare the files for GitHub Pages
+        run: |
+          cd site/wwwroot
+          sed -i "s|<base href=\"/\" />|<base href=\"/${GITHUB_REPOSITORY#*/}/\" />|" index.html
+          grep -q "<base href=\"/${GITHUB_REPOSITORY#*/}/\" />" index.html
+          rm -f index.html.br index.html.gz
+          cp index.html 404.html
+          touch .nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
