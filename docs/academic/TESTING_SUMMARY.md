@@ -76,7 +76,8 @@ $env:CODELENS_JDK_TESTS = "1"; dotnet test tests/CodeLens.Web.Tests; Remove-Item
 - Browser engines other than Edge's (no Firefox or Safari).
 - Real phones, tablets or touch input; narrow screens were emulated.
 - Screen readers.
-- A real hosting service.
+- The published site on GitHub Pages beyond one check by hand on 2026-12-08 (see
+  [PROGRESS.md](../PROGRESS.md)).
 - Time and memory in WebAssembly under heavy programs; the figures in [REVIEW.md](REVIEW.md) were
   measured on desktop .NET.
 - Java programs beyond those written for the comparison.

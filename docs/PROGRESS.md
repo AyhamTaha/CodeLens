@@ -347,6 +347,19 @@ Plan: [JAVA_PLAN.md](JAVA_PLAN.md). The work was done on branch `java` and merge
 | J6 New design | **Done** (2026-12-05) |
 | J7 Final | **Done** (2026-12-05), except the student's own rehearsal |
 
+### Published on GitHub Pages (2026-12-08)
+
+Delivered: https://ayhamtaha.github.io/CodeLens/, published by `.github/workflows/pages.yml`.
+
+Verified:
+- The workflow run for commit 29e2747 succeeded: tests, publish and deploy.
+- By hand in the built-in browser: the page loads (about 3 MB on the first visit), Next step,
+  Previous, Run, a challenge check (an unsolved starter fails its 5 cases), the guide opened
+  directly and the way back; at 375 wide no sideways scrolling. The only console error was the
+  expected 404 status of the directly opened guide.
+
+Not verified there: solving a challenge, reading input, other browsers, real phones.
+
 ### Additions after J7
 
 Chosen on 2026-12-05, in this order: saved code, for-each, more array exercises, two-dimensional

@@ -216,7 +216,8 @@ The traces are in [EXECUTION_TRACES.md](EXECUTION_TRACES.md).
   files or accounts, and the marks can be edited by hand.
 - Tested in Edge (and by hand in the Claude desktop app's browser), not in other engines, on real
   touch devices or with a screen reader.
-- Not published to a hosting service; a host needs a fallback to `index.html` for `/guide`.
+- Published as static files on GitHub Pages (https://ayhamtaha.github.io/CodeLens/); it needs a
+  connection to load, and opening `/guide` directly answers with status 404 although the page shows.
 
 ## 7. Possible extensions
 

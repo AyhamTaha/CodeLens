@@ -25,6 +25,14 @@ CodeLens.Browser.Tests  (Playwright): publishes the site and drives it in Micros
 
 `CodeLens.Core` must never reference ASP.NET or Blazor. A test enforces this.
 
+### Publishing
+
+The site is static files on GitHub Pages, built by `.github/workflows/pages.yml` on every push to
+`main` after the engine and interface tests pass (browser and JDK tests are not run there). Two
+changes are made to the published files: the base path becomes `/CodeLens/`, and `index.html` is
+copied to `404.html` so that `/guide` opens directly. Opening `/guide` that way therefore shows the
+page with HTTP status 404.
+
 ## 3. Pipeline
 
 ```

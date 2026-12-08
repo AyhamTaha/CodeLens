@@ -3,6 +3,9 @@
 An educational tool that shows beginners what their code does, one step at a time.
 University project for Concepts of Programming, written in C# with .NET 10 and Blazor WebAssembly.
 
+**Use it in the browser:** https://ayhamtaha.github.io/CodeLens/ (nothing to install; your code and
+solved marks stay in your own browser).
+
 **Current state:** CodeLens now runs a subset of **Java** ([plan](docs/JAVA_PLAN.md)); all stages, J1 to J7, are done. In
 the browser you can write a Java program for a first course (variables including `char`, arrays with one or two dimensions,
 `Scanner` input, output, `if`, `?:`, `switch`, loops (with for-each), casts, `Math` and `String` methods, your own
@@ -25,6 +28,11 @@ dotnet run --project src/CodeLens.Web
 ```
 
 Then open http://localhost:5080.
+
+## Publish
+
+Every push to `main` runs [the workflow](.github/workflows/pages.yml): engine and interface tests,
+then a Release build published to GitHub Pages. A failing test stops the publish.
 
 ## Editor bundle
 
