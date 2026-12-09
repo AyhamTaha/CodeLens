@@ -67,7 +67,6 @@ tests/CodeLens.Browser.Tests/  browser tests (Playwright, Microsoft Edge); skipp
                             CODELENS_BROWSER_TESTS=1, see docs/TESTING_STRATEGY.md
 tools/editor/               source of the CodeMirror editor bundle
 docs/                       design documents
-.claude/                    project skills and preview configuration
 ```
 
 ## Documents
