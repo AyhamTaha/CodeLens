@@ -43,7 +43,7 @@ Claude Docs and scheduled-tasks. Neither is required for CodeLens.
 |---|---|---|---|---|
 | `interpreter-development`, `blazor-ui`, `testing-standards` skills | written for this repo | — | Project standards | `.claude/skills/`, instructions only |
 | `codelens-web` preview configuration | this repo | — | Run the app in the browser pane | `.claude/launch.json` |
-| Microsoft.AspNetCore.Components.WebAssembly (+ DevServer) | NuGet, Microsoft | 10.0.13 | Blazor | project |
+| Microsoft.AspNetCore.Components.WebAssembly (+ DevServer) | NuGet, Microsoft | 10.0.16 | Blazor | project |
 | xunit, xunit.runner.visualstudio | NuGet | 2.9.3, 3.1.4 | Tests | test project |
 | Microsoft.NET.Test.Sdk | NuGet, Microsoft | 17.14.1 | Test host | test project |
 | coverlet.collector | NuGet (template default) | 6.0.4 | Coverage | test project |
